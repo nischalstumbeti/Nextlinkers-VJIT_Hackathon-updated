@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { UserPlus } from "lucide-react"
-import { saveUser } from "@/lib/storage"
 
 const userFormSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters."),
@@ -47,10 +46,8 @@ export function CreateUserForm() {
   })
 
   function onSubmit(values: z.infer<typeof userFormSchema>) {
-    saveUser({
-      ...values,
-      passwordCreatedAt: new Date().toISOString(),
-    })
+    // This is a simulation, so we just log to console and show a toast
+    console.log("Creating user:", values)
 
     toast({
       title: "User Created Successfully",

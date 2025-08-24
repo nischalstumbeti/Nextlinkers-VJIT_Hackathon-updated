@@ -1,38 +1,8 @@
 
-import type { UserRequest, VerificationLog, User } from './data';
+import type { UserRequest, VerificationLog } from './data';
 
 const REQUESTS_KEY = 'netlink_requests';
 const VERIFICATION_LOG_KEY = 'netlink_verification_log';
-const USERS_KEY = 'netlink_users';
-
-
-// === User Management Functions ===
-
-export const getAllUsers = (): User[] => {
-    if (typeof window === 'undefined') return [];
-    const usersJson = localStorage.getItem(USERS_KEY);
-    return usersJson ? JSON.parse(usersJson) : [];
-}
-
-export const getUserByEmail = (email: string): User | null => {
-    const users = getAllUsers();
-    return users.find(u => u.email === email) || null;
-}
-
-export const saveUser = (newUser: User) => {
-    const users = getAllUsers();
-    // Check if user already exists and update, otherwise add
-    const existingUserIndex = users.findIndex(u => u.email === newUser.email);
-    if (existingUserIndex > -1) {
-        users[existingUserIndex] = newUser;
-    } else {
-        users.push(newUser);
-    }
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-
-// === Request Functions ===
 
 // Function to get all requests from localStorage
 export const getAllRequests = (): UserRequest[] => {

@@ -14,14 +14,6 @@ export interface RequestTypeData {
     fill: string;
 }
 
-export interface User {
-    name: string;
-    email: string;
-    password: string;
-    role: 'student' | 'faculty' | 'developer' | 'admin' | 'auditor';
-    passwordCreatedAt: string; // ISO date string
-}
-
 // These interfaces are now primarily for type-checking and are no longer the source of data.
 export interface UserRequest {
     id: string;

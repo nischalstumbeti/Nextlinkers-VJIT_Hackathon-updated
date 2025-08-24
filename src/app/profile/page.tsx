@@ -5,21 +5,32 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import type { User } from "@/lib/data";
-import { getUserByEmail } from "@/lib/storage";
 import { useRouter } from "next/navigation";
+import { roleDetails } from "@/components/user-nav";
+
+interface User {
+    name: string;
+    email: string;
+    role: string;
+}
 
 export default function ProfilePage() {
   const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
 
   useEffect(() => {
+    const userRole = localStorage.getItem("userRole") as keyof typeof roleDetails;
     const userEmail = localStorage.getItem("userEmail");
-    if (userEmail) {
-      const fetchedUser = getUserByEmail(userEmail);
-      setUser(fetchedUser);
+    if (userRole && userEmail && roleDetails[userRole]) {
+      const fetchedUser = roleDetails[userRole];
+      setUser({
+          ...fetchedUser,
+          role: userRole
+      });
+    } else {
+        router.push('/login');
     }
-  }, []);
+  }, [router]);
 
   if (!user) {
     return (
@@ -52,9 +63,6 @@ export default function ProfilePage() {
                 <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
                 <p className="text-muted-foreground">{user.email}</p>
                 <p className="text-sm capitalize">Role: {user.role}</p>
-                 <Button variant="outline" onClick={() => router.push('/profile/change-password')}>
-                    Change Password
-                </Button>
             </div>
         </CardContent>
       </Card>
