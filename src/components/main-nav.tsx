@@ -2,7 +2,7 @@
 "use client"
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import {
   SidebarMenu,
@@ -53,7 +53,7 @@ const allMenuItems: MenuItem[] = [
     roles: ['student', 'faculty'],
     isSubMenu: true,
     subMenuItems: [
-        { href: "/requests/new", label: "New Request", roles: ['student', 'faculty'] },
+        { href: "/requests/new?type=service", label: "New Request", roles: ['student', 'faculty'] },
         { href: "/requests", label: "My Requests", roles: ['student', 'faculty'] },
     ]
   },
@@ -89,27 +89,30 @@ const allMenuItems: MenuItem[] = [
 
 export function MainNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const [userRole, setUserRole] = useState<string | null>(null);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   useEffect(() => {
-    // On the client, read the role from localStorage.
     const role = localStorage.getItem("userRole");
-    setUserRole(role);
-
-    // Set open menu based on current path
-    const parentMenu = allMenuItems.find(item => item.isSubMenu && (pathname.startsWith(item.href) || item.subMenuItems?.some(sub => pathname.startsWith(sub.href))));
-    if (parentMenu) {
-        setOpenMenu(parentMenu.href);
+    if (role) {
+      setUserRole(role);
+      const parentMenu = allMenuItems.find(item => 
+        item.isSubMenu && 
+        (pathname.startsWith(item.href) || item.subMenuItems?.some(sub => pathname.startsWith(sub.href)))
+      );
+      if (parentMenu) {
+          setOpenMenu(parentMenu.href);
+      }
+    } else {
+      router.push("/login");
     }
-
-  }, [pathname]);
+  }, [pathname, router]);
 
   const menuItems = userRole
     ? allMenuItems.filter(item => item.roles.includes(userRole as any))
     : [];
 
-  // Don't render anything on the server or until the role is loaded.
   if (!userRole) {
     return null;
   }
