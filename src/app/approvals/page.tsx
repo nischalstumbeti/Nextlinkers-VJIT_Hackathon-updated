@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText } from "lucide-react"
+import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
 import type { ApprovalItem, UserRequest } from "@/lib/data";
 import { getAllRequests, updateRequest } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -28,7 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog"
 import { roleDetails } from "@/components/user-nav";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -38,6 +38,45 @@ import { DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { getStatusClass } from "@/lib/data";
+
+function DocumentViewerModal({ request }: { request: UserRequest }) {
+  const [zoomLevel, setZoomLevel] = useState(1);
+
+  if (!request.attachmentUrl) return null;
+
+  return (
+    <DialogContent className="max-w-[90vw] h-[90vh] flex flex-col">
+        <DialogHeader>
+            <DialogTitle>Document Viewer: {request.attachmentName}</DialogTitle>
+            <DialogDescription>
+                Viewing document for request {request.id}.
+            </DialogDescription>
+        </DialogHeader>
+        <div className="flex items-center justify-center gap-2 py-2 border-b">
+            <Button variant="outline" size="sm" onClick={() => setZoomLevel(prev => Math.max(0.2, prev - 0.1))}>
+                <ZoomOut className="h-4 w-4 mr-1" />
+                Zoom Out
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setZoomLevel(1)}>
+                 <RotateCcw className="h-4 w-4 mr-1" />
+                 Reset
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setZoomLevel(prev => prev + 0.1)}>
+                 <ZoomIn className="h-4 w-4 mr-1" />
+                 Zoom In
+            </Button>
+        </div>
+        <div className="flex-1 overflow-auto bg-muted/50 p-4 rounded-md">
+            <iframe 
+                src={request.attachmentUrl} 
+                className="w-full h-full border-none transition-transform duration-200" 
+                style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center top' }}
+                title={request.attachmentName} />
+        </div>
+    </DialogContent>
+  );
+}
+
 
 export default function ApprovalsPage() {
   const [allRequests, setAllRequests] = useState<ApprovalItem[]>([]);
@@ -232,17 +271,7 @@ export default function ApprovalsPage() {
                                         View Doc
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-4xl h-[90vh]">
-                                    <DialogHeader>
-                                        <DialogTitle>Document Viewer: {request.attachmentName}</DialogTitle>
-                                        <DialogDescription>
-                                            Viewing document for request {request.id}.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <div className="h-full w-full">
-                                      <iframe src={request.attachmentUrl} className="w-full h-full border-none" title={request.attachmentName} />
-                                    </div>
-                                </DialogContent>
+                                <DocumentViewerModal request={request} />
                             </Dialog>
                         ) : (
                             <span className="text-xs text-muted-foreground">N/A</span>
@@ -310,3 +339,5 @@ export default function ApprovalsPage() {
     </div>
   )
 }
+
+    
