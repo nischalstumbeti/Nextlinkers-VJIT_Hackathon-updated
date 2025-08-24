@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState }from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleProofread } from "./actions";
 import type { ProofreadRequestOutput } from "@/ai/flows/proofread-request";
-import { Loader2, Sparkles, Wand2, Check, AlertTriangle } from "lucide-react";
+import { Loader2, Sparkles, Wand2, Check, AlertTriangle, Calendar as CalendarIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
@@ -38,15 +38,25 @@ import {
 import { useRouter } from "next/navigation";
 import { saveRequest } from "@/lib/storage";
 import { roleDetails } from "@/components/user-nav";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { DateRange } from "react-day-picker";
+import { Calendar } from "@/components/ui/calendar";
 
 const formSchema = z.object({
   requestType: z.string().min(1, "Please select a request type."),
-  requestText: z.string().min(10, "Request text must be at least 10 characters."),
+  requestText: z.string().optional(),
+  reason: z.string().optional(), // For Leave Request
+  dates: z.any().optional(), // For Leave Request
+  attachment: z.any().optional(), // For Leave Request
 });
 
 export function ProofreadForm() {
   const [aiResponse, setAiResponse] = useState<ProofreadRequestOutput | null>(null);
   const [isProofreading, setIsProofreading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [attachmentName, setAttachmentName] = useState("");
   const { toast } = useToast();
   const router = useRouter();
 
@@ -83,21 +93,46 @@ export function ProofreadForm() {
     }
   }
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const fileDataUrl = e.target?.result as string;
+        form.setValue("attachment", fileDataUrl);
+        setAttachmentName(file.name);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
     const userRole = localStorage.getItem("userRole") as keyof typeof roleDetails;
     const currentUser = roleDetails[userRole];
     const requestId = `REQ-${Date.now().toString().slice(-6)}`;
 
-    saveRequest({
+    let requestToSave: any = {
       id: requestId,
       requestType: values.requestType,
-      requestText: values.requestText,
       studentId: currentUser.email,
       studentName: currentUser.name,
       status: 'Pending',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    });
+      attachmentUrl: values.attachment,
+      attachmentName: attachmentName,
+    };
+
+    if (values.requestType === 'leave') {
+      requestToSave.reason = values.reason;
+      requestToSave.dates = values.dates;
+      requestToSave.requestText = values.requestText;
+    } else {
+      requestToSave.requestText = values.requestText;
+    }
+
+    saveRequest(requestToSave);
 
     toast({
       title: "Request Submitted!",
@@ -109,11 +144,182 @@ export function ProofreadForm() {
 
     form.reset();
     setAiResponse(null);
+    setAttachmentName("");
+    setIsSubmitting(false);
   }
+
+  const GeneralRequestForm = () => (
+    <>
+      <FormField
+          control={form.control}
+          name="requestText"
+          render={({ field }) => (
+              <FormItem>
+              <FormLabel>Request Body</FormLabel>
+              <FormControl>
+                  <Textarea
+                  placeholder="Please describe your request in detail here..."
+                  className="min-h-[150px]"
+                  {...field}
+                  />
+              </FormControl>
+              <FormMessage />
+              </FormItem>
+          )}
+        />
+        <div className="flex flex-col sm:flex-row gap-4">
+            <Button type="button" onClick={onProofread} disabled={isProofreading || !requestType} variant="outline">
+                {isProofreading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <Sparkles className="mr-2 h-4 w-4" />
+                )}
+                Proofread with AI
+            </Button>
+             <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" onClick={() => form.trigger()} disabled={isSubmitting}>Submit Request</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Confirm Submission</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to submit this request? Once submitted, it will be sent for approval.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={form.handleSubmit(onSubmit)} disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Yes, Submit Request
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+        </div>
+    </>
+  );
+
+  const LeaveRequestForm = () => (
+    <div className="space-y-8">
+        <FormField
+            control={form.control}
+            name="reason"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Reason</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., Family event, Personal vacation" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
+        <FormField
+          control={form.control}
+          name="dates"
+          render={({ field }) => (
+            <FormItem className="flex flex-col">
+              <FormLabel>Leave Dates</FormLabel>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button
+                      variant={"outline"}
+                      className={cn(
+                        "w-full pl-3 text-left font-normal",
+                        !field.value && "text-muted-foreground"
+                      )}
+                    >
+                      {field.value?.from ? (
+                        field.value.to ? (
+                          <>
+                            {format(field.value.from, "LLL dd, y")} -{" "}
+                            {format(field.value.to, "LLL dd, y")}
+                          </>
+                        ) : (
+                          format(field.value.from, "LLL dd, y")
+                        )
+                      ) : (
+                        <span>Pick a date range</span>
+                      )}
+                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={field.value?.from}
+                    selected={field.value}
+                    onSelect={field.onChange}
+                    numberOfMonths={2}
+                  />
+                </PopoverContent>
+              </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+            control={form.control}
+            name="requestText"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Request Body (Optional)</FormLabel>
+                <FormControl>
+                    <Textarea
+                    placeholder="Provide any additional details..."
+                    className="min-h-[100px]"
+                    {...field}
+                    />
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
+        />
+        <FormField
+          control={form.control}
+          name="attachment"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Attachment (Optional)</FormLabel>
+              <FormControl>
+                  <Input type="file" onChange={handleFileChange} />
+              </FormControl>
+              {attachmentName && <FormDescription>File attached: {attachmentName}</FormDescription>}
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button type="button" onClick={() => form.trigger()} disabled={isSubmitting}>Submit Request</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirm Submission</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to submit this request? Once submitted, it will be sent for approval.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={form.handleSubmit(onSubmit)} disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Yes, Submit Request
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+    </div>
+  )
+
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form className="space-y-8">
         <div className="grid md:grid-cols-2 gap-8">
           <FormField
             control={form.control}
@@ -121,7 +327,11 @@ export function ProofreadForm() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Request Type</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={(value) => {
+                    field.onChange(value);
+                    form.reset({ requestType: value });
+                    setAiResponse(null);
+                }} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select a request type" />
@@ -143,53 +353,8 @@ export function ProofreadForm() {
           />
         </div>
         
-        <FormField
-            control={form.control}
-            name="requestText"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Request Body</FormLabel>
-                <FormControl>
-                    <Textarea
-                    placeholder="Please describe your request in detail here..."
-                    className="min-h-[150px]"
-                    {...field}
-                    />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
-            />
-        
-        <div className="flex flex-col sm:flex-row gap-4">
-            <Button type="button" onClick={onProofread} disabled={isProofreading || !requestType} variant="outline">
-                {isProofreading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                    <Sparkles className="mr-2 h-4 w-4" />
-                )}
-                Proofread with AI
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button type="button" onClick={() => form.trigger()}>Submit Request</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Confirm Submission</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to submit this request? Once submitted, it will be sent for approval.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={form.handleSubmit(onSubmit)}>
-                    Yes, Submit Request
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-        </div>
+        {requestType === 'leave' && <LeaveRequestForm />}
+        {requestType && requestType !== 'leave' && <GeneralRequestForm />}
 
         {isProofreading && (
             <div className="flex items-center justify-center rounded-lg border border-dashed p-8">

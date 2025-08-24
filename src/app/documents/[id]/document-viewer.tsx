@@ -10,6 +10,7 @@ import { useEffect, useState, useRef } from "react";
 import jsbarcode from "jsbarcode";
 import QRCode from "qrcode";
 import type { UserRequest } from "@/lib/data";
+import { format } from "date-fns";
 
 interface SignatureData {
   approverName: string;
@@ -73,7 +74,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
   
   const watermarkText = `${universityName} - ${request.id} - ${request.studentName}`;
   const watermarkStyle = {
-    backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' height='70px' width='400px'><text x='0' y='35' fill='rgba(0, 0, 0, 0.04)' font-size='14' font-family='Verdana, sans-serif' font-weight='bold'>${watermarkText}</text></svg>")`,
+    backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' height='70px' width='400px'><text x='0' y='35' fill='rgba(0, 0, 0, 0.04)' font-size='14' font-family='Verdana, sans-serif' font-weight='bold' transform='rotate(-30, 150, 0)'>${watermarkText}</text></svg>")`,
     backgroundRepeat: 'repeat',
   };
 
@@ -100,6 +101,9 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
               }
               .printable-area {
                 display: block;
+              }
+               .noprint {
+                display: none;
               }
             }
           `}</style>
@@ -139,10 +143,55 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
               </div>
             </div>
             <Separator />
-            <div>
-              <h3 className="font-semibold text-sm text-muted-foreground">REQUEST DETAILS</h3>
-              <p className="whitespace-pre-wrap">{request.requestText || request.reason || "No details provided."}</p>
-            </div>
+
+            {request.requestType === 'leave' ? (
+                <>
+                    <div>
+                        <h3 className="font-semibold text-sm text-muted-foreground">REASON FOR LEAVE</h3>
+                        <p>{request.reason}</p>
+                    </div>
+                    <div>
+                        <h3 className="font-semibold text-sm text-muted-foreground">DATES REQUESTED</h3>
+                        <p>{request.dates?.from ? (
+                        request.dates.to ? (
+                          <>
+                            {format(new Date(request.dates.from), "LLL dd, y")} -{" "}
+                            {format(new Date(request.dates.to), "LLL dd, y")}
+                          </>
+                        ) : (
+                          format(new Date(request.dates.from), "LLL dd, y")
+                        )
+                        ) : (
+                        "N/A"
+                        )}</p>
+                    </div>
+                    {request.requestText && (
+                         <div>
+                            <h3 className="font-semibold text-sm text-muted-foreground">ADDITIONAL DETAILS</h3>
+                            <p className="whitespace-pre-wrap">{request.requestText}</p>
+                        </div>
+                    )}
+                </>
+            ) : (
+                <div>
+                    <h3 className="font-semibold text-sm text-muted-foreground">REQUEST DETAILS</h3>
+                    <p className="whitespace-pre-wrap">{request.requestText || "No details provided."}</p>
+                </div>
+            )}
+             
+            {request.attachmentUrl && (
+                <>
+                <Separator />
+                <div>
+                    <h3 className="font-semibold text-sm text-muted-foreground">ATTACHMENT</h3>
+                    <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline noprint">
+                        {request.attachmentName || 'View Attachment'}
+                    </a>
+                     <p className="text-sm text-muted-foreground print:block hidden">See attached document: {request.attachmentName}</p>
+                </div>
+                </>
+            )}
+
             <Separator />
             <div>
               <h3 className="font-semibold text-sm text-muted-foreground">APPROVALS</h3>
