@@ -4,11 +4,13 @@
 import { DocumentViewer } from "./document-viewer";
 import { getRequestById } from "@/lib/storage";
 import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import type { UserRequest } from "@/lib/data";
 
-export default function DocumentPage({ params }: { params: { id: string } }) {
+export default function DocumentPage() {
   const [request, setRequest] = useState<UserRequest | null>(null);
-  const { id } = params;
+  const params = useParams();
+  const id = params.id as string;
 
   useEffect(() => {
     if (id) {
