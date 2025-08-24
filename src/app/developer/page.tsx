@@ -1,16 +1,26 @@
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { loginHistory } from "@/lib/data";
+import { Badge } from "@/components/ui/badge";
 
 export default function DeveloperPage() {
   const { toast } = useToast();
-  const [universityName, setUniversityName] = useState(localStorage.getItem("universityName") || "NetLink University");
+  const [universityName, setUniversityName] = useState("");
+  const [reportedLogs, setReportedLogs] = useState<string[]>([]);
+
+  useEffect(() => {
+    setUniversityName(localStorage.getItem("universityName") || "NetLink University");
+    const storedLogs = JSON.parse(localStorage.getItem("reportedLogs") || "[]");
+    setReportedLogs(storedLogs);
+  }, []);
 
   const handleSaveBranding = () => {
     localStorage.setItem("universityName", universityName);
@@ -19,13 +29,56 @@ export default function DeveloperPage() {
       description: "The university name has been updated.",
     });
   };
-  
+
+  const handleDismissReport = (logId: string) => {
+    const updatedLogs = reportedLogs.filter(id => id !== logId);
+    setReportedLogs(updatedLogs);
+    localStorage.setItem("reportedLogs", JSON.stringify(updatedLogs));
+    toast({
+        title: "Report Dismissed",
+        description: `Log ID ${logId} has been marked as resolved.`,
+    });
+  }
+
+  const allReportedLogDetails = loginHistory.filter(log => reportedLogs.includes(log.id));
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold font-headline">Developer Console</h1>
         <p className="text-muted-foreground">Tools and settings for application development and administration.</p>
       </div>
+
+       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ShieldAlert className="h-6 w-6 text-destructive" />
+            Security Center
+          </CardTitle>
+          <CardDescription>Review and manage user-reported security logs.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            {allReportedLogDetails.length > 0 ? (
+                allReportedLogDetails.map(log => (
+                    <div key={log.id} className="flex items-center justify-between p-4 border border-destructive/20 bg-destructive/5 rounded-lg">
+                        <div>
+                            <h3 className="font-semibold">Reported Log: <span className="font-mono">{log.id}</span></h3>
+                            <p className="text-sm text-muted-foreground">User reported suspicious activity from IP: {log.ip} ({log.location})</p>
+                            <p className="text-sm text-muted-foreground">Activity: {log.activity}</p>
+                        </div>
+                        <Button variant="outline" size="sm" onClick={() => handleDismissReport(log.id)}>
+                            <CheckSquare className="mr-2 h-4 w-4" />
+                            Mark as Resolved
+                        </Button>
+                    </div>
+                ))
+            ) : (
+                <p className="text-sm text-muted-foreground text-center p-4">No active security reports.</p>
+            )}
+        </CardContent>
+      </Card>
+
+
        <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

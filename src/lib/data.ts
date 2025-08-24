@@ -1,4 +1,5 @@
-import { CheckCircle, Clock, FileText, Send, XCircle } from 'lucide-react';
+
+import { CheckCircle, Clock, FileText, Send, XCircle, UserX } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface SlaData {
@@ -37,6 +38,16 @@ export interface NotificationItem {
     read: boolean;
 }
 
+export interface LoginHistoryEntry {
+    id: string;
+    ip: string;
+    location: string;
+    time: string;
+    status: 'Success' | 'Failed';
+    activity: string;
+    api: string;
+}
+
 export const slaComplianceData: SlaData[] = [
   { name: 'On Time', value: 400, fill: 'hsl(var(--chart-2))' },
   { name: 'Near SLA', value: 30, fill: 'hsl(var(--chart-3))' },
@@ -70,7 +81,47 @@ export const notifications: NotificationItem[] = [
   { id: 3, icon: Send, message: "New request REQ-005 from Charlie Brown is pending your approval.", time: "3 days ago", read: true },
   { id: 4, icon: Clock, message: "SLA for request REQ-002 is nearing.", time: "4 days ago", read: true },
   { id: 5, icon: FileText, message: "A new policy for Medical Leave has been published.", time: "5 days ago", read: true },
+  { id: 6, icon: UserX, message: "Your log report for LOG-e5f6g has been submitted to the security team.", time: "6 days ago", read: true },
 ];
+
+export const loginHistory: LoginHistoryEntry[] = [
+    { 
+      id: 'LOG-a8b3f', 
+      ip: '192.168.1.10', 
+      location: 'New York, USA', 
+      time: '2024-07-24 10:30 AM', 
+      status: 'Success',
+      activity: 'User logged in successfully.',
+      api: 'POST /api/auth/login'
+    },
+    { 
+      id: 'LOG-c2d4e', 
+      ip: '10.0.0.5', 
+      location: 'London, UK', 
+      time: '2024-07-23 05:45 PM', 
+      status: 'Success',
+      activity: 'Viewed approvals queue.',
+      api: 'GET /api/approvals'
+     },
+    { 
+      id: 'LOG-e5f6g', 
+      ip: '172.16.0.20', 
+      location: 'Tokyo, Japan', 
+      time: '2024-07-22 09:00 AM', 
+      status: 'Failed',
+      activity: 'Failed login attempt (invalid password).',
+      api: 'POST /api/auth/login'
+    },
+    { 
+      id: 'LOG-h7i8j', 
+      ip: '192.168.1.10', 
+      location: 'New York, USA', 
+      time: '2024-07-21 11:15 PM', 
+      status: 'Success',
+      activity: 'Submitted new leave request REQ-005.',
+      api: 'POST /api/requests'
+    },
+]
 
 export const getStatusClass = (status: UserRequest['status']) => {
     switch (status) {

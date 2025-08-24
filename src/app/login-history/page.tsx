@@ -37,55 +37,22 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { ShieldCheck, ShieldAlert, AlertCircle } from "lucide-react";
-
-const loginHistory = [
-    { 
-      id: 'LOG-a8b3f', 
-      ip: '192.168.1.10', 
-      location: 'New York, USA', 
-      time: '2024-07-24 10:30 AM', 
-      status: 'Success',
-      activity: 'User logged in successfully.',
-      api: 'POST /api/auth/login'
-    },
-    { 
-      id: 'LOG-c2d4e', 
-      ip: '10.0.0.5', 
-      location: 'London, UK', 
-      time: '2024-07-23 05:45 PM', 
-      status: 'Success',
-      activity: 'Viewed approvals queue.',
-      api: 'GET /api/approvals'
-     },
-    { 
-      id: 'LOG-e5f6g', 
-      ip: '172.16.0.20', 
-      location: 'Tokyo, Japan', 
-      time: '2024-07-22 09:00 AM', 
-      status: 'Failed',
-      activity: 'Failed login attempt (invalid password).',
-      api: 'POST /api/auth/login'
-    },
-    { 
-      id: 'LOG-h7i8j', 
-      ip: '192.168.1.10', 
-      location: 'New York, USA', 
-      time: '2024-07-21 11:15 PM', 
-      status: 'Success',
-      activity: 'Submitted new leave request REQ-005.',
-      api: 'POST /api/requests'
-    },
-]
+import { loginHistory } from "@/lib/data";
 
 export default function LoginHistoryPage() {
   const { toast } = useToast();
-  const [openDialog, setOpenDialog] = useState<string | null>(null);
 
   const handleReport = (logId: string) => {
-    console.log(`Reporting log: ${logId}`);
-    setOpenDialog(null);
+    // In a real app, this would be a server action.
+    // For this prototype, we'll use localStorage to track reported logs.
+    const reportedLogs = JSON.parse(localStorage.getItem("reportedLogs") || "[]");
+    if (!reportedLogs.includes(logId)) {
+      reportedLogs.push(logId);
+      localStorage.setItem("reportedLogs", JSON.stringify(reportedLogs));
+    }
+
     toast({
-      title: "Report Submitted",
+      title: "Log Reported",
       description: "Thank you for informing us. Your report has been sent to the security team for review.",
     });
   };
@@ -135,20 +102,20 @@ export default function LoginHistoryPage() {
                           <AlertDialogTrigger asChild>
                               <Button variant="outline" size="sm" className="mt-4">
                                   <AlertCircle className="mr-2 h-4 w-4" />
-                                  Report this activity
+                                  Report this log
                               </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                               <AlertDialogHeader>
-                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                  <AlertDialogTitle>Are you sure you want to report this log?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                      This action will flag this activity as potentially unauthorized. A security review will be initiated.
+                                      This action will flag this log entry as potentially unauthorized. A security review will be initiated by the developer team.
                                   </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                                   <AlertDialogAction onClick={() => handleReport(entry.id)}>
-                                      Yes, Report Activity
+                                      Yes, Report Log
                                   </AlertDialogAction>
                               </AlertDialogFooter>
                           </AlertDialogContent>
