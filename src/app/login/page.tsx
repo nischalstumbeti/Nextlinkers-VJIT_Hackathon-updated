@@ -79,14 +79,6 @@ export default function LoginPage() {
     }
   };
   
-  const handleRoleSelect = (selectedRole: keyof typeof roleDetails) => {
-    const user = roleDetails[selectedRole];
-    setEmail(user.email);
-    setPassword('password');
-    setRole(selectedRole);
-  }
-
-
   if (!isClient) {
     return null;
   }
@@ -107,24 +99,9 @@ export default function LoginPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-2xl font-headline">User Login</CardTitle>
-                <CardDescription>Enter your credentials to access your account. You can select a persona for quick login.</CardDescription>
+                <CardDescription>Enter your credentials to access your account.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
-                 <div className="grid gap-2">
-                    <Label>Select Persona (for quick login)</Label>
-                     <Select onValueChange={(role: keyof typeof roleDetails) => handleRoleSelect(role)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a role to pre-fill credentials..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="student">Student</SelectItem>
-                            <SelectItem value="faculty">Faculty</SelectItem>
-                            <SelectItem value="admin">Administrator</SelectItem>
-                            <SelectItem value="developer">Developer</SelectItem>
-                            <SelectItem value="auditor">Auditor</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
                 <div className="grid gap-2">
                   <Label htmlFor="email">Email</Label>
                   <Input id="email" type="email" placeholder="user@netlink.edu" required value={email} onChange={(e) => setEmail(e.target.value)} />
