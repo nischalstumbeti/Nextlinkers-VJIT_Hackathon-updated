@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FilePlus, Briefcase, HeartPulse, ShieldCheck, Award } from "lucide-react";
+import { FilePlus, Briefcase, HeartPulse, ShieldCheck, Award, MessageSquare, AlertOctagon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -31,6 +31,18 @@ const serviceOptions = [
     icon: Award,
     href: "/requests/new?type=certificate",
   },
+  {
+    title: "Feedback/Compliment",
+    description: "Share your feedback or compliment with the administration.",
+    icon: MessageSquare,
+    href: "/requests/new?type=feedback",
+  },
+  {
+    title: "Grievance Redressal",
+    description: "Raise a grievance for any issues you are facing.",
+    icon: AlertOctagon,
+    href: "/requests/new?type=grievance",
+  },
 ];
 
 export function QuickActions() {
@@ -52,7 +64,7 @@ export function QuickActions() {
             <CardTitle className="font-headline">Quick Actions</CardTitle>
             <CardDescription>Start a new service request from the options below.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {serviceOptions.map((option) => (
                 <div key={option.title} className="flex flex-col items-start gap-4 p-4 border rounded-lg bg-card hover:bg-muted/50 transition-colors">
                     <div className="flex items-center gap-3">
