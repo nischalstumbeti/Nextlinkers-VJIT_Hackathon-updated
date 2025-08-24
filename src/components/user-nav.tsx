@@ -59,13 +59,13 @@ export function UserNav() {
     if (role && roleDetails[role]) {
       setUserRole(role);
     } else {
-       // default to student if no role, or invalid role
-       setUserRole('student');
+      setUserRole(null);
     }
   }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("userRole");
+    setUserRole(null);
     router.push("/login");
   };
 
