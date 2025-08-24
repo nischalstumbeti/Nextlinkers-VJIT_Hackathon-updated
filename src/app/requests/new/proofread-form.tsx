@@ -102,17 +102,6 @@ export function ProofreadForm() {
                       <SelectItem value="on-duty">On-Duty Request</SelectItem>
                       <SelectItem value="certificate">Certificate Issuance</SelectItem>
                     </SelectGroup>
-                    <SelectGroup>
-                       <SelectLabel>Feedback</SelectLabel>
-                       <SelectItem value="feedback-subject">Feedback on Subject</SelectItem>
-                       <SelectItem value="feedback-infra">Feedback on Infrastructure</SelectItem>
-                    </SelectGroup>
-                     <SelectGroup>
-                       <SelectLabel>Grievance</SelectLabel>
-                       <SelectItem value="grievance-academic">Grievance (Academic)</SelectItem>
-                       <SelectItem value="grievance-hostel">Grievance (Hostel)</SelectItem>
-                       <SelectItem value="grievance-other">Grievance (Other)</SelectItem>
-                    </SelectGroup>
                   </SelectContent>
                 </Select>
                 <FormMessage />
