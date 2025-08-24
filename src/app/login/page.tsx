@@ -33,6 +33,7 @@ export default function LoginPage() {
   useEffect(() => {
     setIsClient(true);
     
+    // Ensure all default users are created if they don't exist.
     if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v2')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
@@ -114,7 +115,7 @@ export default function LoginPage() {
                     </Select>
                 </div>
               </CardContent>
-              <CardFooter className="flex flex-col items-start gap-4">
+              <CardFooter>
                 <Button onClick={handleLogin} className="w-full" disabled={!email || !password || !role}>
                     Sign In
                 </Button>
