@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { handleProofread } from "./actions";
 import type { ProofreadRequestOutput } from "@/ai/flows/proofread-request";
-import { Loader2, Sparkles, Wand2, Check, AlertTriangle, Calendar as CalendarIcon, Upload, User as UserIcon } from "lucide-react";
+import { Loader2, Sparkles, Wand2, Check, AlertTriangle, Calendar as CalendarIcon, Upload, User as UserIcon, FileText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
@@ -170,9 +170,35 @@ export function ProofreadForm() {
     }
   }
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  const readFileAsDataURL = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(file);
+    });
+  };
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     const currentUser = currentUserRole ? roleDetails[currentUserRole] : null;
     if (!currentUser) return;
+
+    let attachmentUrl, attachmentName;
+    if (values.attachment && values.attachment.length > 0) {
+        const file = values.attachment[0];
+        try {
+            attachmentUrl = await readFileAsDataURL(file);
+            attachmentName = file.name;
+        } catch (error) {
+            console.error("Error converting file to Data URL", error);
+            toast({
+                variant: "destructive",
+                title: "File Upload Failed",
+                description: "Could not process the uploaded file. Please try again.",
+            });
+            return;
+        }
+    }
 
     const requestId = `REQ-${Date.now().toString().slice(-6)}`;
     
@@ -184,6 +210,8 @@ export function ProofreadForm() {
       status: 'Pending',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      attachmentUrl,
+      attachmentName,
     });
 
     toast({
@@ -259,7 +287,7 @@ export function ProofreadForm() {
                 <FormItem>
                   <FormLabel>Reason</FormLabel>
                   <FormControl>
-                    <Input placeholder={isLeaveRequest ? "e.g., Family Function" : "e.g., Viral Fever"} {...field} />
+                    <Input placeholder={isLeaveRequest ? "e.g., Family Function" : "e.g., Viral Fever"} {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -273,7 +301,7 @@ export function ProofreadForm() {
                 <FormItem>
                   <FormLabel>Subject</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Request for Bonafide Certificate" {...field} />
+                    <Input placeholder="e.g., Request for Bonafide Certificate" {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -335,7 +363,7 @@ export function ProofreadForm() {
                <FormField
                 control={form.control}
                 name="attachment"
-                render={({ field }) => (
+                render={() => (
                   <FormItem>
                     <FormLabel>Attachment {isLeaveRequest && '(Optional)'}</FormLabel>
                     <FormControl>
@@ -376,7 +404,7 @@ export function ProofreadForm() {
                         <FormItem><FormLabel>Student Phone Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                      <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>
+                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </CardContent>
             </Card>
@@ -483,5 +511,3 @@ export function ProofreadForm() {
     </Form>
   );
 }
-
-    

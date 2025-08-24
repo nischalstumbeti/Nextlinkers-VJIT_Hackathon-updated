@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Check, X, Filter, Search, Calendar as CalendarIcon } from "lucide-react"
+import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText } from "lucide-react"
 import type { ApprovalItem, UserRequest } from "@/lib/data";
 import { getAllRequests, updateRequest } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -79,7 +79,7 @@ export default function ApprovalsPage() {
             if (dateFilter.to) {
                 return reqDate >= dateFilter.from! && reqDate <= dateFilter.to;
             }
-            return reqDate >= dateFilter.from;
+            return reqDate.getTime() >= dateFilter.from.getTime() && reqDate.getTime() < dateFilter.from.getTime() + 86400000;
         });
     }
 
@@ -211,6 +211,7 @@ export default function ApprovalsPage() {
                   <TableHead>Type</TableHead>
                   <TableHead>Submitted On</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Details</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -223,6 +224,18 @@ export default function ApprovalsPage() {
                     <TableCell>{new Date(request.createdAt).toLocaleDateString()}</TableCell>
                     <TableCell>
                         <Badge variant="outline" className={getStatusClass(request.status)}>{request.status}</Badge>
+                    </TableCell>
+                    <TableCell>
+                        {request.attachmentUrl ? (
+                            <Button variant="outline" size="sm" asChild>
+                                <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer" download={request.attachmentName}>
+                                    <FileText className="h-4 w-4 mr-1" />
+                                    View Doc
+                                </a>
+                            </Button>
+                        ) : (
+                            <span className="text-xs text-muted-foreground">N/A</span>
+                        )}
                     </TableCell>
                     <TableCell className="text-right space-x-2">
                        {request.status === 'Pending' ? (

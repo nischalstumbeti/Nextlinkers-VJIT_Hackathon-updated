@@ -31,6 +31,8 @@ export interface UserRequest {
     approverName?: string;
     approvalTimestamp?: string;
     signatureId?: string;
+    attachmentUrl?: string; // To store the base64 data URL of the file
+    attachmentName?: string; // To store the original file name
 }
 
 export interface ApprovalItem extends UserRequest {}
