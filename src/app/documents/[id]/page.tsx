@@ -8,13 +8,14 @@ import type { UserRequest } from "@/lib/data";
 
 export default function DocumentPage({ params }: { params: { id: string } }) {
   const [request, setRequest] = useState<UserRequest | null>(null);
+  const { id } = params;
 
   useEffect(() => {
-    if (params.id) {
-      const fetchedRequest = getRequestById(params.id);
+    if (id) {
+      const fetchedRequest = getRequestById(id);
       setRequest(fetchedRequest);
     }
-  }, [params.id]);
+  }, [id]);
 
   return <DocumentViewer request={request} />;
 }
