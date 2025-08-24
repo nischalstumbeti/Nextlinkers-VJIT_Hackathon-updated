@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleProofread } from "./actions";
 import type { ProofreadRequestOutput } from "@/ai/flows/proofread-request";
-import { Loader2, Sparkles, Wand2, Check, AlertTriangle, User } from "lucide-react";
+import { Loader2, Sparkles, Wand2, Check, AlertTriangle, User, File as FileIcon, Upload } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
@@ -304,14 +304,25 @@ export function ProofreadForm() {
         <FormField
           control={form.control}
           name="attachment"
-          render={({ field }) => (
+          render={() => (
             <FormItem>
               <FormLabel>Attachment (Optional)</FormLabel>
               <FormControl>
-                  <Input type="file" accept="*" onChange={handleFileChange} />
+                  <label className="relative flex items-center gap-2 cursor-pointer h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                      <Upload className="h-4 w-4 text-muted-foreground" />
+                      <span className={attachmentName ? "text-foreground" : "text-muted-foreground"}>
+                        {attachmentName || "Choose a file"}
+                      </span>
+                      <Input 
+                        type="file" 
+                        accept="*" 
+                        onChange={handleFileChange}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                  </label>
               </FormControl>
               <FormDescription>
-                {attachmentName ? `File attached: ${attachmentName}` : 'Upload any relevant document (PDF, image, Word, etc.).'}
+                Upload any relevant document (PDF, image, Word, etc.).
               </FormDescription>
               <FormMessage />
             </FormItem>
