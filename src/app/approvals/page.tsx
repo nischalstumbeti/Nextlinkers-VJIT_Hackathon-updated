@@ -228,7 +228,7 @@ export default function ApprovalsPage() {
                     <TableCell>
                         {request.attachmentUrl ? (
                             <Button variant="outline" size="sm" asChild>
-                                <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer" download={request.attachmentName}>
+                                <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer">
                                     <FileText className="h-4 w-4 mr-1" />
                                     View Doc
                                 </a>
