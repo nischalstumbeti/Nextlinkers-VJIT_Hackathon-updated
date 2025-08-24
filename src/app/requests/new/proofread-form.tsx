@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { handleProofread } from "./actions";
 import type { ProofreadRequestOutput } from "@/ai/flows/proofread-request";
 import { Loader2, Sparkles, Wand2, Check, AlertTriangle } from "lucide-react";
@@ -94,12 +95,24 @@ export function ProofreadForm() {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="leave">Leave Request</SelectItem>
-                    <SelectItem value="medical">Medical Claim</SelectItem>
-                    <SelectItem value="on-duty">On-Duty Request</SelectItem>
-                    <SelectItem value="certificate">Certificate Issuance</SelectItem>
-                    <SelectItem value="grievance">Grievance Redressal</SelectItem>
-                    <SelectItem value="feedback">Feedback/Compliment</SelectItem>
+                    <SelectGroup>
+                      <SelectLabel>Service Requests</SelectLabel>
+                      <SelectItem value="leave">Leave Request</SelectItem>
+                      <SelectItem value="medical">Medical Claim</SelectItem>
+                      <SelectItem value="on-duty">On-Duty Request</SelectItem>
+                      <SelectItem value="certificate">Certificate Issuance</SelectItem>
+                    </SelectGroup>
+                    <SelectGroup>
+                       <SelectLabel>Feedback</SelectLabel>
+                       <SelectItem value="feedback-subject">Feedback on Subject</SelectItem>
+                       <SelectItem value="feedback-infra">Feedback on Infrastructure</SelectItem>
+                    </SelectGroup>
+                     <SelectGroup>
+                       <SelectLabel>Grievance</SelectLabel>
+                       <SelectItem value="grievance-academic">Grievance (Academic)</SelectItem>
+                       <SelectItem value="grievance-hostel">Grievance (Hostel)</SelectItem>
+                       <SelectItem value="grievance-other">Grievance (Other)</SelectItem>
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
                 <FormMessage />

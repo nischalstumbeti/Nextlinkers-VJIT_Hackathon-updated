@@ -1,3 +1,4 @@
+
 "use client"
 
 import Link from "next/link";
@@ -24,16 +25,16 @@ interface MenuItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  roles: ('student' | 'faculty' | 'developer' | 'admin')[];
+  roles: ('student' | 'faculty' | 'developer' | 'admin' | 'auditor')[];
 }
 
 const allMenuItems: MenuItem[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer', 'admin'] },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/requests/new", label: "New Request", icon: FilePlus, roles: ['student', 'faculty'] },
   { href: "/requests", label: "My Requests", icon: ClipboardList, roles: ['student', 'faculty'] },
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
-  { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer', 'admin'] },
-  { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin'] },
+  { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+  { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/admin/user-management", label: "User Management", icon: Users, roles: ['admin'] },
   { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },
 ];

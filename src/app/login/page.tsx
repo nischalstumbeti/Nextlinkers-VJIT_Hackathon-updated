@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -77,6 +78,7 @@ export default function LoginPage() {
                       <SelectItem value="faculty">Faculty</SelectItem>
                       <SelectItem value="developer">Developer</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="auditor">Auditor</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -41,6 +42,11 @@ const roleDetails = {
     name: "Administrator",
     email: "admin.user@netlink.edu",
     avatar: "A"
+  },
+  auditor: {
+    name: "Auditor",
+    email: "auditor.user@netlink.edu",
+    avatar: "U"
   }
 }
 

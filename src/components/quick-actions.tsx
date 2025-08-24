@@ -1,39 +1,22 @@
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FilePlus, Briefcase, HeartPulse, ShieldCheck, Award, MessageSquare, AlertOctagon } from "lucide-react";
+import { FilePlus, MessageSquare, AlertOctagon, Briefcase } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const serviceOptions = [
   {
-    title: "Leave Request",
-    description: "Submit a request for personal or vacation leave.",
+    title: "Service Request",
+    description: "Submit a request for leave, certificates, or on-duty tasks.",
     icon: Briefcase,
-    href: "/requests/new?type=leave",
-  },
-  {
-    title: "Medical Claim",
-    description: "File a claim for medical expense reimbursement.",
-    icon: HeartPulse,
-    href: "/requests/new?type=medical",
-  },
-  {
-    title: "On-Duty Request",
-    description: "Request for being marked as on-duty for official work.",
-    icon: ShieldCheck,
-    href: "/requests/new?type=on-duty",
-  },
-  {
-    title: "Certificate Issuance",
-    description: "Request an official certificate from the university.",
-    icon: Award,
-    href: "/requests/new?type=certificate",
+    href: "/requests/new?type=service",
   },
   {
     title: "Feedback/Compliment",
-    description: "Share your feedback or compliment with the administration.",
+    description: "Share your feedback on subjects or infrastructure.",
     icon: MessageSquare,
     href: "/requests/new?type=feedback",
   },
@@ -62,7 +45,7 @@ export function QuickActions() {
     <Card>
         <CardHeader>
             <CardTitle className="font-headline">Quick Actions</CardTitle>
-            <CardDescription>Start a new service request from the options below.</CardDescription>
+            <CardDescription>Start a new request from the options below.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {serviceOptions.map((option) => (
