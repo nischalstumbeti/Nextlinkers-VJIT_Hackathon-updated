@@ -1,5 +1,6 @@
 
-import { Button } from "@/components/ui/button"
+"use client";
+
 import {
   Card,
   CardContent,
