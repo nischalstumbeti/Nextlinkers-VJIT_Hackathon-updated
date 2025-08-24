@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { handleProofread } from "./actions";
 import type { ProofreadRequestOutput } from "@/ai/flows/proofread-request";
-import { Loader2, Sparkles, Wand2, Check, AlertTriangle, Calendar as CalendarIcon, Upload, User as UserIcon, FileText } from "lucide-react";
+import { Loader2, Sparkles, Wand2, Check, AlertTriangle, Calendar as CalendarIcon, Upload, User as UserIcon, FileText, MapPin, Trophy } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
@@ -53,6 +53,8 @@ const formSchema = z.object({
     to: z.date().optional(),
   }).optional(),
   attachment: z.any().optional(),
+  eventName: z.string().optional(),
+  eventPlace: z.string().optional(),
   // User details fields for manual input if needed
   studentName: z.string().optional(),
   regNo: z.string().optional(),
@@ -60,7 +62,7 @@ const formSchema = z.object({
   phone: z.string().optional(),
   email: z.string().optional(),
 }).refine(data => {
-    if (data.requestType === 'leave' || data.requestType === 'medical') {
+    if (data.requestType === 'leave' || data.requestType === 'medical' || data.requestType === 'on-duty') {
         return !!data.reason && data.reason.length >= 3;
     }
     return !!data.subject && data.subject.length >= 3;
@@ -69,7 +71,7 @@ const formSchema = z.object({
     path: ["subject"], // Default path, dynamically adjusted
 })
 .refine(data => {
-    if (data.requestType === 'leave' || data.requestType === 'medical') {
+    if (data.requestType === 'leave' || data.requestType === 'medical' || data.requestType === 'on-duty') {
         return !!data.dates?.from;
     }
     return true;
@@ -78,13 +80,13 @@ const formSchema = z.object({
     path: ["dates"],
 })
 .refine(data => {
-    if (data.requestType === 'medical') {
+    if (data.requestType === 'medical' || data.requestType === 'on-duty') {
         // Making sure attachment is present and is a FileList-like object
         return !!data.attachment && data.attachment.length > 0;
     }
     return true;
 }, {
-    message: "A document attachment is required for medical claims.",
+    message: "A document attachment is required for this request type.",
     path: ["attachment"],
 });
 
@@ -106,7 +108,7 @@ export function ProofreadForm() {
         errorMap: (issue, ctx) => {
             const requestType = form.getValues('requestType');
             if (issue.code === z.ZodIssueCode.custom && issue.path.includes('subject')) {
-                 if (requestType === 'leave' || requestType === 'medical') {
+                 if (requestType === 'leave' || requestType === 'medical' || requestType === 'on-duty') {
                     return { message: issue.message ?? '', path: ['reason'] };
                  }
                  return { message: issue.message ?? '', path: ['subject'] };
@@ -124,6 +126,8 @@ export function ProofreadForm() {
       reason: "",
       dates: { from: undefined, to: undefined },
       attachment: undefined,
+      eventName: "",
+      eventPlace: "",
       studentName: "",
       regNo: "",
       facultyAdvisor: "",
@@ -230,6 +234,7 @@ export function ProofreadForm() {
 
   const isLeaveRequest = requestType === 'leave';
   const isMedicalClaim = requestType === 'medical';
+  const isOnDutyRequest = requestType === 'on-duty';
   const fileRef = form.register("attachment");
 
   return (
@@ -252,6 +257,8 @@ export function ProofreadForm() {
                         reason: "",
                         dates: { from: undefined, to: undefined },
                         attachment: undefined,
+                        eventName: "",
+                        eventPlace: "",
                         // Repopulate user details on type change
                         studentName: currentUser?.name || "",
                         email: currentUser?.email || "",
@@ -281,7 +288,7 @@ export function ProofreadForm() {
             )}
           />
 
-          {(isLeaveRequest || isMedicalClaim) ? (
+          {(isLeaveRequest || isMedicalClaim || isOnDutyRequest) ? (
             <FormField
               control={form.control}
               name="reason"
@@ -289,7 +296,11 @@ export function ProofreadForm() {
                 <FormItem>
                   <FormLabel>Reason</FormLabel>
                   <FormControl>
-                    <Input placeholder={isLeaveRequest ? "e.g., Family Function" : "e.g., Viral Fever"} {...field} value={field.value ?? ''} />
+                    <Input placeholder={
+                        isLeaveRequest ? "e.g., Family Function" : 
+                        isMedicalClaim ? "e.g., Viral Fever" : 
+                        "e.g., Attending Technical Symposium"
+                    } {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -312,6 +323,72 @@ export function ProofreadForm() {
           )}
 
         </div>
+        
+        {isOnDutyRequest && (
+            <Card className="bg-muted/30">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base font-headline">
+                        <Trophy className="h-5 w-5" />
+                        Event Details
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="grid md:grid-cols-2 gap-6">
+                    <FormField control={form.control} name="eventName" render={({ field }) => (
+                        <FormItem><FormLabel>Name of the Event</FormLabel><FormControl><Input placeholder="e.g., InnovateFest 2024" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                     <FormField control={form.control} name="eventPlace" render={({ field }) => (
+                        <FormItem><FormLabel>Place of the Event</FormLabel><FormControl><Input placeholder="e.g., Main Auditorium" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField
+                        control={form.control}
+                        name="dates"
+                        render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                            <FormLabel>Event Dates (From - To)</FormLabel>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                <FormControl>
+                                    <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-full justify-start text-left font-normal bg-background",
+                                        !field.value?.from && "text-muted-foreground"
+                                    )}
+                                    >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {field.value?.from ? (
+                                        field.value.to ? (
+                                        <>
+                                            {format(field.value.from, "LLL dd, y")} -{" "}
+                                            {format(field.value.to, "LLL dd, y")}
+                                        </>
+                                        ) : (
+                                        format(field.value.from, "LLL dd, y")
+                                        )
+                                    ) : (
+                                        <span>Pick a date range</span>
+                                    )}
+                                    </Button>
+                                </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                    initialFocus
+                                    mode="range"
+                                    defaultMonth={field.value?.from}
+                                    selected={{from: field.value?.from!, to: field.value?.to}}
+                                    onSelect={(range) => field.onChange({from: range?.from, to: range?.to})}
+                                    numberOfMonths={2}
+                                />
+                                </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </CardContent>
+            </Card>
+        )}
 
          {(isLeaveRequest || isMedicalClaim) && (
              <div className="grid md:grid-cols-2 gap-8">
@@ -387,7 +464,7 @@ export function ProofreadForm() {
              </div>
          )}
         
-        {isMedicalClaim && (
+        {(isMedicalClaim || isOnDutyRequest) && (
             <Card className="bg-muted/30">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base font-headline">
@@ -411,10 +488,35 @@ export function ProofreadForm() {
                         <FormItem><FormLabel>Student Phone Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                      <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></Message>
                     )} />
                 </CardContent>
             </Card>
+        )}
+
+        {isOnDutyRequest && (
+             <FormField
+                control={form.control}
+                name="attachment"
+                render={() => (
+                    <FormItem>
+                    <FormLabel>Attachment of the event</FormLabel>
+                    <FormControl>
+                        <div className="relative">
+                            <Input 
+                                type="file" 
+                                className="pl-12"
+                                accept="image/*,application/pdf,.doc,.docx"
+                                {...fileRef}
+                            />
+                            <Upload className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        </div>
+                    </FormControl>
+                    <FormDescription>Please ensure the document includes: Student Name, Register Number, Faculty Advisor Name (if applicable), Phone Number, and Email ID.</FormDescription>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
         )}
         
         <FormField
@@ -422,7 +524,7 @@ export function ProofreadForm() {
             name="requestText"
             render={({ field }) => (
                 <FormItem>
-                <FormLabel>Request Body {(isLeaveRequest || isMedicalClaim) && '(Optional)'}</FormLabel>
+                <FormLabel>Request Body {(isLeaveRequest || isMedicalClaim || isOnDutyRequest) && '(Optional)'}</FormLabel>
                 <FormControl>
                     <Textarea
                     placeholder="Please describe your request in detail here..."
@@ -437,7 +539,7 @@ export function ProofreadForm() {
             />
         
         <div className="flex flex-col sm:flex-row gap-4">
-            {!(isLeaveRequest || isMedicalClaim) && (
+            {!(isLeaveRequest || isMedicalClaim || isOnDutyRequest) && (
               <Button type="button" onClick={onProofread} disabled={isProofreading || !requestType} variant="outline">
                   {isProofreading ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -474,7 +576,7 @@ export function ProofreadForm() {
             </div>
         )}
 
-        {aiResponse && !(isLeaveRequest || isMedicalClaim) && (
+        {aiResponse && !(isLeaveRequest || isMedicalClaim || isOnDutyRequest) && (
           <Card className="bg-background/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-headline">
