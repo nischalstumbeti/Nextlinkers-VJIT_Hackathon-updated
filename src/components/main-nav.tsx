@@ -22,7 +22,10 @@ import {
   Code,
   Users,
   ChevronDown,
-  History
+  History,
+  MessageSquare,
+  AlertOctagon,
+  Briefcase
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -43,15 +46,37 @@ interface SubMenuItem {
 
 const allMenuItems: MenuItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
-  { 
-    href: "/requests", 
-    label: "Requests", 
-    icon: ClipboardList, 
+  {
+    href: "/requests",
+    label: "Service Requests",
+    icon: Briefcase,
     roles: ['student', 'faculty'],
     isSubMenu: true,
     subMenuItems: [
         { href: "/requests/new", label: "New Request", roles: ['student', 'faculty'] },
         { href: "/requests", label: "My Requests", roles: ['student', 'faculty'] },
+    ]
+  },
+   {
+    href: "/feedback",
+    label: "Feedback",
+    icon: MessageSquare,
+    roles: ['student', 'faculty'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/requests/new?type=feedback", label: "New Feedback", roles: ['student', 'faculty'] },
+        { href: "/feedback", label: "My Feedback", roles: ['student', 'faculty'] },
+    ]
+  },
+  {
+    href: "/grievance",
+    label: "Grievance",
+    icon: AlertOctagon,
+    roles: ['student', 'faculty'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/requests/new?type=grievance", label: "New Grievance", roles: ['student', 'faculty'] },
+        { href: "/grievance", label: "My Grievances", roles: ['student', 'faculty'] },
     ]
   },
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
@@ -73,7 +98,7 @@ export function MainNav() {
     setUserRole(role);
 
     // Set open menu based on current path
-    const parentMenu = allMenuItems.find(item => item.isSubMenu && item.subMenuItems?.some(sub => pathname.startsWith(sub.href)));
+    const parentMenu = allMenuItems.find(item => item.isSubMenu && (pathname.startsWith(item.href) || item.subMenuItems?.some(sub => pathname.startsWith(sub.href))));
     if (parentMenu) {
         setOpenMenu(parentMenu.href);
     }
@@ -111,6 +136,7 @@ export function MainNav() {
               {openMenu === item.href && (
                 <SidebarMenuSub>
                   {item.subMenuItems?.map((subItem) => (
+                    subItem.roles.includes(userRole as any) &&
                     <SidebarMenuSubItem key={subItem.href}>
                       <SidebarMenuSubButton asChild isActive={pathname === subItem.href}>
                         <Link href={subItem.href}>{subItem.label}</Link>
