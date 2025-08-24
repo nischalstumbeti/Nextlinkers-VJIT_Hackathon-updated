@@ -3,23 +3,48 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import { loginHistory } from "@/lib/data";
+import { loginHistory, type LoginHistoryEntry } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { roleDetails } from "@/components/user-nav";
+
+type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted';
+
+interface StoredIncident {
+  status: IncidentStatus;
+  incidentId: string;
+  log: LoginHistoryEntry;
+}
+
+interface StoredIncidents {
+  [key: string]: StoredIncident;
+}
+
 
 export default function DeveloperPage() {
   const { toast } = useToast();
   const [universityName, setUniversityName] = useState("");
-  const [reportedLogs, setReportedLogs] = useState<string[]>([]);
+  const [incidents, setIncidents] = useState<StoredIncidents>({});
+  const [isClient, setIsClient] = useState(false);
+  const [selectedIncident, setSelectedIncident] = useState<StoredIncident | null>(null);
 
   useEffect(() => {
+    setIsClient(true);
     setUniversityName(localStorage.getItem("universityName") || "NetLink University");
-    const storedLogs = JSON.parse(localStorage.getItem("reportedLogs") || "[]");
-    setReportedLogs(storedLogs);
+    const storedIncidents = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
+    setIncidents(storedIncidents);
   }, []);
 
   const handleSaveBranding = () => {
@@ -30,17 +55,33 @@ export default function DeveloperPage() {
     });
   };
 
-  const handleDismissReport = (logId: string) => {
-    const updatedLogs = reportedLogs.filter(id => id !== logId);
-    setReportedLogs(updatedLogs);
-    localStorage.setItem("reportedLogs", JSON.stringify(updatedLogs));
-    toast({
-        title: "Report Dismissed",
-        description: `Log ID ${logId} has been marked as resolved.`,
-    });
+  const handleMarkAsResolved = (logId: string) => {
+    const updatedIncidents: StoredIncidents = { ...incidents };
+    if (updatedIncidents[logId]) {
+      updatedIncidents[logId].status = 'resolved';
+      localStorage.setItem("reportedIncidents", JSON.stringify(updatedIncidents));
+      setIncidents(updatedIncidents);
+      toast({
+          title: "Incident Resolved",
+          description: `${updatedIncidents[logId].incidentId} has been marked as resolved. The user will be notified.`,
+      });
+      setSelectedIncident(null);
+    }
   }
 
-  const allReportedLogDetails = loginHistory.filter(log => reportedLogs.includes(log.id));
+  const handleMessageUser = (incident: StoredIncident) => {
+      const reporterDetails = roleDetails[incident.log.userId];
+      toast({
+          title: "Message Simulation",
+          description: `A message has been sent to ${reporterDetails.name} (${reporterDetails.email}) regarding incident ${incident.incidentId}.`,
+      });
+  }
+
+  const activeIncidents = Object.values(incidents).filter(inc => inc.status === 'reported');
+
+  if (!isClient) {
+      return null;
+  }
 
   return (
     <div className="space-y-6">
@@ -55,25 +96,33 @@ export default function DeveloperPage() {
             <ShieldAlert className="h-6 w-6 text-destructive" />
             Security Center
           </CardTitle>
-          <CardDescription>Review and manage user-reported security logs.</CardDescription>
+          <CardDescription>Review and manage active user-reported security incidents.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            {allReportedLogDetails.length > 0 ? (
-                allReportedLogDetails.map(log => (
-                    <div key={log.id} className="flex items-center justify-between p-4 border border-destructive/20 bg-destructive/5 rounded-lg">
-                        <div>
-                            <h3 className="font-semibold">Reported Log: <span className="font-mono">{log.id}</span></h3>
-                            <p className="text-sm text-muted-foreground">User reported suspicious activity from IP: {log.ip} ({log.location})</p>
-                            <p className="text-sm text-muted-foreground">Activity: {log.activity}</p>
+            {activeIncidents.length > 0 ? (
+                <div className="border rounded-lg">
+                    {activeIncidents.map(incident => (
+                        <div key={incident.incidentId} className="flex items-center justify-between p-4 border-b last:border-b-0">
+                            <div>
+                                <h3 className="font-semibold flex items-center gap-2">
+                                    <Badge variant="destructive">{incident.incidentId}</Badge>
+                                    <span>
+                                        Reported from IP: <span className="font-mono">{incident.log.ip}</span>
+                                    </span>
+                                </h3>
+                                <p className="text-sm text-muted-foreground ml-1">
+                                    Original activity: "{incident.log.activity}" at {incident.log.time}
+                                </p>
+                            </div>
+                            <Button variant="outline" size="sm" onClick={() => setSelectedIncident(incident)}>
+                                <Info className="mr-2 h-4 w-4" />
+                                Investigate
+                            </Button>
                         </div>
-                        <Button variant="outline" size="sm" onClick={() => handleDismissReport(log.id)}>
-                            <CheckSquare className="mr-2 h-4 w-4" />
-                            Mark as Resolved
-                        </Button>
-                    </div>
-                ))
+                    ))}
+                </div>
             ) : (
-                <p className="text-sm text-muted-foreground text-center p-4">No active security reports.</p>
+                <p className="text-sm text-muted-foreground text-center p-4 border rounded-lg">No active security incidents.</p>
             )}
         </CardContent>
       </Card>
@@ -181,6 +230,72 @@ export default function DeveloperPage() {
             </CardContent>
         </Card>
       </div>
+
+       <Dialog open={!!selectedIncident} onOpenChange={(open) => !open && setSelectedIncident(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          {selectedIncident && (() => {
+            const reporterDetails = roleDetails[selectedIncident.log.userId];
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-3">
+                     <Badge variant="destructive" className="text-base">{selectedIncident.incidentId}</Badge>
+                     Incident Details
+                  </DialogTitle>
+                  <DialogDescription>
+                    Review the log details and reporter information before taking action.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+                  <Card>
+                      <CardHeader>
+                          <CardTitle className="text-lg">Log Information</CardTitle>
+                      </CardHeader>
+                      <CardContent className="text-sm space-y-2">
+                           <p><strong>Log ID:</strong> <span className="font-mono">{selectedIncident.log.id}</span></p>
+                           <p><strong>IP Address:</strong> <span className="font-mono">{selectedIncident.log.ip}</span></p>
+                           <p><strong>Location:</strong> {selectedIncident.log.location}</p>
+                           <p><strong>Time:</strong> {selectedIncident.log.time}</p>
+                           <p><strong>Status:</strong> {selectedIncident.log.status}</p>
+                           <p><strong>Activity:</strong> {selectedIncident.log.activity}</p>
+                           <p><strong>API:</strong> <span className="font-mono text-xs">{selectedIncident.log.api}</span></p>
+                      </CardContent>
+                  </Card>
+                   <Card>
+                      <CardHeader>
+                          <CardTitle className="text-lg">Reporter Details</CardTitle>
+                      </CardHeader>
+                      <CardContent className="text-sm space-y-3">
+                           <div className="flex items-center gap-3">
+                               <Avatar>
+                                   <AvatarImage src={`https://placehold.co/40x40.png?text=${reporterDetails.avatar}`} data-ai-hint="person portrait" />
+                                   <AvatarFallback>{reporterDetails.avatar}</AvatarFallback>
+                               </Avatar>
+                               <div>
+                                   <p className="font-semibold">{reporterDetails.name}</p>
+                                   <p className="text-muted-foreground">{reporterDetails.email}</p>
+                               </div>
+                           </div>
+                           <p><strong>Phone:</strong> +91 12345 67890</p>
+                           <p><strong>Department:</strong> Computer Science</p>
+                      </CardContent>
+                  </Card>
+                </div>
+                <div className="flex justify-end gap-2">
+                    <Button variant="outline" onClick={() => handleMessageUser(selectedIncident)}>
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Message User
+                    </Button>
+                    <Button variant="secondary" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => handleMarkAsResolved(selectedIncident.log.id)}>
+                        <CheckSquare className="mr-2 h-4 w-4" />
+                        Mark as Resolved
+                    </Button>
+                </div>
+              </>
+            )
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

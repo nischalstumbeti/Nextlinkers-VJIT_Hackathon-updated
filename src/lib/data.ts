@@ -1,5 +1,5 @@
 
-import { CheckCircle, Clock, FileText, Send, XCircle, UserX } from 'lucide-react';
+import { CheckCircle, Clock, FileText, Send, XCircle, UserX, ShieldQuestion } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface SlaData {
@@ -46,6 +46,7 @@ export interface LoginHistoryEntry {
     status: 'Success' | 'Failed';
     activity: string;
     api: string;
+    userId: 'student' | 'faculty' | 'developer' | 'admin' | 'auditor'; // To link log to user
 }
 
 export const slaComplianceData: SlaData[] = [
@@ -82,6 +83,7 @@ export const notifications: NotificationItem[] = [
   { id: 4, icon: Clock, message: "SLA for request REQ-002 is nearing.", time: "4 days ago", read: true },
   { id: 5, icon: FileText, message: "A new policy for Medical Leave has been published.", time: "5 days ago", read: true },
   { id: 6, icon: UserX, message: "Your log report for LOG-e5f6g has been submitted to the security team.", time: "6 days ago", read: true },
+  { id: 7, icon: ShieldQuestion, message: "Your reported incident INC-a8b3f has been resolved. Please provide feedback.", time: "1 hour ago", read: false },
 ];
 
 export const loginHistory: LoginHistoryEntry[] = [
@@ -92,7 +94,8 @@ export const loginHistory: LoginHistoryEntry[] = [
       time: '2024-07-24 10:30 AM', 
       status: 'Success',
       activity: 'User logged in successfully.',
-      api: 'POST /api/auth/login'
+      api: 'POST /api/auth/login',
+      userId: 'student'
     },
     { 
       id: 'LOG-c2d4e', 
@@ -101,7 +104,8 @@ export const loginHistory: LoginHistoryEntry[] = [
       time: '2024-07-23 05:45 PM', 
       status: 'Success',
       activity: 'Viewed approvals queue.',
-      api: 'GET /api/approvals'
+      api: 'GET /api/approvals',
+      userId: 'faculty'
      },
     { 
       id: 'LOG-e5f6g', 
@@ -110,7 +114,8 @@ export const loginHistory: LoginHistoryEntry[] = [
       time: '2024-07-22 09:00 AM', 
       status: 'Failed',
       activity: 'Failed login attempt (invalid password).',
-      api: 'POST /api/auth/login'
+      api: 'POST /api/auth/login',
+      userId: 'student'
     },
     { 
       id: 'LOG-h7i8j', 
@@ -119,8 +124,19 @@ export const loginHistory: LoginHistoryEntry[] = [
       time: '2024-07-21 11:15 PM', 
       status: 'Success',
       activity: 'Submitted new leave request REQ-005.',
-      api: 'POST /api/requests'
+      api: 'POST /api/requests',
+      userId: 'student'
     },
+    {
+      id: 'LOG-k9l0m',
+      ip: '203.0.113.45',
+      location: 'Sydney, Australia',
+      time: '2024-07-25 02:00 PM',
+      status: 'Success',
+      activity: 'Accessed developer console.',
+      api: 'GET /developer',
+      userId: 'developer'
+    }
 ]
 
 export const getStatusClass = (status: UserRequest['status']) => {

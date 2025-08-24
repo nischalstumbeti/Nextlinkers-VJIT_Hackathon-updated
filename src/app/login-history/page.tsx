@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
+  TableHead,
 } from "@/components/ui/table"
 import {
   Card,
@@ -26,8 +26,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   Accordion,
   AccordionContent,
@@ -36,26 +42,75 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ShieldCheck, ShieldAlert, AlertCircle } from "lucide-react";
+import { ShieldCheck, ShieldAlert, AlertCircle, ThumbsUp, ThumbsDown } from "lucide-react";
 import { loginHistory } from "@/lib/data";
+import type { LoginHistoryEntry } from "@/lib/data";
+import { Badge } from "@/components/ui/badge";
+
+type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted';
+
+interface StoredIncidents {
+  [key: string]: {
+    status: IncidentStatus;
+    incidentId: string;
+    log: LoginHistoryEntry;
+  }
+}
 
 export default function LoginHistoryPage() {
   const { toast } = useToast();
+  const [incidents, setIncidents] = useState<StoredIncidents>({});
+  const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
+  const [currentIncidentId, setCurrentIncidentId] = useState<string | null>(null);
+  
+  useEffect(() => {
+    const stored = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
+    setIncidents(stored);
+  }, []);
 
-  const handleReport = (logId: string) => {
-    // In a real app, this would be a server action.
-    // For this prototype, we'll use localStorage to track reported logs.
-    const reportedLogs = JSON.parse(localStorage.getItem("reportedLogs") || "[]");
-    if (!reportedLogs.includes(logId)) {
-      reportedLogs.push(logId);
-      localStorage.setItem("reportedLogs", JSON.stringify(reportedLogs));
-    }
-
+  const handleReportClick = (log: LoginHistoryEntry) => {
+    const incidentId = `INC-${log.id.split('-')[1]}`;
+    const newIncidents: StoredIncidents = {
+      ...incidents,
+      [log.id]: { status: 'reported', incidentId, log }
+    };
+    localStorage.setItem("reportedIncidents", JSON.stringify(newIncidents));
+    setIncidents(newIncidents);
     toast({
       title: "Log Reported",
-      description: "Thank you for informing us. Your report has been sent to the security team for review.",
+      description: `Thank you for informing us. Your report for incident ${incidentId} has been sent to the security team.`,
     });
   };
+
+  const openFeedbackDialog = (logId: string) => {
+    setCurrentIncidentId(logId);
+    setIsFeedbackDialogOpen(true);
+  }
+
+  const handleFeedbackSubmit = (feedback: 'good' | 'bad') => {
+    if (currentIncidentId) {
+      const updatedIncidents = { ...incidents };
+      updatedIncidents[currentIncidentId].status = 'feedback_submitted';
+      
+      const adminFeedback = JSON.parse(localStorage.getItem("adminSecurityFeedback") || "[]");
+      adminFeedback.push({
+          incidentId: updatedIncidents[currentIncidentId].incidentId,
+          logId: currentIncidentId,
+          feedback,
+          timestamp: new Date().toISOString()
+      });
+      localStorage.setItem("adminSecurityFeedback", JSON.stringify(adminFeedback));
+      localStorage.setItem("reportedIncidents", JSON.stringify(updatedIncidents));
+      setIncidents(updatedIncidents);
+      
+      toast({
+          title: "Feedback Submitted",
+          description: "Thank you for your feedback. The admin team has been notified."
+      });
+    }
+    setIsFeedbackDialogOpen(false);
+    setCurrentIncidentId(null);
+  }
 
   return (
     <div className="space-y-6">
@@ -69,12 +124,23 @@ export default function LoginHistoryPage() {
           <CardDescription>A log of recent actions and login attempts. Expand each row for details.</CardDescription>
         </CardHeader>
         <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-1/4">IP Address</TableHead>
+                <TableHead className="w-1/4">Location</TableHead>
+                <TableHead className="w-1/4">Date & Time</TableHead>
+                <TableHead className="w-1/4">Status</TableHead>
+                <TableHead className="w-[100px] text-right"></TableHead>
+              </TableRow>
+            </TableHeader>
+          </Table>
           <Accordion type="single" collapsible className="w-full">
             {loginHistory.map((entry) => (
               <AccordionItem value={entry.id} key={entry.id} className="border-b">
-                <AccordionTrigger className="hover:no-underline">
+                <AccordionTrigger className="hover:no-underline py-0">
                    <div className="w-full">
-                     <Table>
+                     <Table className="bg-transparent hover:bg-transparent">
                         <TableBody>
                             <TableRow className="border-none hover:bg-transparent">
                                <TableCell className="w-1/4 font-mono">{entry.ip}</TableCell>
@@ -86,6 +152,15 @@ export default function LoginHistoryPage() {
                                         <span>{entry.status}</span>
                                     </div>
                                 </TableCell>
+                               <TableCell className="w-[100px] text-right">
+                                  {incidents[entry.id] && (
+                                    <Badge variant={incidents[entry.id].status === 'resolved' ? "secondary" : "outline"} className={incidents[entry.id].status === 'resolved' ? 'border-blue-600 bg-blue-50 text-blue-700' : ''}>
+                                      {incidents[entry.id].status === 'reported' && 'Reported'}
+                                      {incidents[entry.id].status === 'resolved' && 'Resolved'}
+                                      {incidents[entry.id].status === 'feedback_submitted' && 'Feedback Sent'}
+                                    </Badge>
+                                  )}
+                               </TableCell>
                             </TableRow>
                         </TableBody>
                      </Table>
@@ -98,28 +173,35 @@ export default function LoginHistoryPage() {
                         <p><strong className="text-muted-foreground">Activity:</strong> {entry.activity}</p>
                         <p><strong className="text-muted-foreground">API Endpoint:</strong> <span className="font-mono text-xs">{entry.api}</span></p>
                      </div>
-                      <AlertDialog>
+
+                      {incidents[entry.id]?.status === 'resolved' ? (
+                         <Button variant="secondary" size="sm" className="mt-4" onClick={() => openFeedbackDialog(entry.id)}>
+                            Provide Feedback on Resolution
+                         </Button>
+                      ) : (
+                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                              <Button variant="outline" size="sm" className="mt-4">
+                              <Button variant="outline" size="sm" className="mt-4" disabled={!!incidents[entry.id]}>
                                   <AlertCircle className="mr-2 h-4 w-4" />
-                                  Report this log
+                                  {incidents[entry.id] ? 'Log Already Reported' : 'Report this Log'}
                               </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                               <AlertDialogHeader>
                                   <AlertDialogTitle>Are you sure you want to report this log?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                      This action will flag this log entry as potentially unauthorized. A security review will be initiated by the developer team.
+                                      This action will flag this log entry as potentially unauthorized and create a security incident ticket. A developer will review the activity.
                                   </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleReport(entry.id)}>
+                                  <AlertDialogAction onClick={() => handleReportClick(entry)}>
                                       Yes, Report Log
                                   </AlertDialogAction>
                               </AlertDialogFooter>
                           </AlertDialogContent>
                       </AlertDialog>
+                      )}
                   </div>
                 </AccordionContent>
               </AccordionItem>
@@ -127,6 +209,27 @@ export default function LoginHistoryPage() {
           </Accordion>
         </CardContent>
       </Card>
+      
+      <Dialog open={isFeedbackDialogOpen} onOpenChange={setIsFeedbackDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Resolution Feedback</DialogTitle>
+                <DialogDescription>
+                    Please let us know if you were satisfied with the resolution for incident {currentIncidentId && incidents[currentIncidentId]?.incidentId}.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="flex justify-center gap-4 py-4">
+                <Button variant="outline" size="lg" onClick={() => handleFeedbackSubmit('good')}>
+                    <ThumbsUp className="mr-2 h-5 w-5 text-green-600" />
+                    Satisfied
+                </Button>
+                <Button variant="outline" size="lg" onClick={() => handleFeedbackSubmit('bad')}>
+                     <ThumbsDown className="mr-2 h-5 w-5 text-red-600" />
+                    Not Satisfied
+                </Button>
+            </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
