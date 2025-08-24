@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useForm } from "react-hook-form"
@@ -54,7 +55,10 @@ export function CreateStaffForm() {
       designation: "",
       department: "",
       school: "",
+      accommodation: "outside",
+      dob: "",
       phone: "",
+      gender: "male",
       email: "",
     },
   })

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useForm } from "react-hook-form"
@@ -55,8 +56,11 @@ export function CreateStudentForm() {
       section: "",
       department: "",
       batch: "",
+      residence: "hosteler",
+      dob: "",
       address: "",
       phone: "",
+      gender: "male",
       email: "",
     },
   })
