@@ -71,11 +71,12 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
 
   const isApproved = request.status === 'Approved';
   
-  const watermarkText = `${universityName} - ${request.studentName} - ${request.id}`;
+  const watermarkText = `${universityName} - ${request.id} - ${request.studentName}`;
   const watermarkStyle = {
-    backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' height='200px' width='200px'><text x='0' y='100' fill='rgba(0, 0, 0, 0.05)' font-size='18' transform='rotate(-30)'>${watermarkText}</text></svg>")`,
+    backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' height='70px' width='400px'><text x='0' y='35' fill='rgba(0, 0, 0, 0.04)' font-size='14' font-family='Verdana, sans-serif' font-weight='bold'>${watermarkText}</text></svg>")`,
     backgroundRepeat: 'repeat',
   };
+
 
   return (
     <div className="space-y-6">
@@ -160,7 +161,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
                     <h4 className="font-semibold">FA Approval</h4>
                      {isApproved ? (
                         <>
-                           <div className="relative w-28 h-28 mx-auto my-2 p-2 border border-green-500 rounded-md">
+                           <div className="relative w-28 h-28 mx-auto my-2 p-2 border rounded-md">
                                 <canvas ref={qrCodeRef} className="w-full h-full"></canvas>
                            </div>
                            <p className="font-bold text-green-600 flex items-center justify-center gap-1"><ShieldCheck className="h-4 w-4" /> E-Signed & Approved</p>
