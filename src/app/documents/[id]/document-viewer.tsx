@@ -62,7 +62,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
 
   if (!request) {
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 print:hidden">
             <h1 className="text-3xl font-bold font-headline">Document Not Found</h1>
             <p className="text-muted-foreground">The requested document does not exist or could not be loaded.</p>
         </div>
@@ -80,7 +80,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center no-print">
+      <div className="flex justify-between items-center print:hidden">
         <div>
             <h1 className="text-3xl font-bold font-headline">Document Viewer</h1>
             <p className="text-muted-foreground">Official record for request: {request.id}</p>
@@ -95,18 +95,11 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
         <Card className="relative overflow-hidden print:shadow-none print:border-none">
           <style jsx global>{`
             @media print {
-              body > *:not(.printable-area) {
-                display: none;
+              body {
+                background: #fff;
               }
               .printable-area {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                height: auto;
-              }
-              .no-print {
-                display: none;
+                display: block;
               }
             }
           `}</style>
@@ -189,7 +182,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
             </div>
             <Separator />
             {printedOnTimestamp && (
-              <div className="text-xs text-muted-foreground text-center print-only">
+              <div className="text-xs text-muted-foreground text-center">
                 <p>Document generated via secure workflow.</p>
                 <p>Printed On: {printedOnTimestamp}</p>
               </div>

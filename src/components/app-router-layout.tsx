@@ -33,7 +33,7 @@ export function AppRouterLayout({ children }: { children: React.ReactNode }) {
 
     return (
         <SidebarProvider>
-            <Sidebar>
+            <Sidebar className="print:hidden">
                 <SidebarHeader className="border-b">
                 <div className="flex items-center gap-2">
                     <Briefcase className="h-7 w-7 text-primary" />
@@ -45,7 +45,7 @@ export function AppRouterLayout({ children }: { children: React.ReactNode }) {
                 </SidebarContent>
             </Sidebar>
             <SidebarInset>
-                <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
+                <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 print:hidden">
                 <SidebarTrigger className="md:hidden" />
                 <div className="flex items-center gap-4 ml-auto">
                     <UserNav />
