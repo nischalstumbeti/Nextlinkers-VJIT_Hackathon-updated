@@ -175,7 +175,7 @@ export function ProofreadForm() {
       studentId: currentUser.email,
       studentName: values.studentName || currentUser.name,
       status: 'Pending',
-      createdAt: new Date().toISOString(),
+      createdAt: new aDate().toISOString(),
       updatedAt: new Date().toISOString(),
     });
 
@@ -367,7 +367,7 @@ export function ProofreadForm() {
                         <FormItem><FormLabel>Student Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                      <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormMessage /></FormItem>
+                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
                     )} />
                 </CardContent>
             </Card>
@@ -473,3 +473,5 @@ export function ProofreadForm() {
     </Form>
   );
 }
+
+    
