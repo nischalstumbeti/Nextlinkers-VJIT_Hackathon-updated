@@ -1,17 +1,40 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, University } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 export default function DeveloperPage() {
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold font-headline">Developer Console</h1>
-        <p className="text-muted-foreground">Tools and settings for application development.</p>
+        <p className="text-muted-foreground">Tools and settings for application development and administration.</p>
       </div>
+       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Palette className="h-6 w-6" />
+            Branding &amp; Customization
+          </CardTitle>
+          <CardDescription>Configure the look and feel of the application.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="universityName">University Name</Label>
+              <Input id="universityName" placeholder="e.g., NetLink University" defaultValue="NetLink University" />
+              <p className="text-sm text-muted-foreground">This name will be used on all official documents and headers.</p>
+            </div>
+            <Button>Save Branding Settings</Button>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Workflow Management</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Wrench className="h-6 w-6" />
+            Workflow Management
+          </CardTitle>
           <CardDescription>Configure and map the approval workflows for different request types.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

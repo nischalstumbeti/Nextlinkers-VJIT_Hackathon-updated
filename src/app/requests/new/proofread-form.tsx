@@ -98,6 +98,8 @@ export function ProofreadForm() {
                     <SelectItem value="medical">Medical Claim</SelectItem>
                     <SelectItem value="on-duty">On-Duty Request</SelectItem>
                     <SelectItem value="certificate">Certificate Issuance</SelectItem>
+                    <SelectItem value="grievance">Grievance Redressal</SelectItem>
+                    <SelectItem value="feedback">Feedback/Compliment</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />

@@ -36,6 +36,11 @@ const roleDetails = {
     name: "Developer",
     email: "dev.user@netlink.edu",
     avatar: "D"
+  },
+  admin: {
+    name: "Administrator",
+    email: "admin.user@netlink.edu",
+    avatar: "A"
   }
 }
 

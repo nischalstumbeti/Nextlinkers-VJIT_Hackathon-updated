@@ -25,16 +25,16 @@ interface MenuItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  roles: ('student' | 'faculty' | 'developer')[];
+  roles: ('student' | 'faculty' | 'developer' | 'admin')[];
 }
 
 const allMenuItems: MenuItem[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer'] },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer', 'admin'] },
   { href: "/requests/new", label: "New Request", icon: FilePlus, roles: ['student', 'faculty'] },
   { href: "/requests", label: "My Requests", icon: ClipboardList, roles: ['student', 'faculty'] },
-  { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'developer'] },
-  { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer'] },
-  { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer'] },
+  { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'developer', 'admin'] },
+  { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer', 'admin'] },
+  { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin'] },
   { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },
 ];
 

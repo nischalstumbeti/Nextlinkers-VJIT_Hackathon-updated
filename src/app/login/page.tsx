@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Briefcase } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function LoginPage() {
   const [role, setRole] = useState("");
@@ -35,43 +36,52 @@ export default function LoginPage() {
         </div>
       </header>
       <main className="flex-1 flex items-center justify-center p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle className="text-2xl font-headline">Login</CardTitle>
-            <CardDescription>Enter any username/password. Select a role to continue.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" type="text" placeholder="Your User ID" required defaultValue="user" />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required defaultValue="password" />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="role">Role</Label>
-              <Select onValueChange={setRole} value={role}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="student">Student</SelectItem>
-                  <SelectItem value="faculty">Faculty</SelectItem>
-                  <SelectItem value="developer">Developer</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col items-start gap-4">
-            <Button className="w-full" onClick={handleLogin} disabled={!role}>
-              Login
-            </Button>
-            <p className="text-xs text-muted-foreground text-center w-full">
-              Your IP and device info are recorded for security.
-            </p>
-          </CardFooter>
-        </Card>
+        <div className="w-full max-w-md space-y-6">
+            <Alert>
+              <AlertTitle>Login Credentials</AlertTitle>
+              <AlertDescription>
+                Use any username/password. Select a role to simulate different user views.
+              </AlertDescription>
+            </Alert>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-2xl font-headline">Login</CardTitle>
+                <CardDescription>Enter your credentials to access your account.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="username">Username</Label>
+                  <Input id="username" type="text" placeholder="Your User ID" required defaultValue="user" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input id="password" type="password" required defaultValue="password" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="role">Role</Label>
+                  <Select onValueChange={setRole} value={role}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="student">Student</SelectItem>
+                      <SelectItem value="faculty">Faculty</SelectItem>
+                      <SelectItem value="developer">Developer</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+              <CardFooter className="flex flex-col items-start gap-4">
+                <Button className="w-full" onClick={handleLogin} disabled={!role}>
+                  Login
+                </Button>
+                <p className="text-xs text-muted-foreground text-center w-full">
+                  Your IP and device info are recorded for security.
+                </p>
+              </CardFooter>
+            </Card>
+        </div>
       </main>
       <footer className="p-4 border-t bg-card">
         <div className="container mx-auto text-center text-sm text-muted-foreground">
