@@ -12,6 +12,14 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getUserByEmail } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { differenceInDays } from 'date-fns';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { roleDetails } from "@/components/user-nav";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -22,7 +30,6 @@ export default function LoginPage() {
 
   useEffect(() => {
     setIsClient(true);
-    // On mount, create a default admin if one doesn't exist.
     const defaultAdmin = getUserByEmail("admin.user@netlink.edu");
     if (!defaultAdmin) {
         localStorage.setItem('netlink_users', JSON.stringify([{
@@ -30,8 +37,44 @@ export default function LoginPage() {
             email: 'admin.user@netlink.edu',
             password: 'password',
             role: 'admin',
-            passwordCreatedAt: new Date(0).toISOString() // A very old date
+            passwordCreatedAt: new Date(0).toISOString()
         }]));
+    }
+     const studentUser = getUserByEmail("student.user@netlink.edu");
+    if (!studentUser) {
+        const users = JSON.parse(localStorage.getItem('netlink_users') || '[]');
+        users.push({
+            name: 'Student User',
+            email: 'student.user@netlink.edu',
+            password: 'password',
+            role: 'student',
+            passwordCreatedAt: new Date(0).toISOString()
+        });
+        localStorage.setItem('netlink_users', JSON.stringify(users));
+    }
+     const facultyUser = getUserByEmail("faculty.member@netlink.edu");
+    if (!facultyUser) {
+        const users = JSON.parse(localStorage.getItem('netlink_users') || '[]');
+        users.push({
+            name: 'Faculty Member',
+            email: 'faculty.member@netlink.edu',
+            password: 'password',
+            role: 'faculty',
+            passwordCreatedAt: new Date(0).toISOString()
+        });
+        localStorage.setItem('netlink_users', JSON.stringify(users));
+    }
+      const devUser = getUserByEmail("dev.user@netlink.edu");
+    if (!devUser) {
+        const users = JSON.parse(localStorage.getItem('netlink_users') || '[]');
+        users.push({
+            name: 'Developer',
+            email: 'dev.user@netlink.edu',
+            password: 'password',
+            role: 'developer',
+            passwordCreatedAt: new Date(0).toISOString()
+        });
+        localStorage.setItem('netlink_users', JSON.stringify(users));
     }
   }, []);
 
@@ -63,6 +106,13 @@ export default function LoginPage() {
       });
     }
   };
+  
+  const handleRoleSelect = (role: keyof typeof roleDetails) => {
+    const user = roleDetails[role];
+    setEmail(user.email);
+    setPassword('password');
+  }
+
 
   if (!isClient) {
     return null;
@@ -81,18 +131,30 @@ export default function LoginPage() {
       </header>
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md space-y-6">
-            <Alert>
-              <AlertTitle>Default Admin Login</AlertTitle>
-              <AlertDescription>
-                <p>You can log in as the default admin:</p>
-                <p>Email: <strong>admin.user@netlink.edu</strong></p>
-                <p>Password: <strong>password</strong></p>
-              </AlertDescription>
-            </Alert>
+             <Card>
+                <CardHeader>
+                    <CardTitle className="text-2xl font-headline">Select Persona</CardTitle>
+                    <CardDescription>Choose a role to log in as a test user. Use the form below for specific user accounts.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <Select onValueChange={(role: keyof typeof roleDetails) => handleRoleSelect(role)}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a role to login..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="student">Student</SelectItem>
+                            <SelectItem value="faculty">Faculty</SelectItem>
+                            <SelectItem value="admin">Administrator</SelectItem>
+                            <SelectItem value="developer">Developer</SelectItem>
+                            <SelectItem value="auditor">Auditor</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </CardContent>
+            </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-2xl font-headline">Login</CardTitle>
-                <CardDescription>Enter your credentials to access your account.</CardDescription>
+                <CardTitle className="text-xl font-headline">Specific User Login</CardTitle>
+                <CardDescription>Enter credentials for a specific account, like one created by an admin.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
                 <div className="grid gap-2">
@@ -108,9 +170,6 @@ export default function LoginPage() {
                 <Button className="w-full" onClick={handleLogin} disabled={!email || !password}>
                   Login
                 </Button>
-                <p className="text-xs text-muted-foreground text-center w-full">
-                  Your IP and device info are recorded for security.
-                </p>
               </CardFooter>
             </Card>
         </div>
