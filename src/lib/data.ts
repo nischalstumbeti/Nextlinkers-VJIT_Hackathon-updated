@@ -14,6 +14,14 @@ export interface RequestTypeData {
     fill: string;
 }
 
+export interface User {
+    name: string;
+    email: string;
+    password: string;
+    role: 'student' | 'faculty' | 'developer' | 'admin' | 'auditor';
+    passwordCreatedAt: string; // ISO date string
+}
+
 // These interfaces are now primarily for type-checking and are no longer the source of data.
 export interface UserRequest {
     id: string;
@@ -161,5 +169,3 @@ export const getSlaClass = (sla: string) => {
     if (sla.toLowerCase().includes('on time')) return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
     return 'bg-secondary text-secondary-foreground';
 };
-
-    

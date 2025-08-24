@@ -1,8 +1,37 @@
+
+"use client"
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import type { User } from "@/lib/data";
+import { getUserByEmail } from "@/lib/storage";
+import { useRouter } from "next/navigation";
 
 export default function ProfilePage() {
+  const [user, setUser] = useState<User | null>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    const userEmail = localStorage.getItem("userEmail");
+    if (userEmail) {
+      const fetchedUser = getUserByEmail(userEmail);
+      setUser(fetchedUser);
+    }
+  }, []);
+
+  if (!user) {
+    return (
+       <div className="space-y-6">
+        <h1 className="text-3xl font-bold font-headline">My Profile</h1>
+        <p className="text-muted-foreground">Loading user data...</p>
+      </div>
+    )
+  }
+  
+  const avatarFallback = user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
+
   return (
     <div className="space-y-6">
        <div>
@@ -12,18 +41,20 @@ export default function ProfilePage() {
       <Card>
         <CardHeader>
           <CardTitle>User Profile</CardTitle>
-          <CardDescription>This is your public profile information.</CardDescription>
+          <CardDescription>This is your profile information.</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center gap-6">
             <Avatar className="h-24 w-24">
-                <AvatarImage src="https://placehold.co/100x100.png" alt="User Avatar" data-ai-hint="person portrait" />
-                <AvatarFallback>U</AvatarFallback>
+                <AvatarImage src={`https://placehold.co/100x100.png?text=${avatarFallback}`} alt={user.name} data-ai-hint="person portrait" />
+                <AvatarFallback>{avatarFallback}</AvatarFallback>
             </Avatar>
             <div className="space-y-2">
-                <h2 className="text-2xl font-bold font-headline">Student User</h2>
-                <p className="text-muted-foreground">student.user@netlink.edu</p>
-                <p className="text-sm">Role: Student</p>
-                 <Button variant="outline">Edit Profile</Button>
+                <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
+                <p className="text-muted-foreground">{user.email}</p>
+                <p className="text-sm capitalize">Role: {user.role}</p>
+                 <Button variant="outline" onClick={() => router.push('/profile/change-password')}>
+                    Change Password
+                </Button>
             </div>
         </CardContent>
       </Card>

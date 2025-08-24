@@ -7,22 +7,34 @@ import { UserNav } from '@/components/user-nav';
 import { MainNav } from '@/components/main-nav';
 import { Briefcase } from 'lucide-react';
 import React, { useEffect, useState } from "react";
+import { getUserByEmail } from "@/lib/storage";
 
 export function AppRouterLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
     const [isClient, setIsClient] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         setIsClient(true);
-        const userRole = localStorage.getItem("userRole");
-        if (!userRole && pathname !== '/login') {
-            router.push('/login');
+        const userEmail = localStorage.getItem("userEmail");
+        if (!userEmail) {
+            if (pathname !== '/login') {
+                router.push('/login');
+            } else {
+                 setIsLoading(false);
+            }
+        } else {
+            setIsLoading(false);
         }
     }, [pathname, router]);
 
     const isLoginPage = pathname === '/login';
 
+    if (isLoading) {
+        return null; // Or a global loading spinner
+    }
+    
     if (isLoginPage) {
         return <>{children}</>;
     }

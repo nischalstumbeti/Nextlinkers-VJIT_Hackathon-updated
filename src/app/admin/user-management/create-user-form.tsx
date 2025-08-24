@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { UserPlus } from "lucide-react"
+import { saveUser } from "@/lib/storage"
 
 const userFormSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters."),
@@ -46,8 +47,11 @@ export function CreateUserForm() {
   })
 
   function onSubmit(values: z.infer<typeof userFormSchema>) {
-    // In a real app, this would call an API to create the user.
-    // For this simulation, we'll just show a toast.
+    saveUser({
+      ...values,
+      passwordCreatedAt: new Date().toISOString(),
+    })
+
     toast({
       title: "User Created Successfully",
       description: (
@@ -55,7 +59,7 @@ export function CreateUserForm() {
           <p>An account for <strong>{values.name}</strong> has been created.</p>
           <p className="mt-2"><strong>Username:</strong> {values.email}</p>
           <p><strong>Password:</strong> {values.password}</p>
-          <p className="mt-2 text-xs text-muted-foreground">Note: This is a simulation. User data is not persisted.</p>
+          <p className="mt-2 text-xs text-muted-foreground">The user will be required to change this password upon first login.</p>
         </div>
       )
     })
@@ -96,7 +100,7 @@ export function CreateUserForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel>Temporary Password</FormLabel>
               <FormControl>
                 <Input type="password" placeholder="********" {...field} />
               </FormControl>
