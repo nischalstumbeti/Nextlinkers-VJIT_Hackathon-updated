@@ -122,6 +122,7 @@ export function ProofreadForm() {
       requestText: "",
       reason: "",
       dates: { from: undefined, to: undefined },
+      attachment: null,
       studentName: "",
       regNo: "",
       facultyAdvisor: "",
@@ -218,6 +219,7 @@ export function ProofreadForm() {
                         requestText: "",
                         reason: "",
                         dates: { from: undefined, to: undefined },
+                        attachment: null,
                         // Repopulate user details on type change
                         studentName: currentUser?.name || "",
                         email: currentUser?.email || "",
@@ -478,7 +480,5 @@ export function ProofreadForm() {
     </Form>
   );
 }
-
-    
 
     
