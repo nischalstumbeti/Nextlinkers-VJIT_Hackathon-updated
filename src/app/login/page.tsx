@@ -33,6 +33,7 @@ export default function LoginPage() {
   useEffect(() => {
     setIsClient(true);
     
+    // Ensure all default users are created with the standard password if they don't exist
     if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v2')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
@@ -101,13 +102,13 @@ export default function LoginPage() {
                      <Select value={role} onValueChange={(value) => setRole(value as Role)}>
                         <FormControl>
                             <SelectTrigger id="role">
-                                <SelectValue placeholder="Select" />
+                                <SelectValue placeholder="Select your role" />
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                             <SelectItem value="student">Student</SelectItem>
                             <SelectItem value="faculty">Faculty</SelectItem>
-                            <SelectItem value="admin">Administrator</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
                             <SelectItem value="developer">Developer</SelectItem>
                             <SelectItem value="auditor">Auditor</SelectItem>
                         </SelectContent>
