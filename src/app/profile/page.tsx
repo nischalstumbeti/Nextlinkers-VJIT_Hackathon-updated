@@ -6,27 +6,25 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { roleDetails } from "@/components/user-nav";
+import { getUserByEmail } from "@/lib/storage";
+import { KeyRound } from "lucide-react";
+import Link from "next/link";
+import type { User } from "@/lib/data";
 
-interface User {
-    name: string;
-    email: string;
-    role: string;
-}
 
 export default function ProfilePage() {
   const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    const userRole = localStorage.getItem("userRole") as keyof typeof roleDetails;
     const userEmail = localStorage.getItem("userEmail");
-    if (userRole && userEmail && roleDetails[userRole]) {
-      const fetchedUser = roleDetails[userRole];
-      setUser({
-          ...fetchedUser,
-          role: userRole
-      });
+    if (userEmail) {
+      const fetchedUser = getUserByEmail(userEmail);
+      if (fetchedUser) {
+        setUser(fetchedUser);
+      } else {
+        router.push('/login');
+      }
     } else {
         router.push('/login');
     }
@@ -50,9 +48,17 @@ export default function ProfilePage() {
         <p className="text-muted-foreground">View and manage your personal information.</p>
       </div>
       <Card>
-        <CardHeader>
-          <CardTitle>User Profile</CardTitle>
-          <CardDescription>This is your profile information.</CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+                <CardTitle>User Profile</CardTitle>
+                <CardDescription>This is your profile information.</CardDescription>
+            </div>
+            <Button asChild variant="outline">
+                <Link href="/profile/change-password">
+                    <KeyRound className="mr-2 h-4 w-4" />
+                    Change Password
+                </Link>
+            </Button>
         </CardHeader>
         <CardContent className="flex items-center gap-6">
             <Avatar className="h-24 w-24">

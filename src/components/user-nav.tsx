@@ -19,7 +19,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, User as UserIcon, History, Bell } from "lucide-react";
+import { LogOut, User as UserIcon, History, Bell, KeyRound } from "lucide-react";
+import { getUserByEmail } from "@/lib/storage";
 
 export const roleDetails = {
   student: {
@@ -60,9 +61,16 @@ export function UserNav() {
   const router = useRouter();
 
   useEffect(() => {
-    const role = localStorage.getItem("userRole") as keyof typeof roleDetails;
-    if (role && roleDetails[role]) {
-      setCurrentUser(roleDetails[role]);
+    const email = localStorage.getItem("userEmail");
+    if (email) {
+      const user = getUserByEmail(email);
+      if (user) {
+        setCurrentUser({
+            name: user.name,
+            email: user.email,
+            avatar: user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U'
+        });
+      }
     }
   }, []);
 
@@ -108,6 +116,12 @@ export function UserNav() {
             <Link href="/profile">
               <UserIcon className="mr-2 h-4 w-4" />
               <span>Profile</span>
+            </Link>
+          </DropdownMenuItem>
+           <DropdownMenuItem asChild>
+            <Link href="/profile/change-password">
+              <KeyRound className="mr-2 h-4 w-4" />
+              <span>Change Password</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

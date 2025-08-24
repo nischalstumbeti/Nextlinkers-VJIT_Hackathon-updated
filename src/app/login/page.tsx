@@ -12,45 +12,83 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  FormControl,
 } from "@/components/ui/select"
 import { roleDetails } from "@/components/user-nav";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getUserByEmail, saveUser } from "@/lib/storage";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Terminal } from "lucide-react";
 
 type Role = keyof typeof roleDetails;
 
 export default function LoginPage() {
-  const [selectedRole, setSelectedRole] = useState<Role | "">("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<Role | "">("");
   const [isClient, setIsClient] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
+    
+    // Create default users if they don't exist
+    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized')) {
+        Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
+            if (!getUserByEmail(userDetails.email)) {
+                saveUser({
+                    name: userDetails.name,
+                    email: userDetails.email,
+                    password: 'password', // Default password
+                    role: roleKey as Role,
+                });
+            }
+        });
+        localStorage.setItem('users_initialized', 'true');
+    }
+
   }, []);
 
   const handleLogin = () => {
-    if (selectedRole) {
-      localStorage.setItem("userRole", selectedRole);
-      const user = roleDetails[selectedRole];
-      localStorage.setItem("userEmail", user.email);
-      router.push("/");
-    } else {
-      toast({
-        variant: "destructive",
-        title: "Login Failed",
-        description: "Please select a role to log in.",
-      });
-    }
+      const user = getUserByEmail(email);
+      if (user && user.password === password && user.role === role) {
+          localStorage.setItem("userRole", user.role);
+          localStorage.setItem("userEmail", user.email);
+
+          const passwordCreatedAt = user.passwordCreatedAt ? new Date(user.passwordCreatedAt) : new Date(0);
+          const thirtyDaysAgo = new Date();
+          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+          if (passwordCreatedAt < thirtyDaysAgo) {
+               toast({
+                    title: "Password Expired",
+                    description: "Please change your password before continuing.",
+                    variant: "destructive",
+               });
+               router.push('/profile/change-password');
+          } else {
+              router.push("/");
+          }
+
+      } else {
+          toast({
+              variant: "destructive",
+              title: "Login Failed",
+              description: "Invalid email, password, or role. Please try again.",
+          });
+      }
   };
 
-  const handleRoleSelect = (role: Role) => {
-    setSelectedRole(role);
-    localStorage.setItem("userRole", role);
-    const user = roleDetails[role];
-    localStorage.setItem("userEmail", user.email);
-    router.push("/");
+  const handleRoleSelect = (selectedRole: Role) => {
+    setRole(selectedRole);
+    const user = roleDetails[selectedRole];
+    if (user) {
+        setEmail(user.email);
+        setPassword('password');
+    }
   };
   
   if (!isClient) {
@@ -70,18 +108,35 @@ export default function LoginPage() {
       </header>
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md space-y-6">
+            <Alert>
+              <Terminal className="h-4 w-4" />
+              <AlertTitle>Default Credentials</AlertTitle>
+              <AlertDescription>
+                Select a role from the dropdown to auto-fill with the default credentials. The password for all default users is: <code className="font-mono bg-muted px-1 py-0.5 rounded">password</code>
+              </AlertDescription>
+            </Alert>
             <Card>
               <CardHeader>
-                <CardTitle className="text-2xl font-headline">Persona-Based Login</CardTitle>
-                <CardDescription>Select a user persona to access the application.</CardDescription>
+                <CardTitle className="text-2xl font-headline">Login</CardTitle>
+                <CardDescription>Enter your credentials to access your account.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
                  <div className="grid gap-2">
-                    <Label htmlFor="role">Select Persona</Label>
-                     <Select value={selectedRole} onValueChange={(role: Role) => handleRoleSelect(role)}>
-                        <SelectTrigger id="role">
-                            <SelectValue placeholder="Select a persona to log in as" />
-                        </SelectTrigger>
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" placeholder="user@netlink.edu" value={email} onChange={(e) => setEmail(e.target.value)} />
+                 </div>
+                 <div className="grid gap-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                 </div>
+                 <div className="grid gap-2">
+                    <Label htmlFor="role">Role</Label>
+                     <Select value={role} onValueChange={handleRoleSelect}>
+                        <FormControl>
+                            <SelectTrigger id="role">
+                                <SelectValue placeholder="Select the role you are logging in as" />
+                            </SelectTrigger>
+                        </FormControl>
                         <SelectContent>
                             <SelectItem value="student">Student</SelectItem>
                             <SelectItem value="faculty">Faculty</SelectItem>
@@ -93,9 +148,9 @@ export default function LoginPage() {
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col items-start gap-4">
-                 <div className="text-xs text-muted-foreground">
-                    This is a simulated login. No actual authentication is performed.
-                </div>
+                <Button onClick={handleLogin} className="w-full" disabled={!email || !password || !role}>
+                    Sign In
+                </Button>
               </CardFooter>
             </Card>
         </div>
