@@ -488,7 +488,7 @@ export function ProofreadForm() {
                         <FormItem><FormLabel>Student Phone Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                      <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></Message>
+                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </CardContent>
             </Card>
