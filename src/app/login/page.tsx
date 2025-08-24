@@ -33,7 +33,6 @@ export default function LoginPage() {
   useEffect(() => {
     setIsClient(true);
     
-    // Ensure all default users exist
     if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v2')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
