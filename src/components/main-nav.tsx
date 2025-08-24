@@ -97,7 +97,7 @@ export function MainNav() {
     
     const parentMenu = allMenuItems.find(item => 
       item.isSubMenu && 
-      (pathname.startsWith(item.href) || item.subMenuItems?.some(sub => pathname.startsWith(sub.href)))
+      (pathname === item.href || item.subMenuItems?.some(sub => pathname.startsWith(sub.href.split('?')[0])))
     );
     if (parentMenu) {
         setOpenMenu(parentMenu.href);
@@ -116,6 +116,17 @@ export function MainNav() {
     setOpenMenu(openMenu === href ? null : href);
   };
 
+  const isSubMenuActive = (subItemHref: string) => {
+    const [baseHref, query] = subItemHref.split('?');
+    if (query) {
+      // For links with queries, we need an exact match of the pathname and to check the query param
+      const searchParams = new URLSearchParams(window.location.search);
+      return pathname === baseHref && searchParams.get('type') === query.split('=')[1];
+    }
+    // For links without queries, we can use startsWith
+    return pathname.startsWith(baseHref);
+  }
+
   return (
     <SidebarMenu>
       {menuItems.map((item) => (
@@ -124,7 +135,7 @@ export function MainNav() {
             <>
                <SidebarMenuButton
                 onClick={() => toggleMenu(item.href)}
-                isActive={openMenu === item.href || item.subMenuItems?.some(sub => pathname.startsWith(sub.href))}
+                isActive={openMenu === item.href || item.subMenuItems?.some(sub => isSubMenuActive(sub.href))}
                 tooltip={item.label}
               >
                 <item.icon />
@@ -136,7 +147,7 @@ export function MainNav() {
                   {item.subMenuItems?.map((subItem) => (
                     subItem.roles.includes(userRole as any) &&
                     <SidebarMenuSubItem key={subItem.href}>
-                      <SidebarMenuSubButton asChild isActive={pathname.startsWith(subItem.href)}>
+                      <SidebarMenuSubButton asChild isActive={isSubMenuActive(subItem.href)}>
                         <Link href={subItem.href}>{subItem.label}</Link>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
@@ -161,5 +172,3 @@ export function MainNav() {
     </SidebarMenu>
   );
 }
-
-    
