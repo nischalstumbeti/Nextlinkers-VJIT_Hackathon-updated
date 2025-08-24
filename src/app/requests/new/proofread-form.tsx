@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -19,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { handleProofread } from "./actions";
 import type { ProofreadRequestOutput } from "@/ai/flows/proofread-request";
-import { Loader2, Sparkles, Wand2, Check, AlertTriangle, Calendar as CalendarIcon, Upload } from "lucide-react";
+import { Loader2, Sparkles, Wand2, Check, AlertTriangle, Calendar as CalendarIcon, Upload, User as UserIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
@@ -52,43 +53,67 @@ const formSchema = z.object({
     to: z.date().optional(),
   }).optional(),
   attachment: z.any().optional(),
+  // User details fields for manual input if needed
+  studentName: z.string().optional(),
+  regNo: z.string().optional(),
+  facultyAdvisor: z.string().optional(),
+  phone: z.string().optional(),
+  email: z.string().optional(),
 }).refine(data => {
-    // For leave requests, reason is required. For others, subject is required.
-    if (data.requestType === 'leave') {
+    if (data.requestType === 'leave' || data.requestType === 'medical') {
         return !!data.reason && data.reason.length >= 3;
     }
-    // All other types currently require a subject.
     return !!data.subject && data.subject.length >= 3;
 }, {
     message: "Subject or Reason must be filled and be at least 3 characters long.",
-    // Show error on the relevant field based on request type
-    path: ["subject"], // Default path, will be dynamically adjusted
+    path: ["subject"], // Default path, dynamically adjusted
 })
 .refine(data => {
-    if (data.requestType === 'leave') {
+    if (data.requestType === 'leave' || data.requestType === 'medical') {
         return !!data.dates?.from;
     }
     return true;
 }, {
-    message: "Start date is required for leave requests.",
-    path: ["dates.from"],
+    message: "Start date is required for this request type.",
+    path: ["dates"],
+})
+.refine(data => {
+    if (data.requestType === 'medical') {
+        return !!data.attachment;
+    }
+    return true;
+}, {
+    message: "A document attachment is required for medical claims.",
+    path: ["attachment"],
 });
 
 
 export function ProofreadForm() {
   const [aiResponse, setAiResponse] = useState<ProofreadRequestOutput | null>(null);
   const [isProofreading, setIsProofreading] = useState(false);
+  const [currentUserRole, setCurrentUserRole] = useState<keyof typeof roleDetails | null>(null);
   const { toast } = useToast();
   const router = useRouter();
+  
+  useEffect(() => {
+    const role = localStorage.getItem("userRole") as keyof typeof roleDetails;
+    setCurrentUserRole(role);
+  }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema, {
         errorMap: (issue, ctx) => {
+            const requestType = form.getValues('requestType');
             if (issue.code === z.ZodIssueCode.custom && issue.path.includes('subject')) {
-                const requestType = form.getValues('requestType');
-                return { message: issue.message ?? '', path: [requestType === 'leave' ? 'reason' : 'subject'] };
+                 if (requestType === 'leave' || requestType === 'medical') {
+                    return { message: issue.message ?? '', path: ['reason'] };
+                 }
+                 return { message: issue.message ?? '', path: ['subject'] };
             }
-            return { message: ctx.defaultError };
+            if (issue.code === z.ZodIssueCode.custom && issue.path.includes('dates')) {
+                 return { message: issue.message ?? '', path: ['dates'] };
+            }
+            return { message: ctx.defaultError, path: issue.path };
         }
     }),
     defaultValues: {
@@ -99,8 +124,21 @@ export function ProofreadForm() {
       dates: { from: undefined, to: undefined },
     },
   });
-
+  
   const requestType = form.watch("requestType");
+
+  // Pre-fill user details when role is set
+  useEffect(() => {
+      if(currentUserRole) {
+          const user = roleDetails[currentUserRole];
+          form.setValue('studentName', user.name);
+          form.setValue('email', user.email);
+          // Add dummy data for other fields
+          form.setValue('regNo', currentUserRole === 'student' ? '21BCE0001' : 'N/A');
+          form.setValue('facultyAdvisor', currentUserRole === 'student' ? 'Dr. Alan Turing' : 'N/A');
+          form.setValue('phone', '+91 12345 67890');
+      }
+  }, [currentUserRole, form]);
 
   async function onProofread() {
     const { requestType, requestText } = form.getValues();
@@ -126,9 +164,8 @@ export function ProofreadForm() {
   }
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    // In a real app, you would get user details from auth context
-    const currentUserRole = localStorage.getItem("userRole") as keyof typeof roleDetails;
-    const currentUser = roleDetails[currentUserRole];
+    const currentUser = currentUserRole ? roleDetails[currentUserRole] : null;
+    if (!currentUser) return;
 
     const requestId = `REQ-${Date.now().toString().slice(-6)}`;
     
@@ -136,7 +173,7 @@ export function ProofreadForm() {
       ...values,
       id: requestId,
       studentId: currentUser.email,
-      studentName: currentUser.name,
+      studentName: values.studentName || currentUser.name,
       status: 'Pending',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -155,6 +192,7 @@ export function ProofreadForm() {
   }
 
   const isLeaveRequest = requestType === 'leave';
+  const isMedicalClaim = requestType === 'medical';
 
   return (
     <Form {...form}>
@@ -168,12 +206,19 @@ export function ProofreadForm() {
                 <FormLabel>Request Type</FormLabel>
                 <Select onValueChange={(value) => {
                     field.onChange(value);
+                    const currentUser = currentUserRole ? roleDetails[currentUserRole] : null;
                     form.reset({
                         requestType: value,
                         subject: "",
                         requestText: "",
                         reason: "",
                         dates: { from: undefined, to: undefined },
+                        // Repopulate user details on type change
+                        studentName: currentUser?.name,
+                        email: currentUser?.email,
+                        regNo: currentUserRole === 'student' ? '21BCE0001' : 'N/A',
+                        facultyAdvisor: currentUserRole === 'student' ? 'Dr. Alan Turing' : 'N/A',
+                        phone: '+91 12345 67890',
                     });
                     setAiResponse(null);
                 }} defaultValue={field.value}>
@@ -197,27 +242,46 @@ export function ProofreadForm() {
             )}
           />
 
-          {isLeaveRequest ? (
-            <>
-             <FormField
-                control={form.control}
-                name="reason"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Reason</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Family Function" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          {(isLeaveRequest || isMedicalClaim) ? (
+            <FormField
+              control={form.control}
+              name="reason"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Reason</FormLabel>
+                  <FormControl>
+                    <Input placeholder={isLeaveRequest ? "e.g., Family Function" : "e.g., Viral Fever"} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : (
+            <FormField
+              control={form.control}
+              name="subject"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Subject</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Request for Bonafide Certificate" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+
+        </div>
+
+         {(isLeaveRequest || isMedicalClaim) && (
+             <div className="grid md:grid-cols-2 gap-8">
               <FormField
                 control={form.control}
                 name="dates"
                 render={({ field }) => (
                    <FormItem className="flex flex-col">
-                    <FormLabel>Leave Dates (From - To)</FormLabel>
+                    <FormLabel>Dates (From - To)</FormLabel>
                     <Popover>
                         <PopoverTrigger asChild>
                         <FormControl>
@@ -262,44 +326,59 @@ export function ProofreadForm() {
                <FormField
                 control={form.control}
                 name="attachment"
-                render={({ field }) => (
+                render={({ field: { onChange, ...props} }) => (
                   <FormItem>
-                    <FormLabel>Attachment (Optional)</FormLabel>
+                    <FormLabel>Attachment {isLeaveRequest && '(Optional)'}</FormLabel>
                     <FormControl>
                         <div className="relative">
-                            <Input type="file" className="pl-12" onChange={(e) => field.onChange(e.target.files)} />
+                            <Input type="file" className="pl-12" onChange={(e) => onChange(e.target.files?.[0])} {...props} />
                             <Upload className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         </div>
                     </FormControl>
+                    {isMedicalClaim && <FormDescription>Please upload all prescriptions and patient discharge summary reports.</FormDescription>}
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </>
-          ) : (
-            <FormField
-              control={form.control}
-              name="subject"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Subject</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Request for Medical Claim" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-
-        </div>
+             </div>
+         )}
+        
+        {isMedicalClaim && (
+            <Card className="bg-muted/30">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base font-headline">
+                        <UserIcon className="h-5 w-5" />
+                        User Details for Document
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="grid md:grid-cols-2 gap-6">
+                    <FormField control={form.control} name="studentName" render={({ field }) => (
+                        <FormItem><FormLabel>Student Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                     <FormField control={form.control} name="regNo" render={({ field }) => (
+                        <FormItem><FormLabel>Register Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    {currentUserRole === 'student' && (
+                        <FormField control={form.control} name="facultyAdvisor" render={({ field }) => (
+                            <FormItem><FormLabel>Faculty Advisor Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    )}
+                     <FormField control={form.control} name="phone" render={({ field }) => (
+                        <FormItem><FormLabel>Student Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                     <FormField control={form.control} name="email" render={({ field }) => (
+                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormMessage /></FormItem>
+                    )} />
+                </CardContent>
+            </Card>
+        )}
         
         <FormField
             control={form.control}
             name="requestText"
             render={({ field }) => (
                 <FormItem>
-                <FormLabel>Request Body {isLeaveRequest && '(Optional)'}</FormLabel>
+                <FormLabel>Request Body {(isLeaveRequest || isMedicalClaim) && '(Optional)'}</FormLabel>
                 <FormControl>
                     <Textarea
                     placeholder="Please describe your request in detail here..."
@@ -313,7 +392,7 @@ export function ProofreadForm() {
             />
         
         <div className="flex flex-col sm:flex-row gap-4">
-            {!isLeaveRequest && (
+            {!(isLeaveRequest || isMedicalClaim) && (
               <Button type="button" onClick={onProofread} disabled={isProofreading || !requestType} variant="outline">
                   {isProofreading ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -325,7 +404,7 @@ export function ProofreadForm() {
             )}
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button type="button" disabled={!form.formState.isValid}>Submit Request</Button>
+                <Button type="button" onClick={() => form.trigger()}>Submit Request</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -350,7 +429,7 @@ export function ProofreadForm() {
             </div>
         )}
 
-        {aiResponse && !isLeaveRequest && (
+        {aiResponse && !(isLeaveRequest || isMedicalClaim) && (
           <Card className="bg-background/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-headline">
