@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -9,7 +10,7 @@ import { useEffect, useState } from "react";
 import jsbarcode from "jsbarcode";
 
 export function DocumentViewer({ requestId }: { requestId: string }) {
-  const printedOnTimestamp = new Date().toLocaleString();
+  const [printedOnTimestamp, setPrintedOnTimestamp] = useState("");
   const [universityName, setUniversityName] = useState("NetLink University");
 
   useEffect(() => {
@@ -31,14 +32,21 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
     }
   }, [requestId]);
 
+  const handlePrint = () => {
+    setPrintedOnTimestamp(new Date().toLocaleString());
+    setTimeout(() => {
+        window.print();
+    }, 100);
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center no-print">
         <div>
             <h1 className="text-3xl font-bold font-headline">Document Viewer</h1>
             <p className="text-muted-foreground">Official record for request: {requestId}</p>
         </div>
-        <Button onClick={() => window.print()}>
+        <Button onClick={handlePrint}>
             <Printer className="mr-2 h-4 w-4" />
             Print Document
         </Button>
@@ -58,18 +66,20 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
               left: 0;
               top: 0;
               width: 100%;
+              height: 100%;
             }
             .no-print {
               display: none;
             }
           }
         `}</style>
-        <div className="printable-area">
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <p className="text-8xl font-black text-gray-200/50 dark:text-gray-700/50 rotate-[-30deg] select-none whitespace-nowrap">
-                {requestId} - {universityName}
+        <div className="printable-area p-4">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+            <p className="text-8xl font-black text-gray-200/50 dark:text-gray-700/50 rotate-[-30deg] select-none whitespace-nowrap opacity-50">
+                {universityName}
             </p>
         </div>
+        <div className="relative z-10">
         <CardHeader className="bg-muted/30 border-b">
           <div className="flex justify-between items-center">
             <div>
@@ -139,13 +149,18 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
             </div>
           </div>
           <Separator />
-          <div className="text-xs text-muted-foreground text-center">
-            <p>Document generated via secure workflow.</p>
-            <p>Printed On: {printedOnTimestamp}</p>
-          </div>
+          {printedOnTimestamp && (
+            <div className="text-xs text-muted-foreground text-center print-only">
+              <p>Document generated via secure workflow.</p>
+              <p>Printed On: {printedOnTimestamp}</p>
+            </div>
+          )}
         </CardContent>
+        </div>
         </div>
       </Card>
     </div>
   )
 }
+
+    
