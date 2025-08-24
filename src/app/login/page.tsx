@@ -34,7 +34,7 @@ export default function LoginPage() {
     setIsClient(true);
     
     // Ensure all default users are created with the standard password if they don't exist
-    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v2')) {
+    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v3')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
                 saveUser({
@@ -45,14 +45,14 @@ export default function LoginPage() {
                 });
             }
         });
-        localStorage.setItem('users_initialized_v2', 'true');
+        localStorage.setItem('users_initialized_v3', 'true');
     }
 
   }, []);
 
   const handleLogin = () => {
       const user = getUserByEmail(email);
-
+      
       if (user && user.password === password && user.role === role) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);

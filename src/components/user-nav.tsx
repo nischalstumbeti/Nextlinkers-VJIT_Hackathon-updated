@@ -29,22 +29,22 @@ export const roleDetails = {
     avatar: "S"
   },
   faculty: {
-    name: "Faculty Member",
-    email: "faculty.member@netlink.edu",
+    name: "Faculty User",
+    email: "faculty.user@netlink.edu",
     avatar: "F"
   },
   developer: {
-    name: "Developer",
-    email: "dev.user@netlink.edu",
+    name: "Developer User",
+    email: "developer.user@netlink.edu",
     avatar: "D"
   },
   admin: {
-    name: "Administrator",
+    name: "Admin User",
     email: "admin.user@netlink.edu",
     avatar: "A"
   },
   auditor: {
-    name: "Auditor",
+    name: "Auditor User",
     email: "auditor.user@netlink.edu",
     avatar: "U"
   }
