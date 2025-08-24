@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/dialog"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { roleDetails } from "@/components/user-nav";
+import { WorkflowConfigurator, type Workflow } from "./workflow-configurator";
+
 
 type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted';
 
@@ -40,14 +42,27 @@ export default function DeveloperPage() {
   const [incidents, setIncidents] = useState<StoredIncidents>({});
   const [isClient, setIsClient] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<StoredIncident | null>(null);
+  
   const [isWorkflowDialogOpen, setIsWorkflowDialogOpen] = useState(false);
-  const [workflowTitle, setWorkflowTitle] = useState("");
+  const [selectedWorkflow, setSelectedWorkflow] = useState<Workflow | null>(null);
+  
+  const initialWorkflows: Workflow[] = [
+    { id: 'leave', title: "Leave Request Workflow", steps: ['Faculty Advisor', 'Head of Department', 'Admin'] },
+    { id: 'medical', title: "Medical Claim Workflow", steps: ['Admin', 'Accounts Department'] },
+    { id: 'on-duty', title: "On-Duty Request Workflow", steps: ['Faculty Advisor', 'HOD'] }
+  ];
+  const [workflows, setWorkflows] = useState<Workflow[]>(initialWorkflows);
 
   useEffect(() => {
     setIsClient(true);
     setUniversityName(localStorage.getItem("universityName") || "NetLink University");
     const storedIncidents = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
     setIncidents(storedIncidents);
+
+    const storedWorkflows = JSON.parse(localStorage.getItem("appWorkflows") || "null");
+    if (storedWorkflows) {
+      setWorkflows(storedWorkflows);
+    }
   }, []);
 
   const handleSaveBranding = () => {
@@ -79,11 +94,22 @@ export default function DeveloperPage() {
           description: `A message has been sent to ${reporterDetails.name} (${reporterDetails.email}) regarding incident ${incident.incidentId}.`,
       });
   }
-
-  const handleConfigureWorkflow = (title: string) => {
-    setWorkflowTitle(title);
+  
+  const handleConfigureWorkflow = (workflow: Workflow) => {
+    setSelectedWorkflow(workflow);
     setIsWorkflowDialogOpen(true);
   };
+
+  const handleSaveWorkflow = (updatedWorkflow: Workflow) => {
+    const newWorkflows = workflows.map(wf => wf.id === updatedWorkflow.id ? updatedWorkflow : wf);
+    setWorkflows(newWorkflows);
+    localStorage.setItem("appWorkflows", JSON.stringify(newWorkflows));
+    toast({
+        title: "Workflow Saved",
+        description: `The "${updatedWorkflow.title}" has been updated.`
+    });
+    setIsWorkflowDialogOpen(false);
+  }
 
   const activeIncidents = Object.values(incidents).filter(inc => inc.status === 'reported');
 
@@ -165,36 +191,18 @@ export default function DeveloperPage() {
           <CardDescription>Configure and map the approval workflows for different request types.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 border rounded-lg">
-            <div>
-              <h3 className="font-semibold">Leave Request Workflow</h3>
-              <p className="text-sm text-muted-foreground">Faculty Advisor &rarr; Head of Department &rarr; Admin</p>
-            </div>
-            <Button variant="outline" onClick={() => handleConfigureWorkflow("Leave Request Workflow")}>
-                <Wrench className="mr-2 h-4 w-4" />
-                Configure
-            </Button>
-          </div>
-           <div className="flex items-center justify-between p-4 border rounded-lg">
-            <div>
-              <h3 className="font-semibold">Medical Claim Workflow</h3>
-              <p className="text-sm text-muted-foreground">Admin &rarr; Accounts Department</p>
-            </div>
-            <Button variant="outline" onClick={() => handleConfigureWorkflow("Medical Claim Workflow")}>
-                <Wrench className="mr-2 h-4 w-4" />
-                Configure
-            </Button>
-          </div>
-           <div className="flex items-center justify-between p-4 border rounded-lg">
-            <div>
-              <h3 className="font-semibold">On-Duty Request Workflow</h3>
-              <p className="text-sm text-muted-foreground">Faculty Advisor &rarr; HOD</p>
-            </div>
-            <Button variant="outline" onClick={() => handleConfigureWorkflow("On-Duty Request Workflow")}>
-                <Wrench className="mr-2 h-4 w-4" />
-                Configure
-            </Button>
-          </div>
+            {workflows.map(workflow => (
+                <div key={workflow.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div>
+                    <h3 className="font-semibold">{workflow.title}</h3>
+                    <p className="text-sm text-muted-foreground">{workflow.steps.join(' → ')}</p>
+                    </div>
+                    <Button variant="outline" onClick={() => handleConfigureWorkflow(workflow)}>
+                        <Wrench className="mr-2 h-4 w-4" />
+                        Configure
+                    </Button>
+                </div>
+            ))}
         </CardContent>
       </Card>
       <Card>
@@ -306,13 +314,19 @@ export default function DeveloperPage() {
       </Dialog>
 
       <Dialog open={isWorkflowDialogOpen} onOpenChange={setIsWorkflowDialogOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
             <DialogHeader>
-                <DialogTitle>Configure {workflowTitle}</DialogTitle>
+                <DialogTitle>Configure {selectedWorkflow?.title}</DialogTitle>
                 <DialogDescription>
-                    This feature is not yet implemented. The full workflow configuration UI will be available here.
+                    Define the sequence of approvers for this workflow.
                 </DialogDescription>
             </DialogHeader>
+            {selectedWorkflow && (
+                <WorkflowConfigurator
+                    workflow={selectedWorkflow}
+                    onSave={handleSaveWorkflow}
+                />
+            )}
         </DialogContent>
       </Dialog>
     </div>
