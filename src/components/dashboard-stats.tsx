@@ -4,15 +4,33 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Activity, UserCheck, AlertTriangle, Inbox, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { getAllRequests } from "@/lib/storage";
 
 export function DashboardStats() {
     const [userRole, setUserRole] = useState<string | null>(null);
+    const [stats, setStats] = useState({
+        total: 0,
+        pendingApprovals: 0,
+        myPending: 0,
+    });
     const [feedbackCount, setFeedbackCount] = useState(0);
 
     useEffect(() => {
         const role = localStorage.getItem("userRole");
         setUserRole(role);
+
+        const allRequests = getAllRequests();
+        const pending = allRequests.filter(r => r.status === 'Pending');
+        
+        // This would be filtered by current user in a real app
+        const myPending = allRequests.filter(r => r.status === 'Pending');
+
+        setStats({
+            total: allRequests.length,
+            pendingApprovals: pending.length,
+            myPending: myPending.length,
+        });
+
         if (role === 'admin') {
             const feedback = JSON.parse(localStorage.getItem("adminSecurityFeedback") || "[]");
             setFeedbackCount(feedback.length);
@@ -27,8 +45,8 @@ export function DashboardStats() {
                     <Activity className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">445</div>
-                    <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+                    <div className="text-2xl font-bold">{stats.total}</div>
+                    <p className="text-xs text-muted-foreground">All requests in the system</p>
                 </CardContent>
             </Card>
             <Card>
@@ -37,8 +55,8 @@ export function DashboardStats() {
                     <UserCheck className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">12</div>
-                    <p className="text-xs text-muted-foreground">+5 from last week</p>
+                    <div className="text-2xl font-bold">{stats.pendingApprovals}</div>
+                    <p className="text-xs text-muted-foreground">Across all users</p>
                 </CardContent>
             </Card>
             <Card>
@@ -47,8 +65,8 @@ export function DashboardStats() {
                     <AlertTriangle className="h-4 w-4 text-destructive" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold text-destructive">15</div>
-                    <p className="text-xs text-muted-foreground">+2 since yesterday</p>
+                    <div className="text-2xl font-bold text-destructive">0</div>
+                    <p className="text-xs text-muted-foreground">(SLA tracking not implemented)</p>
                 </CardContent>
             </Card>
              {userRole === 'admin' ? (
@@ -69,7 +87,7 @@ export function DashboardStats() {
                         <Inbox className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">2</div>
+                        <div className="text-2xl font-bold">{stats.myPending}</div>
                         <p className="text-xs text-muted-foreground">Awaiting action</p>
                     </CardContent>
                 </Card>

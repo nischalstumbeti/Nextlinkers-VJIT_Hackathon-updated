@@ -1,3 +1,7 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
 import {
   Table,
   TableBody,
@@ -11,14 +15,20 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Eye, FileText } from "lucide-react"
 import Link from "next/link"
+import type { UserRequest } from "@/lib/data";
+import { getAllRequests } from "@/lib/storage";
+import { getStatusClass } from "@/lib/data";
 
-const documents = [
-  { id: 'REQ-001', type: 'Medical Leave', date: '2024-07-20', status: 'Approved' },
-  { id: 'POLICY-034', type: 'Leave Policy', date: '2024-07-15', status: 'Active' },
-  { id: 'CERT-092', type: 'Bonafide Certificate', date: '2024-06-30', status: 'Issued' },
-];
 
 export default function DocumentsPage() {
+  const [documents, setDocuments] = useState<UserRequest[]>([]);
+
+  useEffect(() => {
+    // In a real app, you'd filter by the current user
+    const allDocs = getAllRequests();
+    setDocuments(allDocs);
+  }, []);
+
   return (
     <div className="space-y-6">
       <div>
@@ -42,16 +52,16 @@ export default function DocumentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {documents.map((doc) => (
+              {documents.length > 0 ? documents.map((doc) => (
                 <TableRow key={doc.id}>
                   <TableCell className="font-medium flex items-center gap-2">
                     <FileText className="h-4 w-4 text-muted-foreground" />
                     {doc.id}
                   </TableCell>
-                  <TableCell>{doc.type}</TableCell>
-                  <TableCell>{doc.date}</TableCell>
+                  <TableCell>{doc.requestType}</TableCell>
+                  <TableCell>{new Date(doc.createdAt).toLocaleDateString()}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{doc.status}</Badge>
+                    <Badge variant="outline" className={getStatusClass(doc.status)}>{doc.status}</Badge>
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" asChild>
@@ -62,7 +72,11 @@ export default function DocumentsPage() {
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))}
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center h-24">No documents found.</TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

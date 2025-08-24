@@ -23,7 +23,8 @@ import {
   History,
   MessageSquare,
   AlertOctagon,
-  Briefcase
+  Briefcase,
+  ScanLine
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -79,6 +80,7 @@ const allMenuItems: MenuItem[] = [
   },
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
   { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+  { href: "/verify", label: "Verify Document", icon: ScanLine, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/login-history", label: "Login History", icon: History, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/admin/user-management", label: "User Management", icon: Users, roles: ['admin'] },

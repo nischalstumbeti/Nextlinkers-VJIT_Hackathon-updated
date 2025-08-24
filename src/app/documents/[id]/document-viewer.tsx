@@ -5,13 +5,22 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Printer, Check, Clock } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Printer, Check, Clock, ShieldCheck, XCircle } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
 import jsbarcode from "jsbarcode";
+import QRCode from "qrcode";
+import type { UserRequest } from "@/lib/data";
 
-export function DocumentViewer({ requestId }: { requestId: string }) {
+interface SignatureData {
+  approverName: string;
+  approvalTimestamp: string;
+  signatureId: string;
+}
+
+export function DocumentViewer({ request }: { request: UserRequest | null }) {
   const [printedOnTimestamp, setPrintedOnTimestamp] = useState("");
   const [universityName, setUniversityName] = useState("NetLink University");
+  const qrCodeRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const name = localStorage.getItem("universityName");
@@ -21,8 +30,8 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
   }, []);
 
   useEffect(() => {
-    if (requestId) {
-      jsbarcode("#barcode", requestId, {
+    if (request?.id) {
+      jsbarcode("#barcode", request.id, {
         format: "CODE128",
         displayValue: true,
         fontSize: 14,
@@ -30,7 +39,19 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
         margin: 0,
       });
     }
-  }, [requestId]);
+
+    if (request?.status === 'Approved' && request.signatureId && qrCodeRef.current) {
+        const signatureData: SignatureData = {
+            approverName: request.approverName!,
+            approvalTimestamp: request.approvalTimestamp!,
+            signatureId: request.signatureId!,
+        };
+        QRCode.toCanvas(qrCodeRef.current, JSON.stringify(signatureData), { width: 100, margin: 1 }, (error) => {
+            if (error) console.error('QR Code generation failed:', error);
+        });
+    }
+
+  }, [request]);
 
   const handlePrint = () => {
     setPrintedOnTimestamp(new Date().toLocaleString());
@@ -39,12 +60,23 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
     }, 100);
   };
 
+  if (!request) {
+    return (
+        <div className="space-y-6">
+            <h1 className="text-3xl font-bold font-headline">Document Not Found</h1>
+            <p className="text-muted-foreground">The requested document does not exist or could not be loaded.</p>
+        </div>
+    );
+  }
+
+  const isApproved = request.status === 'Approved';
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center no-print">
         <div>
             <h1 className="text-3xl font-bold font-headline">Document Viewer</h1>
-            <p className="text-muted-foreground">Official record for request: {requestId}</p>
+            <p className="text-muted-foreground">Official record for request: {request.id}</p>
         </div>
         <Button onClick={handlePrint}>
             <Printer className="mr-2 h-4 w-4" />
@@ -95,7 +127,7 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
           <div className="grid md:grid-cols-2 gap-4">
             <div>
               <h3 className="font-semibold text-sm text-muted-foreground">APPLICANT</h3>
-              <p>Student Name</p>
+              <p>{request.studentName}</p>
             </div>
             <div>
               <h3 className="font-semibold text-sm text-muted-foreground">DEPARTMENT</h3>
@@ -103,17 +135,17 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
             </div>
             <div>
               <h3 className="font-semibold text-sm text-muted-foreground">REQUEST TYPE</h3>
-              <p>Medical Leave</p>
+              <p>{request.requestType}</p>
             </div>
              <div>
               <h3 className="font-semibold text-sm text-muted-foreground">SUBMITTED ON</h3>
-              <p>2024-07-23</p>
+              <p>{new Date(request.createdAt).toLocaleDateString()}</p>
             </div>
           </div>
           <Separator />
           <div>
             <h3 className="font-semibold text-sm text-muted-foreground">REQUEST DETAILS</h3>
-            <p>This is a sample request body text to demonstrate how the document will look. The user's full request would be displayed here.</p>
+            <p className="whitespace-pre-wrap">{request.requestText || request.reason || "No details provided."}</p>
           </div>
           <Separator />
            <div>
@@ -121,30 +153,34 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
             <div className="grid md:grid-cols-3 gap-4 mt-2">
                 <div className="border rounded-lg p-4 text-center">
                     <h4 className="font-semibold">FA Approval</h4>
-                    <div className="relative w-24 h-24 mx-auto my-2 rounded-full overflow-hidden border-2 border-green-500">
-                        <Image src="https://placehold.co/100x100.png" alt="Approver Photo" layout="fill" objectFit="cover" data-ai-hint="person portrait" />
-                    </div>
-                    <p className="font-bold text-green-600 flex items-center justify-center gap-1"><Check className="h-4 w-4" /> Approved</p>
-                    <p className="text-xs text-muted-foreground">Dr. Faculty Advisor</p>
-                    <p className="text-xs text-muted-foreground">2024-07-24 10:30 AM</p>
-                </div>
-                <div className="border rounded-lg p-4 text-center border-dashed">
-                    <h4 className="font-semibold">HOD Approval</h4>
-                    <div className="w-24 h-24 mx-auto my-2 rounded-full bg-muted flex items-center justify-center">
-                        <Clock className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                    <p className="font-bold text-yellow-600">Pending</p>
-                     <p className="text-xs text-muted-foreground">Dr. Head of Dept.</p>
-                     <p className="text-xs text-muted-foreground">-</p>
-                </div>
-                <div className="border rounded-lg p-4 text-center border-dashed">
-                    <h4 className="font-semibold">Admin Approval</h4>
-                    <div className="w-24 h-24 mx-auto my-2 rounded-full bg-muted flex items-center justify-center">
-                        <Clock className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                    <p className="font-bold text-yellow-600">Pending</p>
-                    <p className="text-xs text-muted-foreground">Admin Office</p>
-                    <p className="text-xs text-muted-foreground">-</p>
+                     {isApproved ? (
+                        <>
+                           <div className="relative w-24 h-24 mx-auto my-2 rounded-full overflow-hidden border-2 border-green-500 p-2">
+                                <canvas ref={qrCodeRef} className="w-full h-full"></canvas>
+                           </div>
+                           <p className="font-bold text-green-600 flex items-center justify-center gap-1"><ShieldCheck className="h-4 w-4" /> E-Signed & Approved</p>
+                           <p className="text-xs text-muted-foreground">{request.approverName}</p>
+                           <p className="text-xs text-muted-foreground">{new Date(request.approvalTimestamp!).toLocaleString()}</p>
+                        </>
+                     ) : request.status === 'Rejected' ? (
+                        <>
+                           <div className="w-24 h-24 mx-auto my-2 rounded-full bg-muted flex items-center justify-center">
+                                <XCircle className="h-8 w-8 text-destructive" />
+                           </div>
+                           <p className="font-bold text-red-600">Rejected</p>
+                           <p className="text-xs text-muted-foreground">{request.approverName}</p>
+                           <p className="text-xs text-muted-foreground">{new Date(request.approvalTimestamp!).toLocaleString()}</p>
+                        </>
+                     ) : (
+                         <>
+                           <div className="w-24 h-24 mx-auto my-2 rounded-full bg-muted flex items-center justify-center">
+                               <Clock className="h-8 w-8 text-muted-foreground" />
+                           </div>
+                           <p className="font-bold text-yellow-600">Pending</p>
+                           <p className="text-xs text-muted-foreground">-</p>
+                           <p className="text-xs text-muted-foreground">-</p>
+                         </>
+                     )}
                 </div>
             </div>
           </div>
@@ -162,5 +198,3 @@ export function DocumentViewer({ requestId }: { requestId: string }) {
     </div>
   )
 }
-
-    

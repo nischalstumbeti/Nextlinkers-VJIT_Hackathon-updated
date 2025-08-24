@@ -39,7 +39,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useRouter } from "next/navigation";
-
+import { saveRequest } from "@/lib/storage";
+import { roleDetails } from "@/components/user-nav";
 
 const formSchema = z.object({
   requestType: z.string().min(1, "Please select a request type."),
@@ -52,13 +53,16 @@ const formSchema = z.object({
   }).optional(),
   attachment: z.any().optional(),
 }).refine(data => {
+    // For leave requests, reason is required. For others, subject is required.
     if (data.requestType === 'leave') {
         return !!data.reason && data.reason.length >= 3;
     }
+    // All other types currently require a subject.
     return !!data.subject && data.subject.length >= 3;
 }, {
-    message: "Subject or Reason must be at least 3 characters.",
-    path: ["subject"], // This will show error on subject/reason field
+    message: "Subject or Reason must be filled and be at least 3 characters long.",
+    // Show error on the relevant field based on request type
+    path: ["subject"], // Default path, will be dynamically adjusted
 })
 .refine(data => {
     if (data.requestType === 'leave') {
@@ -78,7 +82,15 @@ export function ProofreadForm() {
   const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema, {
+        errorMap: (issue, ctx) => {
+            if (issue.code === z.ZodIssueCode.custom && issue.path.includes('subject')) {
+                const requestType = form.getValues('requestType');
+                return { message: issue.message ?? '', path: [requestType === 'leave' ? 'reason' : 'subject'] };
+            }
+            return { message: ctx.defaultError };
+        }
+    }),
     defaultValues: {
       requestType: "",
       subject: "",
@@ -114,19 +126,29 @@ export function ProofreadForm() {
   }
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const requestId = `REQ-${Date.now().toString().slice(-4)}`;
-    console.log("Form Submitted:", { ...values, requestId });
+    // In a real app, you would get user details from auth context
+    const currentUserRole = localStorage.getItem("userRole") as keyof typeof roleDetails;
+    const currentUser = roleDetails[currentUserRole];
+
+    const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+    
+    saveRequest({
+      ...values,
+      id: requestId,
+      studentId: currentUser.email,
+      studentName: currentUser.name,
+      status: 'Pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
     toast({
       title: "Request Submitted!",
       description: `Your request (${requestId}) has been successfully submitted for approval.`,
       variant: "default",
     });
     
-    // In a real app, you'd save the data and then redirect.
-    // Here we simulate that by redirecting to the document viewer page.
-    if (values.requestType === 'leave') {
-        router.push(`/documents/${requestId}`);
-    }
+    router.push(`/documents/${requestId}`);
 
     form.reset();
     setAiResponse(null);
@@ -314,7 +336,7 @@ export function ProofreadForm() {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => form.handleSubmit(onSubmit)()}>
+                  <AlertDialogAction onClick={form.handleSubmit(onSubmit)}>
                     Yes, Submit Request
                   </AlertDialogAction>
                 </AlertDialogFooter>
@@ -372,5 +394,3 @@ export function ProofreadForm() {
     </Form>
   );
 }
-
-    
