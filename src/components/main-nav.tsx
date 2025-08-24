@@ -16,8 +16,7 @@ import {
   Bell,
   FileText,
   Code,
-  User,
-  History,
+  Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -32,9 +31,10 @@ const allMenuItems: MenuItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer', 'admin'] },
   { href: "/requests/new", label: "New Request", icon: FilePlus, roles: ['student', 'faculty'] },
   { href: "/requests", label: "My Requests", icon: ClipboardList, roles: ['student', 'faculty'] },
-  { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'developer', 'admin'] },
+  { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
   { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer', 'admin'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin'] },
+  { href: "/admin/user-management", label: "User Management", icon: Users, roles: ['admin'] },
   { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },
 ];
 
@@ -63,7 +63,7 @@ export function MainNav() {
         <SidebarMenuItem key={item.href}>
           <SidebarMenuButton
             asChild
-            isActive={pathname === item.href}
+            isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
             tooltip={item.label}
           >
             <Link href={item.href}>

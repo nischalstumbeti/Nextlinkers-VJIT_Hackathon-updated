@@ -1,11 +1,25 @@
+"use client";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, University } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 export default function DeveloperPage() {
+  const { toast } = useToast();
+  const [universityName, setUniversityName] = useState(localStorage.getItem("universityName") || "NetLink University");
+
+  const handleSaveBranding = () => {
+    localStorage.setItem("universityName", universityName);
+    toast({
+      title: "Branding Saved",
+      description: "The university name has been updated.",
+    });
+  };
+  
   return (
     <div className="space-y-6">
       <div>
@@ -23,10 +37,13 @@ export default function DeveloperPage() {
         <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="universityName">University Name</Label>
-              <Input id="universityName" placeholder="e.g., NetLink University" defaultValue="NetLink University" />
+              <Input id="universityName" placeholder="e.g., NetLink University" value={universityName} onChange={(e) => setUniversityName(e.target.value)} />
               <p className="text-sm text-muted-foreground">This name will be used on all official documents and headers.</p>
             </div>
-            <Button>Save Branding Settings</Button>
+            <Button onClick={handleSaveBranding}>
+              <Save className="mr-2 h-4 w-4" />
+              Save Branding Settings
+            </Button>
         </CardContent>
       </Card>
       <Card>
@@ -68,6 +85,21 @@ export default function DeveloperPage() {
                 Configure
             </Button>
           </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+                <Users className="h-6 w-6" />
+                Faculty Advisor Mapping
+            </CardTitle>
+            <CardDescription>Map faculty advisors to students based on department and section.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <Button>
+                <Users className="mr-2 h-4 w-4" />
+                Open Mapping Tool
+            </Button>
         </CardContent>
       </Card>
       <div className="grid md:grid-cols-2 gap-6">

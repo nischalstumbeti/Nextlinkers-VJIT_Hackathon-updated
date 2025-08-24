@@ -1,12 +1,36 @@
+"use client";
+
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Printer, Check, Clock } from "lucide-react";
+import { useEffect, useState } from "react";
+import jsbarcode from "jsbarcode";
 
 export default function DocumentPage({ params }: { params: { id: string } }) {
   const requestId = params.id;
   const printedOnTimestamp = new Date().toLocaleString();
+  const [universityName, setUniversityName] = useState("NetLink University");
+
+  useEffect(() => {
+    const name = localStorage.getItem("universityName");
+    if (name) {
+      setUniversityName(name);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (requestId) {
+      jsbarcode("#barcode", requestId, {
+        format: "CODE128",
+        displayValue: true,
+        fontSize: 14,
+        height: 60,
+        margin: 0,
+      });
+    }
+  }, [requestId]);
 
   return (
     <div className="space-y-6">
@@ -24,18 +48,17 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
       <Card className="relative overflow-hidden">
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <p className="text-8xl font-black text-gray-200/50 dark:text-gray-700/50 rotate-[-30deg] select-none whitespace-nowrap">
-                {requestId} - NetLink University
+                {requestId} - {universityName}
             </p>
         </div>
         <CardHeader className="bg-muted/30 border-b">
           <div className="flex justify-between items-center">
             <div>
-              <CardTitle className="font-headline">NetLink University</CardTitle>
+              <CardTitle className="font-headline">{universityName}</CardTitle>
               <CardDescription>Service Request Form</CardDescription>
             </div>
             <div className="text-right">
-              <p className="font-bold">Request ID</p>
-              <p className="font-mono text-muted-foreground">{requestId}</p>
+                <svg id="barcode"></svg>
             </div>
           </div>
         </CardHeader>

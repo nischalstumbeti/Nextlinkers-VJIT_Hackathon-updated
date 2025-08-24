@@ -39,8 +39,8 @@ export interface NotificationItem {
 
 export const slaComplianceData: SlaData[] = [
   { name: 'On Time', value: 400, fill: 'hsl(var(--chart-2))' },
-  { name: 'Near SLA', value: 30, fill: 'hsl(var(--chart-4))' },
-  { name: 'Breached', value: 15, fill: 'hsl(var(--chart-1))' },
+  { name: 'Near SLA', value: 30, fill: 'hsl(var(--chart-3))' },
+  { name: 'Breached', value: 15, fill: 'hsl(var(--chart-5))' },
 ];
 
 export const requestsByTypeData: RequestTypeData[] = [
@@ -74,16 +74,16 @@ export const notifications: NotificationItem[] = [
 
 export const getStatusClass = (status: UserRequest['status']) => {
     switch (status) {
-      case 'Approved': return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800';
-      case 'Pending': return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-800';
-      case 'Rejected': return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-800';
+      case 'Approved': return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
+      case 'Pending': return 'text-yellow-700 bg-yellow-50 border-yellow-200 dark:text-yellow-300 dark:bg-yellow-900/20 dark:border-yellow-800';
+      case 'Rejected': return 'text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-900/20 dark:border-red-800';
       default: return 'bg-secondary text-secondary-foreground';
     }
 };
 
 export const getSlaClass = (sla: string) => {
-    if (sla.toLowerCase().includes('breached')) return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-800';
-    if (sla.toLowerCase().includes('hour') || sla.toLowerCase().includes('near')) return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-800';
-    if (sla.toLowerCase().includes('on time')) return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800';
+    if (sla.toLowerCase().includes('breached')) return 'text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-900/20 dark:border-red-800';
+    if (sla.toLowerCase().includes('hour') || sla.toLowerCase().includes('near')) return 'text-yellow-700 bg-yellow-50 border-yellow-200 dark:text-yellow-300 dark:bg-yellow-900/20 dark:border-yellow-800';
+    if (sla.toLowerCase().includes('on time')) return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
     return 'bg-secondary text-secondary-foreground';
 };
