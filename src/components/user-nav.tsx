@@ -61,7 +61,6 @@ export function UserNav() {
 
   const handleLogout = () => {
     localStorage.removeItem("userRole");
-    setUserRole(null);
     router.push("/login");
   };
 

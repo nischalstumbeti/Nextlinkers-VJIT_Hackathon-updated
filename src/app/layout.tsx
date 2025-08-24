@@ -1,10 +1,7 @@
+
 import type { Metadata } from 'next';
 import './globals.css';
-import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarHeader, SidebarContent, SidebarFooter } from '@/components/ui/sidebar';
-import { UserNav } from '@/components/user-nav';
-import { MainNav } from '@/components/main-nav';
 import { Toaster } from "@/components/ui/toaster"
-import { Briefcase } from 'lucide-react';
 import { AppRouterLayout } from '@/components/app-router-layout';
 
 export const metadata: Metadata = {

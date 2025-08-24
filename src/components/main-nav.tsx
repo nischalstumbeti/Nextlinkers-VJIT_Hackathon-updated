@@ -2,7 +2,7 @@
 "use client"
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import {
   SidebarMenu,
@@ -14,8 +14,6 @@ import {
 } from "@/components/ui/sidebar";
 import {
   LayoutDashboard,
-  FilePlus,
-  ClipboardList,
   CheckCircle,
   Bell,
   FileText,
@@ -64,7 +62,7 @@ const allMenuItems: MenuItem[] = [
     roles: ['student', 'faculty'],
     isSubMenu: true,
     subMenuItems: [
-        { href: "/requests/new", label: "New Feedback", roles: ['student', 'faculty'] },
+        { href: "/requests/new?type=feedback", label: "New Feedback", roles: ['student', 'faculty'] },
         { href: "/feedback", label: "My Feedback", roles: ['student', 'faculty'] },
     ]
   },
@@ -75,7 +73,7 @@ const allMenuItems: MenuItem[] = [
     roles: ['student', 'faculty'],
     isSubMenu: true,
     subMenuItems: [
-        { href: "/requests/new", label: "New Grievance", roles: ['student', 'faculty'] },
+        { href: "/requests/new?type=grievance", label: "New Grievance", roles: ['student', 'faculty'] },
         { href: "/grievance", label: "My Grievances", roles: ['student', 'faculty'] },
     ]
   },
@@ -89,18 +87,12 @@ const allMenuItems: MenuItem[] = [
 
 export function MainNav() {
   const pathname = usePathname();
-  const router = useRouter();
   const [userRole, setUserRole] = useState<string | null>(null);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
     setUserRole(role);
-    
-    if (!role && window.location.pathname !== '/login') {
-        router.push("/login");
-        return;
-    }
     
     const parentMenu = allMenuItems.find(item => 
       item.isSubMenu && 
@@ -109,14 +101,14 @@ export function MainNav() {
     if (parentMenu) {
         setOpenMenu(parentMenu.href);
     }
-  }, [pathname, router]);
+  }, [pathname]);
 
   const menuItems = userRole
     ? allMenuItems.filter(item => item.roles.includes(userRole as any))
     : [];
 
   if (!userRole) {
-    return null; // Don't render anything if no role is set (e.g., on login page)
+    return null; // Don't render anything if no role is set (handled by AppRouterLayout)
   }
 
   const toggleMenu = (href: string) => {
@@ -143,7 +135,7 @@ export function MainNav() {
                   {item.subMenuItems?.map((subItem) => (
                     subItem.roles.includes(userRole as any) &&
                     <SidebarMenuSubItem key={subItem.href}>
-                      <SidebarMenuSubButton asChild isActive={pathname === subItem.href}>
+                      <SidebarMenuSubButton asChild isActive={pathname.startsWith(subItem.href)}>
                         <Link href={subItem.href}>{subItem.label}</Link>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
