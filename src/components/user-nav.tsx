@@ -56,11 +56,7 @@ export function UserNav() {
 
   useEffect(() => {
     const role = localStorage.getItem("userRole") as keyof typeof roleDetails | null;
-    if (role && roleDetails[role]) {
-      setUserRole(role);
-    } else {
-      setUserRole(null);
-    }
+    setUserRole(role);
   }, []);
 
   const handleLogout = () => {
@@ -72,7 +68,7 @@ export function UserNav() {
   const details = userRole ? roleDetails[userRole] : null;
 
   if (!details) {
-    return null; // or a loading skeleton
+    return null; // Don't render anything if no role is set (e.g., on login page)
   }
 
   return (

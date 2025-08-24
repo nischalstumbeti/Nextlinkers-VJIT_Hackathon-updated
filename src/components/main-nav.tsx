@@ -53,7 +53,7 @@ const allMenuItems: MenuItem[] = [
     roles: ['student', 'faculty'],
     isSubMenu: true,
     subMenuItems: [
-        { href: "/requests/new?type=service", label: "New Request", roles: ['student', 'faculty'] },
+        { href: "/requests/new", label: "New Request", roles: ['student', 'faculty'] },
         { href: "/requests", label: "My Requests", roles: ['student', 'faculty'] },
     ]
   },
@@ -64,7 +64,7 @@ const allMenuItems: MenuItem[] = [
     roles: ['student', 'faculty'],
     isSubMenu: true,
     subMenuItems: [
-        { href: "/requests/new?type=feedback", label: "New Feedback", roles: ['student', 'faculty'] },
+        { href: "/requests/new", label: "New Feedback", roles: ['student', 'faculty'] },
         { href: "/feedback", label: "My Feedback", roles: ['student', 'faculty'] },
     ]
   },
@@ -75,7 +75,7 @@ const allMenuItems: MenuItem[] = [
     roles: ['student', 'faculty'],
     isSubMenu: true,
     subMenuItems: [
-        { href: "/requests/new?type=grievance", label: "New Grievance", roles: ['student', 'faculty'] },
+        { href: "/requests/new", label: "New Grievance", roles: ['student', 'faculty'] },
         { href: "/grievance", label: "My Grievances", roles: ['student', 'faculty'] },
     ]
   },
@@ -95,17 +95,19 @@ export function MainNav() {
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
-    if (role) {
-      setUserRole(role);
-      const parentMenu = allMenuItems.find(item => 
-        item.isSubMenu && 
-        (pathname.startsWith(item.href) || item.subMenuItems?.some(sub => pathname.startsWith(sub.href)))
-      );
-      if (parentMenu) {
-          setOpenMenu(parentMenu.href);
-      }
-    } else {
-      router.push("/login");
+    setUserRole(role);
+    
+    if (!role && window.location.pathname !== '/login') {
+        router.push("/login");
+        return;
+    }
+    
+    const parentMenu = allMenuItems.find(item => 
+      item.isSubMenu && 
+      (pathname.startsWith(item.href) || item.subMenuItems?.some(sub => pathname.startsWith(sub.href)))
+    );
+    if (parentMenu) {
+        setOpenMenu(parentMenu.href);
     }
   }, [pathname, router]);
 
@@ -114,7 +116,7 @@ export function MainNav() {
     : [];
 
   if (!userRole) {
-    return null;
+    return null; // Don't render anything if no role is set (e.g., on login page)
   }
 
   const toggleMenu = (href: string) => {

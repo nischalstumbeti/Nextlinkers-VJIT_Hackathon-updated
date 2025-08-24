@@ -1,3 +1,4 @@
+
 "use client";
 
 import { usePathname } from "next/navigation";
@@ -5,6 +6,7 @@ import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarHeader, 
 import { UserNav } from '@/components/user-nav';
 import { MainNav } from '@/components/main-nav';
 import { Briefcase } from 'lucide-react';
+import React from "react";
 
 export function AppRouterLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
