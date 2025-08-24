@@ -23,9 +23,9 @@ import { getUserByEmail, saveUser } from "@/lib/storage";
 type Role = keyof typeof roleDetails;
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role | "">("");
+  const [email, setEmail] = useState("user@netlink.edu");
+  const [password, setPassword] = useState("password");
+  const [role, setRole] = useState<Role>("student");
   const [isClient, setIsClient] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -33,8 +33,8 @@ export default function LoginPage() {
   useEffect(() => {
     setIsClient(true);
     
-    // Ensure all default users are created with the standard password if they don't exist
-    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v3')) {
+    // This logic ensures all default users are available for login.
+    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v4')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
                 saveUser({
@@ -45,15 +45,26 @@ export default function LoginPage() {
                 });
             }
         });
-        localStorage.setItem('users_initialized_v3', 'true');
+        localStorage.setItem('users_initialized_v4', 'true');
     }
 
   }, []);
 
   const handleLogin = () => {
-      const user = getUserByEmail(email);
+      const selectedRoleDetails = roleDetails[role];
+      if (!selectedRoleDetails) {
+          toast({
+              variant: "destructive",
+              title: "Login Failed",
+              description: "Please select a valid role.",
+          });
+          return;
+      }
+
+      // We use the selected role to find the correct user's email
+      const user = getUserByEmail(selectedRoleDetails.email);
       
-      if (user && user.password === password && user.role === role) {
+      if (user && user.password === password) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
           router.push("/");
@@ -61,7 +72,7 @@ export default function LoginPage() {
           toast({
               variant: "destructive",
               title: "Login Failed",
-              description: "Invalid email, password, or role. Please try again.",
+              description: "Invalid credentials for the selected role. Please try again.",
           });
       }
   };
@@ -86,16 +97,16 @@ export default function LoginPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-2xl font-headline">Login</CardTitle>
-                <CardDescription>Enter your credentials to access your account.</CardDescription>
+                <CardDescription>Select a role to access the corresponding dashboard.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
                  <div className="grid gap-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="user@netlink.edu" value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <Input id="email" type="email" placeholder="user@netlink.edu" value={email} readOnly disabled />
                  </div>
                  <div className="grid gap-2">
                     <Label htmlFor="password">Password</Label>
-                    <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <Input id="password" type="password" value={password} readOnly disabled />
                  </div>
                  <div className="grid gap-2">
                     <Label htmlFor="role">Role</Label>
@@ -116,7 +127,7 @@ export default function LoginPage() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button onClick={handleLogin} className="w-full" disabled={!email || !password || !role}>
+                <Button onClick={handleLogin} className="w-full" disabled={!role}>
                     Sign In
                 </Button>
               </CardFooter>
