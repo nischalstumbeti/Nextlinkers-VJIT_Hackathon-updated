@@ -44,6 +44,9 @@ function DocumentViewerModal({ request }: { request: UserRequest }) {
 
   if (!request.attachmentUrl) return null;
 
+  // Calculate the inverse scale for the iframe to fill the container
+  const iframeScale = 1 / zoomLevel;
+
   return (
     <DialogContent className="max-w-[90vw] h-[90vh] flex flex-col">
         <DialogHeader>
@@ -66,12 +69,21 @@ function DocumentViewerModal({ request }: { request: UserRequest }) {
                  Zoom In
             </Button>
         </div>
-        <div className="flex-1 overflow-auto bg-muted/50 p-4 rounded-md">
-            <iframe 
-                src={request.attachmentUrl} 
-                className="w-full h-full border-none transition-transform duration-200" 
-                style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center top' }}
-                title={request.attachmentName} />
+        <div className="flex-1 overflow-auto bg-muted/50 p-0 rounded-md">
+            <div 
+                className="w-full h-full flex items-center justify-center transition-transform duration-200"
+                style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center' }}
+            >
+                <iframe 
+                    src={request.attachmentUrl} 
+                    className="border-none" 
+                    style={{
+                        width: `calc(100% / ${zoomLevel})`,
+                        height: `calc(100% / ${zoomLevel})`,
+                    }}
+                    title={request.attachmentName} 
+                />
+            </div>
         </div>
     </DialogContent>
   );
@@ -339,5 +351,3 @@ export default function ApprovalsPage() {
     </div>
   )
 }
-
-    
