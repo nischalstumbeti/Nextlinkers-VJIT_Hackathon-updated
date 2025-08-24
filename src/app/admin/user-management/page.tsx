@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/tabs"
 import { CreateStudentForm } from "./create-student-form"
 import { CreateStaffForm } from "./create-staff-form"
+import { CreateUserForm } from "./create-user-form"
 
 export default function UserManagementPage() {
   return (
@@ -24,17 +25,31 @@ export default function UserManagementPage() {
         <h1 className="text-3xl font-bold font-headline">User Management</h1>
         <p className="text-muted-foreground">Create, view, and manage user accounts.</p>
       </div>
-      <Tabs defaultValue="students" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="students">Students</TabsTrigger>
-          <TabsTrigger value="staff">Staff</TabsTrigger>
+      <Tabs defaultValue="createUser" className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="createUser">Create User</TabsTrigger>
+          <TabsTrigger value="students">Onboard Student</TabsTrigger>
+          <TabsTrigger value="staff">Onboard Staff</TabsTrigger>
         </TabsList>
+        <TabsContent value="createUser">
+          <Card>
+            <CardHeader>
+              <CardTitle>Create New User</CardTitle>
+              <CardDescription>
+                Provide credentials and assign a role to a new user.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <CreateUserForm />
+            </CardContent>
+          </Card>
+        </TabsContent>
         <TabsContent value="students">
           <Card>
             <CardHeader>
-              <CardTitle>Create New Student</CardTitle>
+              <CardTitle>Onboard New Student</CardTitle>
               <CardDescription>
-                Fill in the details below to create a new student account.
+                Fill in the details below to create a new student profile.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -45,9 +60,9 @@ export default function UserManagementPage() {
         <TabsContent value="staff">
           <Card>
             <CardHeader>
-              <CardTitle>Create New Staff Member</CardTitle>
+              <CardTitle>Onboard New Staff Member</CardTitle>
               <CardDescription>
-                 Fill in the details below to create a new staff account.
+                 Fill in the details below to create a new staff profile.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
