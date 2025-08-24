@@ -38,14 +38,17 @@ import { DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { getStatusClass } from "@/lib/data";
+import Image from "next/image";
 
 function DocumentViewerModal({ request }: { request: UserRequest }) {
   const [zoomLevel, setZoomLevel] = useState(1);
 
   if (!request.attachmentUrl) return null;
 
+  const isImage = request.attachmentName?.match(/\.(jpeg|jpg|gif|png)$/) != null;
+
   return (
-    <DialogContent className="max-w-[90vw] h-[90vh] flex flex-col">
+    <DialogContent className="max-w-[90vw] w-full h-[90vh] flex flex-col">
         <DialogHeader>
             <DialogTitle>Document Viewer: {request.attachmentName}</DialogTitle>
             <DialogDescription>
@@ -67,23 +70,30 @@ function DocumentViewerModal({ request }: { request: UserRequest }) {
             </Button>
         </div>
         <div className="flex-1 overflow-auto bg-muted/50 p-4 rounded-md flex items-center justify-center">
-            <div 
-                className="transition-transform duration-200"
-                style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center' }}
-            >
+            {isImage ? (
+                <div 
+                    className="relative w-full h-full"
+                    style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center', transition: 'transform 0.2s ease' }}
+                >
+                    <Image 
+                        src={request.attachmentUrl} 
+                        alt={request.attachmentName || 'Attachment'}
+                        layout="fill"
+                        objectFit="contain"
+                    />
+                </div>
+            ) : (
                 <iframe 
                     src={request.attachmentUrl} 
-                    className="border-2 bg-white shadow-lg"
+                    className="border-2 bg-white shadow-lg w-full h-full"
                     style={{
-                        width: 'calc(80vw / var(--zoom, 1))',
-                        height: 'calc(70vh / var(--zoom, 1))',
-                        maxWidth: '100%',
-                        maxHeight: '100%',
-                         '--zoom': zoomLevel
-                    } as React.CSSProperties}
+                        transform: `scale(${zoomLevel})`,
+                        transformOrigin: 'center',
+                        transition: 'transform 0.2s ease',
+                    }}
                     title={request.attachmentName} 
                 />
-            </div>
+            )}
         </div>
     </DialogContent>
   );
@@ -351,5 +361,3 @@ export default function ApprovalsPage() {
     </div>
   )
 }
-
-    
