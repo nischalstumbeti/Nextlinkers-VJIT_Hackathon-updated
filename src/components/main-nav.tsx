@@ -16,6 +16,8 @@ import {
   Bell,
   FileText,
   Code,
+  User,
+  History,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -31,7 +33,7 @@ const allMenuItems: MenuItem[] = [
   { href: "/requests/new", label: "New Request", icon: FilePlus, roles: ['student', 'faculty'] },
   { href: "/requests", label: "My Requests", icon: ClipboardList, roles: ['student', 'faculty'] },
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'developer'] },
-  { href: "/documents/REQ-001", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer'] },
+  { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer'] },
   { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },
 ];
