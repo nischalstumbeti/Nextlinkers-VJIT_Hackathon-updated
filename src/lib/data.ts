@@ -19,7 +19,6 @@ export interface User {
     email: string;
     role: 'student' | 'faculty' | 'developer' | 'admin' | 'auditor';
     password?: string;
-    passwordCreatedAt?: string;
 }
 
 // These interfaces are now primarily for type-checking and are no longer the source of data.

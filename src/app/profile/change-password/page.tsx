@@ -55,7 +55,7 @@ export default function ChangePasswordPage() {
         saveUser({ ...user, password: newPassword });
 
         toast({ title: "Success", description: "Your password has been changed successfully." });
-        router.push('/');
+        router.push('/profile');
     };
 
     return (

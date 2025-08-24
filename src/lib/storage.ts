@@ -25,13 +25,10 @@ export const saveUser = (user: User) => {
     let users = getAllUsers();
     const existingUserIndex = users.findIndex(u => u.email === user.email);
 
-    if (!user.passwordCreatedAt) {
-        user.passwordCreatedAt = new Date().toISOString();
-    }
-
     if (existingUserIndex > -1) {
         // Update existing user
-        users[existingUserIndex] = { ...users[existingUserIndex], ...user };
+        const existingUser = users[existingUserIndex];
+        users[existingUserIndex] = { ...existingUser, ...user };
     } else {
         // Add new user
         users.push(user);

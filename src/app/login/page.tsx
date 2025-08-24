@@ -57,22 +57,7 @@ export default function LoginPage() {
       if (user && user.password === password && user.role === role) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
-
-          const passwordCreatedAt = user.passwordCreatedAt ? new Date(user.passwordCreatedAt) : new Date(0);
-          const thirtyDaysAgo = new Date();
-          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-          if (passwordCreatedAt < thirtyDaysAgo) {
-               toast({
-                    title: "Password Expired",
-                    description: "Please change your password before continuing.",
-                    variant: "destructive",
-               });
-               router.push('/profile/change-password');
-          } else {
-              router.push("/");
-          }
-
+          router.push("/");
       } else {
           toast({
               variant: "destructive",
