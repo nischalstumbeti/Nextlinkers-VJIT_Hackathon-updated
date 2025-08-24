@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState }from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleProofread } from "./actions";
 import type { ProofreadRequestOutput } from "@/ai/flows/proofread-request";
-import { Loader2, Sparkles, Wand2, Check, AlertTriangle, Calendar as CalendarIcon } from "lucide-react";
+import { Loader2, Sparkles, Wand2, Check, AlertTriangle, User } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
@@ -38,20 +38,27 @@ import {
 import { useRouter } from "next/navigation";
 import { saveRequest } from "@/lib/storage";
 import { roleDetails } from "@/components/user-nav";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
-import { format } from "date-fns";
-import { DateRange } from "react-day-picker";
-import { Calendar } from "@/components/ui/calendar";
+import type { User as UserType } from "@/lib/data";
+import { getUserByEmail } from "@/lib/storage";
+
 
 const formSchema = z.object({
   requestType: z.string().min(1, "Please select a request type."),
   requestText: z.string().optional(),
-  reason: z.string().optional(), // For Leave, Medical, On-Duty
-  dates: z.any().optional(), // For Leave, Medical, On-Duty
-  attachment: z.any().optional(), // For Leave, Medical, On-Duty
-  eventName: z.string().optional(), // For On-Duty
-  eventPlace: z.string().optional(), // For On-Duty
+  reason: z.string().optional(),
+  dateFrom: z.string().optional(),
+  dateTo: z.string().optional(),
+  attachment: z.any().optional(),
+  eventName: z.string().optional(),
+  eventPlace: z.string().optional(),
+}).refine(data => {
+    if (['leave', 'medical', 'on-duty'].includes(data.requestType)) {
+        return !!data.dateFrom && !!data.dateTo;
+    }
+    return true;
+}, {
+    message: "Both from and to dates are required.",
+    path: ["dateFrom"], // Can point to one of the fields
 });
 
 export function ProofreadForm() {
@@ -61,12 +68,27 @@ export function ProofreadForm() {
   const [attachmentName, setAttachmentName] = useState("");
   const { toast } = useToast();
   const router = useRouter();
+  const [currentUser, setCurrentUser] = useState<UserType | null>(null);
+
+  useEffect(() => {
+      const email = localStorage.getItem("userEmail");
+      if (email) {
+          const user = getUserByEmail(email);
+          setCurrentUser(user);
+      }
+  }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       requestType: "",
       requestText: "",
+      reason: "",
+      dateFrom: "",
+      dateTo: "",
+      attachment: null,
+      eventName: "",
+      eventPlace: "",
     },
   });
   
@@ -114,13 +136,13 @@ export function ProofreadForm() {
     const currentUser = roleDetails[userRole];
     const requestId = `REQ-${Date.now().toString().slice(-6)}`;
 
-    // Create a new file name with the request ID
     const fileExtension = attachmentName.split('.').pop();
     const newAttachmentName = attachmentName ? `${requestId}_${attachmentName.replace(/ /g, '_')}` : "";
     
+    const dates = values.dateFrom && values.dateTo ? { from: new Date(values.dateFrom), to: new Date(values.dateTo) } : undefined;
+
     let requestToSave: any = {
       id: requestId,
-      requestType: values.requestType,
       studentId: currentUser.email,
       studentName: currentUser.name,
       status: 'Pending',
@@ -128,7 +150,8 @@ export function ProofreadForm() {
       updatedAt: new Date().toISOString(),
       attachmentUrl: values.attachment,
       attachmentName: newAttachmentName,
-      ...values
+      ...values,
+      dates: dates, // Add the constructed dates object
     };
     
     saveRequest(requestToSave);
@@ -175,26 +198,7 @@ export function ProofreadForm() {
                 )}
                 Proofread with AI
             </Button>
-             <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button type="button" onClick={() => form.trigger()} disabled={isSubmitting}>Submit Request</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Confirm Submission</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to submit this request? Once submitted, it will be sent for approval.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={form.handleSubmit(onSubmit)} disabled={isSubmitting}>
-                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Yes, Submit Request
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <FormSubmitButton />
         </div>
     </>
   );
@@ -202,7 +206,7 @@ export function ProofreadForm() {
   const FormSubmitButton = () => (
     <AlertDialog>
         <AlertDialogTrigger asChild>
-        <Button type="button" onClick={() => form.trigger()} disabled={isSubmitting}>Submit Request</Button>
+        <Button type="button" disabled={isSubmitting}>Submit Request</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
         <AlertDialogHeader>
@@ -221,56 +225,79 @@ export function ProofreadForm() {
         </AlertDialogContent>
     </AlertDialog>
   );
+  
+  const UserDetailsDisplay = () => {
+      if (!currentUser) return null;
+      return (
+        <Card className="bg-muted/50">
+            <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                    <User className="h-5 w-5" />
+                    Requester Information
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <p><strong>Name:</strong> {currentUser.name}</p>
+                <p><strong>Email:</strong> {currentUser.email}</p>
+                 {currentUser.role === 'student' && (
+                    <>
+                        <p><strong>Reg. No:</strong> 21BCE0001</p>
+                        <p><strong>Faculty Advisor:</strong> Dr. Alan Turing</p>
+                    </>
+                 )}
+                  <p><strong>Phone:</strong> +91 12345 67890</p>
+            </CardContent>
+        </Card>
+      );
+  }
 
-  const CommonDateAndAttachmentFields = () => (
-    <>
-        <FormField
-          control={form.control}
-          name="dates"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Dates Requested</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-full pl-3 text-left font-normal",
-                        !field.value && "text-muted-foreground"
-                      )}
-                    >
-                      {field.value?.from ? (
-                        field.value.to ? (
-                          <>
-                            {format(field.value.from, "LLL dd, y")} -{" "}
-                            {format(field.value.to, "LLL dd, y")}
-                          </>
-                        ) : (
-                          format(field.value.from, "LLL dd, y")
-                        )
-                      ) : (
-                        <span>Pick a date range</span>
-                      )}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    initialFocus
-                    mode="range"
-                    defaultMonth={field.value?.from}
-                    selected={field.value}
-                    onSelect={field.onChange}
-                    numberOfMonths={2}
-                  />
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
+  const CommonRequestFields = ({ children }: { children: React.ReactNode }) => (
+    <div className="space-y-8">
+        <UserDetailsDisplay />
+         <FormField
+            control={form.control}
+            name="reason"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Reason</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., Family event, Personal vacation, Medical Checkup" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
         />
+        <div className="grid md:grid-cols-2 gap-8">
+            <FormField
+            control={form.control}
+            name="dateFrom"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>From</FormLabel>
+                <FormControl>
+                    <Input type="date" {...field} />
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
+            />
+            <FormField
+            control={form.control}
+            name="dateTo"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>To</FormLabel>
+                <FormControl>
+                    <Input type="date" {...field} />
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
+            />
+        </div>
+        
+        {children}
+
         <FormField
           control={form.control}
           name="attachment"
@@ -278,32 +305,19 @@ export function ProofreadForm() {
             <FormItem>
               <FormLabel>Attachment (Optional)</FormLabel>
               <FormControl>
-                  <Input type="file" onChange={handleFileChange} />
+                  <Input type="file" accept="*" onChange={handleFileChange} />
               </FormControl>
               {attachmentName && <FormDescription>File attached: {attachmentName}</FormDescription>}
               <FormMessage />
             </FormItem>
           )}
         />
-    </>
+        <FormSubmitButton />
+    </div>
   );
 
   const LeaveRequestForm = () => (
-    <div className="space-y-8">
-        <FormField
-            control={form.control}
-            name="reason"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Reason</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., Family event, Personal vacation" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
-        <CommonDateAndAttachmentFields />
+    <CommonRequestFields>
          <FormField
             control={form.control}
             name="requestText"
@@ -321,75 +335,59 @@ export function ProofreadForm() {
                 </FormItem>
             )}
         />
-        <FormSubmitButton />
-    </div>
+    </CommonRequestFields>
   )
 
   const MedicalRequestForm = () => (
-    <div className="space-y-8">
-        <FormField
-            control={form.control}
-            name="reason"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Reason for Medical Claim</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., Hospitalization, Medical Checkup" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
-        <CommonDateAndAttachmentFields />
+    <CommonRequestFields>
         <FormDescription>
             <p className="font-bold">Required Document Information:</p>
-            Please ensure uploaded documents (prescriptions, discharge summaries) clearly mention: Student Name, Register Number, Faculty Advisor Name, Student Phone Number, and Student Mail ID.
+            Please ensure uploaded documents (prescriptions, discharge summaries) clearly mention the required student/faculty details as listed above.
         </FormDescription>
-        <FormSubmitButton />
-    </div>
+    </CommonRequestFields>
   )
 
   const OnDutyRequestForm = () => (
-     <div className="space-y-8">
-        <FormField
-            control={form.control}
-            name="eventName"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Name of the Event</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., Tech Fest 2024" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
-         <FormField
-            control={form.control}
-            name="eventPlace"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Place of the Event</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., University Auditorium" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
-        <CommonDateAndAttachmentFields />
-         <FormDescription>
-            <p className="font-bold">Required Document Information:</p>
-            Please ensure the event attachment clearly mentions: Student Name, Register Number, Faculty Advisor Name, Student Phone Number, and Student Mail ID.
-        </FormDescription>
-        <FormSubmitButton />
-    </div>
+     <CommonRequestFields>
+        <div className="space-y-8">
+            <FormField
+                control={form.control}
+                name="eventName"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Name of the Event</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., Tech Fest 2024" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+            <FormField
+                control={form.control}
+                name="eventPlace"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Place of the Event</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., University Auditorium" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+             <FormDescription>
+                <p className="font-bold">Required Document Information:</p>
+                 Please ensure the event attachment clearly mentions the required student/faculty details as listed above.
+            </FormDescription>
+        </div>
+    </CommonRequestFields>
   )
 
 
   return (
     <Form {...form}>
-      <form className="space-y-8">
+      <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
         <div className="grid md:grid-cols-2 gap-8">
           <FormField
             control={form.control}
@@ -399,7 +397,20 @@ export function ProofreadForm() {
                 <FormLabel>Request Type</FormLabel>
                 <Select onValueChange={(value) => {
                     field.onChange(value);
-                    form.reset({ requestType: value });
+                    const currentValues = form.getValues();
+                    form.reset({
+                        ...currentValues,
+                        requestType: value,
+                        // Reset fields that are not common
+                        reason: "",
+                        dateFrom: "",
+                        dateTo: "",
+                        attachment: null,
+                        eventName: "",
+                        eventPlace: "",
+                        requestText: ""
+                    });
+                    setAttachmentName("");
                     setAiResponse(null);
                 }} defaultValue={field.value}>
                   <FormControl>

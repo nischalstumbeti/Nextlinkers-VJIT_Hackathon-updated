@@ -144,27 +144,43 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
             </div>
             <Separator />
 
-            {request.requestType === 'leave' ? (
+            {['leave', 'medical', 'on-duty'].includes(request.requestType) ? (
                 <>
-                    <div>
-                        <h3 className="font-semibold text-sm text-muted-foreground">REASON FOR LEAVE</h3>
-                        <p>{request.reason}</p>
-                    </div>
-                    <div>
-                        <h3 className="font-semibold text-sm text-muted-foreground">DATES REQUESTED</h3>
-                        <p>{request.dates?.from ? (
-                        request.dates.to ? (
-                          <>
-                            {format(new Date(request.dates.from), "LLL dd, y")} -{" "}
-                            {format(new Date(request.dates.to), "LLL dd, y")}
-                          </>
-                        ) : (
-                          format(new Date(request.dates.from), "LLL dd, y")
-                        )
-                        ) : (
-                        "N/A"
-                        )}</p>
-                    </div>
+                    {request.reason && 
+                        <div>
+                            <h3 className="font-semibold text-sm text-muted-foreground">REASON</h3>
+                            <p>{request.reason}</p>
+                        </div>
+                    }
+                     {request.eventName && 
+                        <div>
+                            <h3 className="font-semibold text-sm text-muted-foreground">EVENT NAME</h3>
+                            <p>{request.eventName}</p>
+                        </div>
+                    }
+                    {request.eventPlace && 
+                        <div>
+                            <h3 className="font-semibold text-sm text-muted-foreground">EVENT PLACE</h3>
+                            <p>{request.eventPlace}</p>
+                        </div>
+                    }
+                    {request.dates && (
+                        <div>
+                            <h3 className="font-semibold text-sm text-muted-foreground">DATES REQUESTED</h3>
+                            <p>{request.dates?.from ? (
+                            request.dates.to ? (
+                            <>
+                                {format(new Date(request.dates.from), "LLL dd, y")} -{" "}
+                                {format(new Date(request.dates.to), "LLL dd, y")}
+                            </>
+                            ) : (
+                            format(new Date(request.dates.from), "LLL dd, y")
+                            )
+                            ) : (
+                            "N/A"
+                            )}</p>
+                        </div>
+                    )}
                     {request.requestText && (
                          <div>
                             <h3 className="font-semibold text-sm text-muted-foreground">ADDITIONAL DETAILS</h3>

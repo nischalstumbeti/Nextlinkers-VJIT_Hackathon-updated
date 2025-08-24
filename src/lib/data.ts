@@ -40,6 +40,10 @@ export interface UserRequest {
     signatureId?: string;
     attachmentUrl?: string; // To store the base64 data URL of the file
     attachmentName?: string; // To store the original file name
+    eventName?: string;
+    eventPlace?: string;
+    dateFrom?: string;
+    dateTo?: string;
 }
 
 export interface ApprovalItem extends UserRequest {}
@@ -166,3 +170,5 @@ export const getSlaClass = (sla: string) => {
     if (sla.toLowerCase().includes('on time')) return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
     return 'bg-secondary text-secondary-foreground';
 };
+
+    
