@@ -72,8 +72,13 @@ function DocumentViewerModal({ request }: { request: UserRequest }) {
         <div className="flex-1 overflow-auto bg-muted/50 p-4 rounded-md flex items-center justify-center">
             {isImage ? (
                 <div 
-                    className="relative w-full h-full"
-                    style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center', transition: 'transform 0.2s ease' }}
+                    className="relative transition-transform duration-200 ease-in-out"
+                    style={{ 
+                        width: '100%', 
+                        height: '100%',
+                        transform: `scale(${zoomLevel})`,
+                        transformOrigin: 'center'
+                    }}
                 >
                     <Image 
                         src={request.attachmentUrl} 
@@ -85,11 +90,12 @@ function DocumentViewerModal({ request }: { request: UserRequest }) {
             ) : (
                 <iframe 
                     src={request.attachmentUrl} 
-                    className="border-2 bg-white shadow-lg w-full h-full"
-                    style={{
+                    className="border-2 bg-white shadow-lg transition-transform duration-200 ease-in-out"
+                     style={{
+                        width: '100%',
+                        height: '100%',
                         transform: `scale(${zoomLevel})`,
                         transformOrigin: 'center',
-                        transition: 'transform 0.2s ease',
                     }}
                     title={request.attachmentName} 
                 />
