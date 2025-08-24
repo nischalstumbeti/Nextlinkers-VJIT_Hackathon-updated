@@ -370,7 +370,8 @@ export function ProofreadForm() {
                         <div className="relative">
                             <Input 
                                 type="file" 
-                                className="pl-12" 
+                                className="pl-12"
+                                accept="image/*,application/pdf,.doc,.docx"
                                 {...fileRef}
                             />
                             <Upload className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
