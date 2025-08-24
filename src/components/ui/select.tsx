@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -146,6 +147,9 @@ const SelectSeparator = React.forwardRef<
 ))
 SelectSeparator.displayName = SelectPrimitive.Separator.displayName
 
+const FormControl = SelectPrimitive.Trigger;
+
+
 export {
   Select,
   SelectGroup,
@@ -157,4 +161,5 @@ export {
   SelectSeparator,
   SelectScrollUpButton,
   SelectScrollDownButton,
+  FormControl,
 }

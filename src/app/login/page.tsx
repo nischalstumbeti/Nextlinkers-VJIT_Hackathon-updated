@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Briefcase } from "lucide-react";
 import { useState, useEffect } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getUserByEmail } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { differenceInDays } from 'date-fns';
@@ -20,68 +19,40 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { roleDetails } from "@/components/user-nav";
+import type { User } from "@/lib/data";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<string>("");
   const [isClient, setIsClient] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
-    const defaultAdmin = getUserByEmail("admin.user@netlink.edu");
-    if (!defaultAdmin) {
-        localStorage.setItem('netlink_users', JSON.stringify([{
-            name: 'Administrator',
-            email: 'admin.user@netlink.edu',
-            password: 'password',
-            role: 'admin',
-            passwordCreatedAt: new Date(0).toISOString()
-        }]));
-    }
-     const studentUser = getUserByEmail("student.user@netlink.edu");
-    if (!studentUser) {
-        const users = JSON.parse(localStorage.getItem('netlink_users') || '[]');
-        users.push({
-            name: 'Student User',
-            email: 'student.user@netlink.edu',
-            password: 'password',
-            role: 'student',
-            passwordCreatedAt: new Date(0).toISOString()
-        });
-        localStorage.setItem('netlink_users', JSON.stringify(users));
-    }
-     const facultyUser = getUserByEmail("faculty.member@netlink.edu");
-    if (!facultyUser) {
-        const users = JSON.parse(localStorage.getItem('netlink_users') || '[]');
-        users.push({
-            name: 'Faculty Member',
-            email: 'faculty.member@netlink.edu',
-            password: 'password',
-            role: 'faculty',
-            passwordCreatedAt: new Date(0).toISOString()
-        });
-        localStorage.setItem('netlink_users', JSON.stringify(users));
-    }
-      const devUser = getUserByEmail("dev.user@netlink.edu");
-    if (!devUser) {
-        const users = JSON.parse(localStorage.getItem('netlink_users') || '[]');
-        users.push({
-            name: 'Developer',
-            email: 'dev.user@netlink.edu',
-            password: 'password',
-            role: 'developer',
-            passwordCreatedAt: new Date(0).toISOString()
-        });
-        localStorage.setItem('netlink_users', JSON.stringify(users));
-    }
+    // Ensure default users exist for persona-based login
+    const defaultUsers: User[] = [
+        { name: 'Administrator', email: 'admin.user@netlink.edu', password: 'password', role: 'admin', passwordCreatedAt: new Date(0).toISOString() },
+        { name: 'Student User', email: 'student.user@netlink.edu', password: 'password', role: 'student', passwordCreatedAt: new Date(0).toISOString() },
+        { name: 'Faculty Member', email: 'faculty.member@netlink.edu', password: 'password', role: 'faculty', passwordCreatedAt: new Date(0).toISOString() },
+        { name: 'Developer', email: 'dev.user@netlink.edu', password: 'password', role: 'developer', passwordCreatedAt: new Date(0).toISOString() },
+        { name: 'Auditor', email: 'auditor.user@netlink.edu', password: 'password', role: 'auditor', passwordCreatedAt: new Date(0).toISOString() }
+    ];
+
+    const allUsers = JSON.parse(localStorage.getItem('netlink_users') || '[]');
+    defaultUsers.forEach(defaultUser => {
+        if (!allUsers.find((u: User) => u.email === defaultUser.email)) {
+            allUsers.push(defaultUser);
+        }
+    });
+    localStorage.setItem('netlink_users', JSON.stringify(allUsers));
   }, []);
 
   const handleLogin = () => {
     const user = getUserByEmail(email);
 
-    if (user && user.password === password) {
+    if (user && user.password === password && user.role === role) {
       localStorage.setItem("userRole", user.role);
       localStorage.setItem("userEmail", user.email);
 
@@ -102,15 +73,16 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: "Invalid email or password. Please try again.",
+        description: "Invalid credentials or role. Please try again.",
       });
     }
   };
   
-  const handleRoleSelect = (role: keyof typeof roleDetails) => {
-    const user = roleDetails[role];
+  const handleRoleSelect = (selectedRole: keyof typeof roleDetails) => {
+    const user = roleDetails[selectedRole];
     setEmail(user.email);
     setPassword('password');
+    setRole(selectedRole);
   }
 
 
@@ -131,15 +103,17 @@ export default function LoginPage() {
       </header>
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md space-y-6">
-             <Card>
-                <CardHeader>
-                    <CardTitle className="text-2xl font-headline">Select Persona</CardTitle>
-                    <CardDescription>Choose a role to log in as a test user. Use the form below for specific user accounts.</CardDescription>
-                </CardHeader>
-                <CardContent>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-2xl font-headline">User Login</CardTitle>
+                <CardDescription>Enter your credentials to access your account. You can select a persona for quick login.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                 <div className="grid gap-2">
+                    <Label>Select Persona (for quick login)</Label>
                      <Select onValueChange={(role: keyof typeof roleDetails) => handleRoleSelect(role)}>
                         <SelectTrigger>
-                            <SelectValue placeholder="Select a role to login..." />
+                            <SelectValue placeholder="Select a role to pre-fill credentials..." />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="student">Student</SelectItem>
@@ -149,25 +123,35 @@ export default function LoginPage() {
                             <SelectItem value="auditor">Auditor</SelectItem>
                         </SelectContent>
                     </Select>
-                </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-xl font-headline">Specific User Login</CardTitle>
-                <CardDescription>Enter credentials for a specific account, like one created by an admin.</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4">
+                </div>
                 <div className="grid gap-2">
                   <Label htmlFor="email">Email</Label>
                   <Input id="email" type="email" placeholder="user@netlink.edu" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="password">Password</Label>
-                  <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <Input id="password" type="password" placeholder="********" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="role">Role</Label>
+                     <Select value={role} onValueChange={setRole}>
+                        <FormControl>
+                            <SelectTrigger id="role">
+                                <SelectValue placeholder="Select the role you are logging in as" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            <SelectItem value="student">Student</SelectItem>
+                            <SelectItem value="faculty">Faculty</SelectItem>
+                            <SelectItem value="admin">Administrator</SelectItem>
+                            <SelectItem value="developer">Developer</SelectItem>
+                            <SelectItem value="auditor">Auditor</SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col items-start gap-4">
-                <Button className="w-full" onClick={handleLogin} disabled={!email || !password}>
+                <Button className="w-full" onClick={handleLogin} disabled={!email || !password || !role}>
                   Login
                 </Button>
               </CardFooter>
