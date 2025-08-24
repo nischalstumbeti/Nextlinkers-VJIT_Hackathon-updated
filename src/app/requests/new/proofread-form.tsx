@@ -127,6 +127,9 @@ export function ProofreadForm() {
         setAttachmentName(file.name);
       };
       reader.readAsDataURL(file);
+    } else {
+        form.setValue("attachment", null);
+        setAttachmentName("");
     }
   };
 
@@ -307,7 +310,9 @@ export function ProofreadForm() {
               <FormControl>
                   <Input type="file" accept="*" onChange={handleFileChange} />
               </FormControl>
-              {attachmentName && <FormDescription>File attached: {attachmentName}</FormDescription>}
+              <FormDescription>
+                {attachmentName ? `File attached: ${attachmentName}` : 'Upload any relevant document (PDF, image, Word, etc.).'}
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -490,5 +495,3 @@ export function ProofreadForm() {
     </Form>
   );
 }
-
-    
