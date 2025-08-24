@@ -52,7 +52,7 @@ export default function LoginPage() {
   const handleLogin = () => {
       const user = getUserByEmail(email);
 
-      if (user && user.password === password && user.role.toLowerCase() === role.toLowerCase()) {
+      if (user && user.password === password && user.role === role) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
           router.push("/");
