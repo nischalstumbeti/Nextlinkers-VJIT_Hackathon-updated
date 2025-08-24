@@ -70,6 +70,12 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
   }
 
   const isApproved = request.status === 'Approved';
+  
+  const watermarkText = `${universityName} - ${request.studentName} - ${request.id}`;
+  const watermarkStyle = {
+    backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' height='200px' width='200px'><text x='0' y='100' fill='rgba(0, 0, 0, 0.05)' font-size='18' transform='rotate(-30)'>${watermarkText}</text></svg>")`,
+    backgroundRepeat: 'repeat',
+  };
 
   return (
     <div className="space-y-6">
@@ -106,10 +112,9 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
           }
         `}</style>
         <div className="printable-area p-4">
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-            <p className="text-8xl font-black text-gray-200/50 dark:text-gray-700/50 rotate-[-30deg] select-none whitespace-nowrap opacity-50">
-                {universityName}
-            </p>
+        <div 
+            className="absolute inset-0 pointer-events-none z-0" 
+            style={watermarkStyle}>
         </div>
         <div className="relative z-10">
         <CardHeader className="bg-muted/30 border-b">
@@ -155,7 +160,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
                     <h4 className="font-semibold">FA Approval</h4>
                      {isApproved ? (
                         <>
-                           <div className="relative w-24 h-24 mx-auto my-2 rounded-full overflow-hidden border-2 border-green-500 p-2">
+                           <div className="relative w-28 h-28 mx-auto my-2 p-2 border border-green-500 rounded-md">
                                 <canvas ref={qrCodeRef} className="w-full h-full"></canvas>
                            </div>
                            <p className="font-bold text-green-600 flex items-center justify-center gap-1"><ShieldCheck className="h-4 w-4" /> E-Signed & Approved</p>
