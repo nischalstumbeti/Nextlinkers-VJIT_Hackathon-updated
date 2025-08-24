@@ -24,7 +24,7 @@ export default function MyRequestsPage() {
 
   useEffect(() => {
     // In a real app, we'd get the current user's ID
-    const currentUserId = "student.user@netlink.edu";
+    const currentUserId = localStorage.getItem("userEmail");
     const allRequests = getAllRequests();
     setMyRequests(allRequests.filter(req => req.studentId === currentUserId));
   }, []);
@@ -82,3 +82,5 @@ export default function MyRequestsPage() {
     </div>
   )
 }
+
+    

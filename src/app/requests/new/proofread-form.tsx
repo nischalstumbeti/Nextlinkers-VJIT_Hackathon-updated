@@ -47,9 +47,11 @@ import { Calendar } from "@/components/ui/calendar";
 const formSchema = z.object({
   requestType: z.string().min(1, "Please select a request type."),
   requestText: z.string().optional(),
-  reason: z.string().optional(), // For Leave Request
-  dates: z.any().optional(), // For Leave Request
-  attachment: z.any().optional(), // For Leave Request
+  reason: z.string().optional(), // For Leave, Medical, On-Duty
+  dates: z.any().optional(), // For Leave, Medical, On-Duty
+  attachment: z.any().optional(), // For Leave, Medical, On-Duty
+  eventName: z.string().optional(), // For On-Duty
+  eventPlace: z.string().optional(), // For On-Duty
 });
 
 export function ProofreadForm() {
@@ -112,6 +114,10 @@ export function ProofreadForm() {
     const currentUser = roleDetails[userRole];
     const requestId = `REQ-${Date.now().toString().slice(-6)}`;
 
+    // Create a new file name with the request ID
+    const fileExtension = attachmentName.split('.').pop();
+    const newAttachmentName = attachmentName ? `${requestId}_${attachmentName.replace(/ /g, '_')}` : "";
+    
     let requestToSave: any = {
       id: requestId,
       requestType: values.requestType,
@@ -121,17 +127,10 @@ export function ProofreadForm() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       attachmentUrl: values.attachment,
-      attachmentName: attachmentName,
+      attachmentName: newAttachmentName,
+      ...values
     };
-
-    if (values.requestType === 'leave') {
-      requestToSave.reason = values.reason;
-      requestToSave.dates = values.dates;
-      requestToSave.requestText = values.requestText;
-    } else {
-      requestToSave.requestText = values.requestText;
-    }
-
+    
     saveRequest(requestToSave);
 
     toast({
@@ -140,7 +139,7 @@ export function ProofreadForm() {
       variant: "default",
     });
     
-    router.push(`/documents/${requestId}`);
+    router.push(`/requests`);
 
     form.reset();
     setAiResponse(null);
@@ -199,28 +198,38 @@ export function ProofreadForm() {
         </div>
     </>
   );
+  
+  const FormSubmitButton = () => (
+    <AlertDialog>
+        <AlertDialogTrigger asChild>
+        <Button type="button" onClick={() => form.trigger()} disabled={isSubmitting}>Submit Request</Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+        <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Submission</AlertDialogTitle>
+            <AlertDialogDescription>
+            Are you sure you want to submit this request? Once submitted, it will be sent for approval.
+            </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={form.handleSubmit(onSubmit)} disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Yes, Submit Request
+            </AlertDialogAction>
+        </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+  );
 
-  const LeaveRequestForm = () => (
-    <div className="space-y-8">
-        <FormField
-            control={form.control}
-            name="reason"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Reason</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., Family event, Personal vacation" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
+  const CommonDateAndAttachmentFields = () => (
+    <>
         <FormField
           control={form.control}
           name="dates"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Leave Dates</FormLabel>
+              <FormLabel>Dates Requested</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -262,6 +271,39 @@ export function ProofreadForm() {
             </FormItem>
           )}
         />
+        <FormField
+          control={form.control}
+          name="attachment"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Attachment (Optional)</FormLabel>
+              <FormControl>
+                  <Input type="file" onChange={handleFileChange} />
+              </FormControl>
+              {attachmentName && <FormDescription>File attached: {attachmentName}</FormDescription>}
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+    </>
+  );
+
+  const LeaveRequestForm = () => (
+    <div className="space-y-8">
+        <FormField
+            control={form.control}
+            name="reason"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Reason</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., Family event, Personal vacation" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
+        <CommonDateAndAttachmentFields />
          <FormField
             control={form.control}
             name="requestText"
@@ -279,40 +321,68 @@ export function ProofreadForm() {
                 </FormItem>
             )}
         />
+        <FormSubmitButton />
+    </div>
+  )
+
+  const MedicalRequestForm = () => (
+    <div className="space-y-8">
         <FormField
-          control={form.control}
-          name="attachment"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Attachment (Optional)</FormLabel>
-              <FormControl>
-                  <Input type="file" onChange={handleFileChange} />
-              </FormControl>
-              {attachmentName && <FormDescription>File attached: {attachmentName}</FormDescription>}
-              <FormMessage />
-            </FormItem>
-          )}
+            control={form.control}
+            name="reason"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Reason for Medical Claim</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., Hospitalization, Medical Checkup" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
         />
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button type="button" onClick={() => form.trigger()} disabled={isSubmitting}>Submit Request</Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Confirm Submission</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to submit this request? Once submitted, it will be sent for approval.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={form.handleSubmit(onSubmit)} disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Yes, Submit Request
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <CommonDateAndAttachmentFields />
+        <FormDescription>
+            <p className="font-bold">Required Document Information:</p>
+            Please ensure uploaded documents (prescriptions, discharge summaries) clearly mention: Student Name, Register Number, Faculty Advisor Name, Student Phone Number, and Student Mail ID.
+        </FormDescription>
+        <FormSubmitButton />
+    </div>
+  )
+
+  const OnDutyRequestForm = () => (
+     <div className="space-y-8">
+        <FormField
+            control={form.control}
+            name="eventName"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Name of the Event</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., Tech Fest 2024" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
+         <FormField
+            control={form.control}
+            name="eventPlace"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Place of the Event</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., University Auditorium" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
+        <CommonDateAndAttachmentFields />
+         <FormDescription>
+            <p className="font-bold">Required Document Information:</p>
+            Please ensure the event attachment clearly mentions: Student Name, Register Number, Faculty Advisor Name, Student Phone Number, and Student Mail ID.
+        </FormDescription>
+        <FormSubmitButton />
     </div>
   )
 
@@ -340,6 +410,7 @@ export function ProofreadForm() {
                   <SelectContent>
                     <SelectItem value="leave">Leave Request</SelectItem>
                     <SelectItem value="medical">Medical Claim</SelectItem>
+                    <SelectItem value="on-duty">On-Duty Claim</SelectItem>
                     <SelectItem value="feedback">Feedback</SelectItem>
                     <SelectItem value="grievance">Grievance</SelectItem>
                   </SelectContent>
@@ -354,7 +425,9 @@ export function ProofreadForm() {
         </div>
         
         {requestType === 'leave' && <LeaveRequestForm />}
-        {requestType && requestType !== 'leave' && <GeneralRequestForm />}
+        {requestType === 'medical' && <MedicalRequestForm />}
+        {requestType === 'on-duty' && <OnDutyRequestForm />}
+        {requestType && !['leave', 'medical', 'on-duty'].includes(requestType) && <GeneralRequestForm />}
 
         {isProofreading && (
             <div className="flex items-center justify-center rounded-lg border border-dashed p-8">
@@ -406,3 +479,5 @@ export function ProofreadForm() {
     </Form>
   );
 }
+
+    
