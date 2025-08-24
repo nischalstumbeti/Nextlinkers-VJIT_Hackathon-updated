@@ -10,6 +10,7 @@ import {
   SidebarMenuButton,
   SidebarMenuSub,
   SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import {
   LayoutDashboard,
@@ -21,6 +22,7 @@ import {
   Code,
   Users,
   ChevronDown,
+  History
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -55,6 +57,7 @@ const allMenuItems: MenuItem[] = [
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
   { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+  { href: "/login-history", label: "Login History", icon: History, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/admin/user-management", label: "User Management", icon: Users, roles: ['admin'] },
   { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },
 ];
