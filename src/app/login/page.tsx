@@ -33,24 +33,26 @@ export default function LoginPage() {
   useEffect(() => {
     setIsClient(true);
     
-    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized')) {
+    // Ensure all default users exist
+    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v2')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
                 saveUser({
                     name: userDetails.name,
                     email: userDetails.email,
-                    password: 'password', // Default password
+                    password: 'password', // Standard default password
                     role: roleKey as Role,
                 });
             }
         });
-        localStorage.setItem('users_initialized', 'true');
+        localStorage.setItem('users_initialized_v2', 'true');
     }
 
   }, []);
 
   const handleLogin = () => {
       const user = getUserByEmail(email);
+
       if (user && user.password === password && user.role === role) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
