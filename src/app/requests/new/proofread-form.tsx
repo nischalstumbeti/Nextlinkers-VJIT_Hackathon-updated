@@ -122,6 +122,11 @@ export function ProofreadForm() {
       requestText: "",
       reason: "",
       dates: { from: undefined, to: undefined },
+      studentName: "",
+      regNo: "",
+      facultyAdvisor: "",
+      phone: "",
+      email: "",
     },
   });
   
@@ -175,7 +180,7 @@ export function ProofreadForm() {
       studentId: currentUser.email,
       studentName: values.studentName || currentUser.name,
       status: 'Pending',
-      createdAt: new aDate().toISOString(),
+      createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
 
@@ -214,11 +219,11 @@ export function ProofreadForm() {
                         reason: "",
                         dates: { from: undefined, to: undefined },
                         // Repopulate user details on type change
-                        studentName: currentUser?.name,
-                        email: currentUser?.email,
-                        regNo: currentUserRole === 'student' ? '21BCE0001' : 'N/A',
-                        facultyAdvisor: currentUserRole === 'student' ? 'Dr. Alan Turing' : 'N/A',
-                        phone: '+91 12345 67890',
+                        studentName: currentUser?.name || "",
+                        email: currentUser?.email || "",
+                        regNo: (currentUserRole === 'student' ? '21BCE0001' : 'N/A') || "",
+                        facultyAdvisor: (currentUserRole === 'student' ? 'Dr. Alan Turing' : 'N/A') || "",
+                        phone: '+91 12345 67890' || "",
                     });
                     setAiResponse(null);
                 }} defaultValue={field.value}>
@@ -473,5 +478,7 @@ export function ProofreadForm() {
     </Form>
   );
 }
+
+    
 
     
