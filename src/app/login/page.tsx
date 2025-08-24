@@ -1,11 +1,28 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Briefcase } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useState } from "react";
 
 export default function LoginPage() {
+  const [role, setRole] = useState("");
+  const router = useRouter();
+
+  const handleLogin = () => {
+    if (role) {
+      localStorage.setItem("userRole", role);
+      router.push("/");
+    } else {
+      alert("Please select a role.");
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="p-4 border-b bg-card">
@@ -32,10 +49,23 @@ export default function LoginPage() {
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" required />
             </div>
+            <div className="grid gap-2">
+              <Label htmlFor="role">Role</Label>
+              <Select onValueChange={setRole} value={role}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="student">Student</SelectItem>
+                  <SelectItem value="faculty">Faculty</SelectItem>
+                  <SelectItem value="developer">Developer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </CardContent>
           <CardFooter className="flex flex-col items-start gap-4">
-            <Button className="w-full" asChild>
-                <Link href="/">Login</Link>
+            <Button className="w-full" onClick={handleLogin} disabled={!role}>
+              Login
             </Button>
             <p className="text-xs text-muted-foreground text-center w-full">
               Your IP and device info are recorded for security.

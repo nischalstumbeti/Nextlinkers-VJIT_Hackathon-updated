@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import {
   SidebarMenu,
   SidebarMenuItem,
@@ -14,19 +15,45 @@ import {
   CheckCircle,
   Bell,
   FileText,
+  Code,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-const menuItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/requests/new", label: "New Request", icon: FilePlus },
-  { href: "/requests", label: "My Requests", icon: ClipboardList },
-  { href: "/approvals", label: "Approvals", icon: CheckCircle },
-  { href: "/documents/REQ-001", label: "Documents", icon: FileText },
-  { href: "/notifications", label: "Notifications", icon: Bell },
+interface MenuItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  roles: ('student' | 'faculty' | 'developer')[];
+}
+
+const allMenuItems: MenuItem[] = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer'] },
+  { href: "/requests/new", label: "New Request", icon: FilePlus, roles: ['student', 'faculty'] },
+  { href: "/requests", label: "My Requests", icon: ClipboardList, roles: ['student', 'faculty'] },
+  { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'developer'] },
+  { href: "/documents/REQ-001", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer'] },
+  { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer'] },
+  { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },
 ];
 
 export function MainNav() {
   const pathname = usePathname();
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    // On the client, read the role from localStorage.
+    const role = localStorage.getItem("userRole");
+    setUserRole(role);
+  }, []);
+
+  const menuItems = userRole
+    ? allMenuItems.filter(item => item.roles.includes(userRole as any))
+    : [];
+
+  // Don't render anything on the server or until the role is loaded.
+  if (!userRole) {
+    return null;
+  }
 
   return (
     <SidebarMenu>
