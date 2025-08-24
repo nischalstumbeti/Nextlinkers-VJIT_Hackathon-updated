@@ -79,7 +79,8 @@ const formSchema = z.object({
 })
 .refine(data => {
     if (data.requestType === 'medical') {
-        return !!data.attachment;
+        // Making sure attachment is present and is a FileList-like object
+        return !!data.attachment && data.attachment.length > 0;
     }
     return true;
 }, {
@@ -122,7 +123,7 @@ export function ProofreadForm() {
       requestText: "",
       reason: "",
       dates: { from: undefined, to: undefined },
-      attachment: null,
+      attachment: undefined,
       studentName: "",
       regNo: "",
       facultyAdvisor: "",
@@ -199,6 +200,7 @@ export function ProofreadForm() {
 
   const isLeaveRequest = requestType === 'leave';
   const isMedicalClaim = requestType === 'medical';
+  const fileRef = form.register("attachment");
 
   return (
     <Form {...form}>
@@ -219,7 +221,7 @@ export function ProofreadForm() {
                         requestText: "",
                         reason: "",
                         dates: { from: undefined, to: undefined },
-                        attachment: null,
+                        attachment: undefined,
                         // Repopulate user details on type change
                         studentName: currentUser?.name || "",
                         email: currentUser?.email || "",
@@ -333,12 +335,12 @@ export function ProofreadForm() {
                <FormField
                 control={form.control}
                 name="attachment"
-                render={({ field: { onChange, ...props} }) => (
+                render={({ field }) => (
                   <FormItem>
                     <FormLabel>Attachment {isLeaveRequest && '(Optional)'}</FormLabel>
                     <FormControl>
                         <div className="relative">
-                            <Input type="file" className="pl-12" onChange={(e) => onChange(e.target.files?.[0])} {...props} />
+                            <Input type="file" className="pl-12" {...fileRef} />
                             <Upload className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         </div>
                     </FormControl>
@@ -360,21 +362,21 @@ export function ProofreadForm() {
                 </CardHeader>
                 <CardContent className="grid md:grid-cols-2 gap-6">
                     <FormField control={form.control} name="studentName" render={({ field }) => (
-                        <FormItem><FormLabel>Student Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Student Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                      <FormField control={form.control} name="regNo" render={({ field }) => (
-                        <FormItem><FormLabel>Register Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Register Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                     {currentUserRole === 'student' && (
                         <FormField control={form.control} name="facultyAdvisor" render={({ field }) => (
-                            <FormItem><FormLabel>Faculty Advisor Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Faculty Advisor Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                         )} />
                     )}
                      <FormField control={form.control} name="phone" render={({ field }) => (
-                        <FormItem><FormLabel>Student Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel>Student Phone Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )} />
                      <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+                        <FormItem><FormLabel>Student Email ID</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>
                     )} />
                 </CardContent>
             </Card>
@@ -391,6 +393,7 @@ export function ProofreadForm() {
                     placeholder="Please describe your request in detail here..."
                     className="min-h-[150px]"
                     {...field}
+                    value={field.value ?? ''}
                     />
                 </FormControl>
                 <FormMessage />
