@@ -22,7 +22,7 @@ import {
 import { LogOut, User, History, Bell } from "lucide-react";
 
 
-const roleDetails = {
+export const roleDetails = {
   student: {
     name: "Student User",
     email: "student.user@netlink.edu",
