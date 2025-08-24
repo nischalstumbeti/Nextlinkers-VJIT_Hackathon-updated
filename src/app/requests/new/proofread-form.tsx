@@ -182,13 +182,17 @@ export function ProofreadForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const currentUser = currentUserRole ? roleDetails[currentUserRole] : null;
     if (!currentUser) return;
-
+    
+    const requestId = `REQ-${Date.now().toString().slice(-6)}`;
     let attachmentUrl, attachmentName;
+
     if (values.attachment && values.attachment.length > 0) {
         const file = values.attachment[0];
+        const fileExtension = file.name.split('.').pop();
+        attachmentName = `${requestId}.${fileExtension}`;
+        
         try {
             attachmentUrl = await readFileAsDataURL(file);
-            attachmentName = file.name;
         } catch (error) {
             console.error("Error converting file to Data URL", error);
             toast({
@@ -200,8 +204,6 @@ export function ProofreadForm() {
         }
     }
 
-    const requestId = `REQ-${Date.now().toString().slice(-6)}`;
-    
     saveRequest({
       ...values,
       id: requestId,

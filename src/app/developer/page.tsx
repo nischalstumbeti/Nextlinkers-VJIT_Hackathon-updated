@@ -16,6 +16,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { roleDetails } from "@/components/user-nav";
@@ -39,6 +40,8 @@ export default function DeveloperPage() {
   const [incidents, setIncidents] = useState<StoredIncidents>({});
   const [isClient, setIsClient] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<StoredIncident | null>(null);
+  const [isWorkflowDialogOpen, setIsWorkflowDialogOpen] = useState(false);
+  const [workflowTitle, setWorkflowTitle] = useState("");
 
   useEffect(() => {
     setIsClient(true);
@@ -76,6 +79,11 @@ export default function DeveloperPage() {
           description: `A message has been sent to ${reporterDetails.name} (${reporterDetails.email}) regarding incident ${incident.incidentId}.`,
       });
   }
+
+  const handleConfigureWorkflow = (title: string) => {
+    setWorkflowTitle(title);
+    setIsWorkflowDialogOpen(true);
+  };
 
   const activeIncidents = Object.values(incidents).filter(inc => inc.status === 'reported');
 
@@ -162,7 +170,7 @@ export default function DeveloperPage() {
               <h3 className="font-semibold">Leave Request Workflow</h3>
               <p className="text-sm text-muted-foreground">Faculty Advisor &rarr; Head of Department &rarr; Admin</p>
             </div>
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => handleConfigureWorkflow("Leave Request Workflow")}>
                 <Wrench className="mr-2 h-4 w-4" />
                 Configure
             </Button>
@@ -172,7 +180,7 @@ export default function DeveloperPage() {
               <h3 className="font-semibold">Medical Claim Workflow</h3>
               <p className="text-sm text-muted-foreground">Admin &rarr; Accounts Department</p>
             </div>
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => handleConfigureWorkflow("Medical Claim Workflow")}>
                 <Wrench className="mr-2 h-4 w-4" />
                 Configure
             </Button>
@@ -182,7 +190,7 @@ export default function DeveloperPage() {
               <h3 className="font-semibold">On-Duty Request Workflow</h3>
               <p className="text-sm text-muted-foreground">Faculty Advisor &rarr; HOD</p>
             </div>
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => handleConfigureWorkflow("On-Duty Request Workflow")}>
                 <Wrench className="mr-2 h-4 w-4" />
                 Configure
             </Button>
@@ -294,6 +302,17 @@ export default function DeveloperPage() {
               </>
             )
           })()}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isWorkflowDialogOpen} onOpenChange={setIsWorkflowDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Configure {workflowTitle}</DialogTitle>
+                <DialogDescription>
+                    This feature is not yet implemented. The full workflow configuration UI will be available here.
+                </DialogDescription>
+            </DialogHeader>
         </DialogContent>
       </Dialog>
     </div>
