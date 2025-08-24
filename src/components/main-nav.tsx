@@ -8,6 +8,8 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
 } from "@/components/ui/sidebar";
 import {
   LayoutDashboard,
@@ -18,6 +20,7 @@ import {
   FileText,
   Code,
   Users,
+  ChevronDown,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -26,12 +29,29 @@ interface MenuItem {
   label: string;
   icon: LucideIcon;
   roles: ('student' | 'faculty' | 'developer' | 'admin' | 'auditor')[];
+  isSubMenu?: boolean;
+  subMenuItems?: SubMenuItem[];
+}
+
+interface SubMenuItem {
+    href: string;
+    label: string;
+    roles: ('student' | 'faculty' | 'developer' | 'admin' | 'auditor')[];
 }
 
 const allMenuItems: MenuItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
-  { href: "/requests/new", label: "New Request", icon: FilePlus, roles: ['student', 'faculty'] },
-  { href: "/requests", label: "My Requests", icon: ClipboardList, roles: ['student', 'faculty'] },
+  { 
+    href: "/requests", 
+    label: "Requests", 
+    icon: ClipboardList, 
+    roles: ['student', 'faculty'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/requests/new", label: "New Request", roles: ['student', 'faculty'] },
+        { href: "/requests", label: "My Requests", roles: ['student', 'faculty'] },
+    ]
+  },
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
   { href: "/documents", label: "Documents", icon: FileText, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
@@ -42,12 +62,20 @@ const allMenuItems: MenuItem[] = [
 export function MainNav() {
   const pathname = usePathname();
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   useEffect(() => {
     // On the client, read the role from localStorage.
     const role = localStorage.getItem("userRole");
     setUserRole(role);
-  }, []);
+
+    // Set open menu based on current path
+    const parentMenu = allMenuItems.find(item => item.isSubMenu && item.subMenuItems?.some(sub => pathname.startsWith(sub.href)));
+    if (parentMenu) {
+        setOpenMenu(parentMenu.href);
+    }
+
+  }, [pathname]);
 
   const menuItems = userRole
     ? allMenuItems.filter(item => item.roles.includes(userRole as any))
@@ -58,20 +86,49 @@ export function MainNav() {
     return null;
   }
 
+  const toggleMenu = (href: string) => {
+    setOpenMenu(openMenu === href ? null : href);
+  };
+
   return (
     <SidebarMenu>
       {menuItems.map((item) => (
         <SidebarMenuItem key={item.href}>
-          <SidebarMenuButton
-            asChild
-            isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
-            tooltip={item.label}
-          >
-            <Link href={item.href}>
-              <item.icon />
-              <span>{item.label}</span>
-            </Link>
-          </SidebarMenuButton>
+          {item.isSubMenu ? (
+            <>
+               <SidebarMenuButton
+                onClick={() => toggleMenu(item.href)}
+                isActive={openMenu === item.href || item.subMenuItems?.some(sub => pathname.startsWith(sub.href))}
+                tooltip={item.label}
+              >
+                <item.icon />
+                <span>{item.label}</span>
+                <ChevronDown className={`ml-auto h-4 w-4 transform transition-transform ${openMenu === item.href ? 'rotate-180' : ''}`} />
+              </SidebarMenuButton>
+              {openMenu === item.href && (
+                <SidebarMenuSub>
+                  {item.subMenuItems?.map((subItem) => (
+                    <SidebarMenuSubItem key={subItem.href}>
+                      <SidebarMenuSubButton asChild isActive={pathname === subItem.href}>
+                        <Link href={subItem.href}>{subItem.label}</Link>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  ))}
+                </SidebarMenuSub>
+              )}
+            </>
+          ) : (
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === item.href}
+              tooltip={item.label}
+            >
+              <Link href={item.href}>
+                <item.icon />
+                <span>{item.label}</span>
+              </Link>
+            </SidebarMenuButton>
+          )}
         </SidebarMenuItem>
       ))}
     </SidebarMenu>
