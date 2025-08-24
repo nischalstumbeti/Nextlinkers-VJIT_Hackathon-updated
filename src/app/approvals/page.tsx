@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { roleDetails } from "@/components/user-nav";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -55,7 +56,6 @@ export default function ApprovalsPage() {
     setUserRole(role);
     const requests = getAllRequests();
     setAllRequests(requests);
-    setFilteredRequests(requests);
   }, []);
 
   // Effect to apply filters when they change
@@ -118,8 +118,6 @@ export default function ApprovalsPage() {
     });
   };
   
-  const pendingRequests = filteredRequests.filter(req => req.status === 'Pending');
-
   return (
     <div className="space-y-6">
       <div>
@@ -227,12 +225,25 @@ export default function ApprovalsPage() {
                     </TableCell>
                     <TableCell>
                         {request.attachmentUrl ? (
-                            <Button variant="outline" size="sm" asChild>
-                                <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer">
-                                    <FileText className="h-4 w-4 mr-1" />
-                                    View Doc
-                                </a>
-                            </Button>
+                           <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm">
+                                        <FileText className="h-4 w-4 mr-1" />
+                                        View Doc
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-4xl h-[90vh]">
+                                    <DialogHeader>
+                                        <DialogTitle>Document Viewer: {request.attachmentName}</DialogTitle>
+                                        <DialogDescription>
+                                            Viewing document for request {request.id}.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="h-full w-full">
+                                      <iframe src={request.attachmentUrl} className="w-full h-full border-none" title={request.attachmentName} />
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
                         ) : (
                             <span className="text-xs text-muted-foreground">N/A</span>
                         )}
