@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Check, X } from "lucide-react"
+import { Check, X, Filter, Search, Calendar as CalendarIcon } from "lucide-react"
 import type { ApprovalItem, UserRequest } from "@/lib/data";
 import { getAllRequests, updateRequest } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -29,18 +29,62 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { roleDetails } from "@/components/user-nav";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { DateRange } from "react-day-picker";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { getStatusClass } from "@/lib/data";
 
 export default function ApprovalsPage() {
-  const [approvalQueue, setApprovalQueue] = useState<ApprovalItem[]>([]);
+  const [allRequests, setAllRequests] = useState<ApprovalItem[]>([]);
+  const [filteredRequests, setFilteredRequests] = useState<ApprovalItem[]>([]);
   const [userRole, setUserRole] = useState<keyof typeof roleDetails | null>(null);
   const { toast } = useToast();
+
+  // Filter states
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState<DateRange | undefined>(undefined);
+
 
   useEffect(() => {
     const role = localStorage.getItem("userRole") as keyof typeof roleDetails;
     setUserRole(role);
-    const allRequests = getAllRequests();
-    setApprovalQueue(allRequests.filter(req => req.status === 'Pending'));
+    const requests = getAllRequests();
+    setAllRequests(requests);
+    setFilteredRequests(requests);
   }, []);
+
+  // Effect to apply filters when they change
+  useEffect(() => {
+    let results = allRequests;
+
+    if (searchTerm) {
+      results = results.filter(req => 
+        req.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        req.id.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    if (statusFilter !== 'all') {
+      results = results.filter(req => req.status === statusFilter);
+    }
+    
+    if (dateFilter?.from) {
+        results = results.filter(req => {
+            const reqDate = new Date(req.createdAt);
+            if (dateFilter.to) {
+                return reqDate >= dateFilter.from! && reqDate <= dateFilter.to;
+            }
+            return reqDate >= dateFilter.from;
+        });
+    }
+
+    setFilteredRequests(results);
+  }, [searchTerm, statusFilter, dateFilter, allRequests]);
 
   const handleAction = (request: UserRequest, action: 'Approved' | 'Rejected') => {
     const approver = userRole ? roleDetails[userRole] : null;
@@ -65,32 +109,100 @@ export default function ApprovalsPage() {
 
     updateRequest(updatedRequest);
 
-    // Refresh the queue
-    setApprovalQueue(prev => prev.filter(r => r.id !== request.id));
+    // Refresh the main list and let the filter effect re-apply
+    setAllRequests(prev => prev.map(r => r.id === updatedRequest.id ? updatedRequest : r));
 
     toast({
       title: `Request ${action}`,
       description: `Request ID ${request.id} has been ${action.toLowerCase()}.`,
     });
   };
+  
+  const pendingRequests = filteredRequests.filter(req => req.status === 'Pending');
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold font-headline">Approval Queue</h1>
-        <p className="text-muted-foreground">Review and act on requests pending your approval.</p>
+        <h1 className="text-3xl font-bold font-headline">Approval Management</h1>
+        <p className="text-muted-foreground">Review and act on requests, or search the approval history.</p>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Pending Requests</CardTitle>
+            <CardTitle>Filter & Search</CardTitle>
+            <CardDescription>Use the controls below to search and filter the request history.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input 
+                        placeholder="Search by student or ID..." 
+                        className="pl-10"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Statuses</SelectItem>
+                        <SelectItem value="Pending">Pending</SelectItem>
+                        <SelectItem value="Approved">Approved</SelectItem>
+                        <SelectItem value="Rejected">Rejected</SelectItem>
+                    </SelectContent>
+                </Select>
+                 <Popover>
+                    <PopoverTrigger asChild>
+                    <Button
+                        variant={"outline"}
+                        className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !dateFilter && "text-muted-foreground"
+                        )}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateFilter?.from ? (
+                        dateFilter.to ? (
+                            <>
+                            {format(dateFilter.from, "LLL dd, y")} -{" "}
+                            {format(dateFilter.to, "LLL dd, y")}
+                            </>
+                        ) : (
+                            format(dateFilter.from, "LLL dd, y")
+                        )
+                        ) : (
+                        <span>Pick a date range</span>
+                        )}
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={dateFilter?.from}
+                        selected={dateFilter}
+                        onSelect={setDateFilter}
+                        numberOfMonths={2}
+                    />
+                    </PopoverContent>
+                </Popover>
+            </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Request History</CardTitle>
           <CardDescription>
-            {approvalQueue.length > 0
-              ? "Requests that require your attention are listed below."
-              : "There are no pending requests in the queue."}
+            {filteredRequests.length > 0
+              ? "Requests matching your criteria are listed below."
+              : "No requests match your current filters."}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {approvalQueue.length > 0 ? (
+          {filteredRequests.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -98,57 +210,67 @@ export default function ApprovalsPage() {
                   <TableHead>Student</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Submitted On</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {approvalQueue.map((request) => (
+                {filteredRequests.map((request) => (
                   <TableRow key={request.id}>
                     <TableCell className="font-medium">{request.id}</TableCell>
                     <TableCell>{request.studentName}</TableCell>
                     <TableCell>{request.requestType}</TableCell>
                     <TableCell>{new Date(request.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                        <Badge variant="outline" className={getStatusClass(request.status)}>{request.status}</Badge>
+                    </TableCell>
                     <TableCell className="text-right space-x-2">
-                       <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                           <Button variant="outline" size="sm" className="bg-green-50 hover:bg-green-100 text-green-700 border-green-200">
-                            <Check className="h-4 w-4 mr-1" />
-                            Approve
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Confirm Approval</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Are you sure you want to approve this request? This action will generate a signed document and cannot be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleAction(request, 'Approved')}>Yes, Approve</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="outline" size="sm" className="bg-red-50 hover:bg-red-100 text-red-700 border-red-200">
-                            <X className="h-4 w-4 mr-1" />
-                            Reject
-                          </Button>
-                        </AlertDialogTrigger>
-                         <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Confirm Rejection</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Are you sure you want to reject this request? This action cannot be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleAction(request, 'Rejected')} className="bg-destructive text-destructive-foreground">Yes, Reject</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                       {request.status === 'Pending' ? (
+                        <>
+                         <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                               <Button variant="outline" size="sm" className="bg-green-50 hover:bg-green-100 text-green-700 border-green-200">
+                                <Check className="h-4 w-4 mr-1" />
+                                Approve
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Confirm Approval</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to approve this request? This action will generate a signed document and cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleAction(request, 'Approved')}>Yes, Approve</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="outline" size="sm" className="bg-red-50 hover:bg-red-100 text-red-700 border-red-200">
+                                <X className="h-4 w-4 mr-1" />
+                                Reject
+                              </Button>
+                            </AlertDialogTrigger>
+                             <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Confirm Rejection</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to reject this request? This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleAction(request, 'Rejected')} className="bg-destructive text-destructive-foreground">Yes, Reject</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </>
+                       ) : (
+                        <span className="text-xs text-muted-foreground italic">No actions available</span>
+                       )}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -156,7 +278,7 @@ export default function ApprovalsPage() {
             </Table>
            ) : (
             <div className="text-center text-muted-foreground py-12">
-              <p>The approval queue is empty. Great job!</p>
+              <p>No requests found for the selected filters.</p>
             </div>
           )}
         </CardContent>
