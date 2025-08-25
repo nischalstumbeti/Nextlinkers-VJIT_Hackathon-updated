@@ -1,5 +1,5 @@
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission } from './data';
 
 const REQUESTS_KEY = 'netlink_requests';
 const VERIFICATION_LOG_KEY = 'netlink_verification_log';
@@ -9,6 +9,75 @@ const STUDENTS_KEY = 'netlink_students';
 const STAFF_KEY = 'netlink_staff';
 const LOGIN_HISTORY_KEY = 'netlink_login_history';
 const INCIDENTS_KEY = 'reportedIncidents';
+const FEEDBACK_SURVEYS_KEY = 'netlink_feedback_surveys';
+const FEEDBACK_SUBMISSIONS_KEY = 'netlink_feedback_submissions';
+
+
+// === Feedback Functions ===
+
+const initializeDefaultSurveys = () => {
+    const defaultSurveys: FeedbackSurvey[] = [
+        {
+            id: 'course-feedback-2024',
+            title: 'Course Feedback - Fall 2024',
+            description: 'Please provide your feedback on the courses you have taken this semester.',
+            questions: [
+                { id: 'q1', text: 'How would you rate the overall quality of the course content?', type: 'rating' },
+                { id: 'q2', text: 'Was the instructor effective in teaching the material?', type: 'rating' },
+                { id: 'q3', text: 'What aspects of the course did you find most valuable?', type: 'text' },
+                { id: 'q4', text: 'What suggestions do you have for improving this course?', type: 'text' },
+            ],
+        },
+        {
+            id: 'infra-feedback-2024',
+            title: 'Campus Infrastructure Feedback',
+            description: 'Let us know your thoughts on the campus facilities and infrastructure.',
+            questions: [
+                { id: 'i1', text: 'Rate the cleanliness of the campus.', type: 'rating' },
+                { id: 'i2', text: 'How would you rate the classroom facilities (desks, projectors, etc.)?', type: 'rating' },
+                { id: 'i3', text: 'How satisfied are you with the library resources?', type: 'rating' },
+                { id: 'i4', text: 'Are there any specific infrastructure areas that need improvement?', type: 'text' },
+                { id: 'i5', text: 'Which facility do you use the most?', type: 'select', options: ['Library', 'Sports Complex', 'Cafeteria', 'Labs'] },
+            ],
+        },
+    ];
+    localStorage.setItem(FEEDBACK_SURVEYS_KEY, JSON.stringify(defaultSurveys));
+    localStorage.setItem('surveys_initialized', 'true');
+    return defaultSurveys;
+};
+
+export const getFeedbackSurveys = (): FeedbackSurvey[] => {
+    if (typeof window === 'undefined') return [];
+    let surveysJson = localStorage.getItem(FEEDBACK_SURVEYS_KEY);
+    if (!surveysJson && !localStorage.getItem('surveys_initialized')) {
+        return initializeDefaultSurveys();
+    }
+    return surveysJson ? JSON.parse(surveysJson) : [];
+};
+
+export const getSurveyById = (id: string): FeedbackSurvey | null => {
+    const surveys = getFeedbackSurveys();
+    return surveys.find(s => s.id === id) || null;
+};
+
+export const saveFeedbackSubmission = (submission: FeedbackSubmission) => {
+    if (typeof window === 'undefined') return;
+    const submissions = getAllFeedbackSubmissions();
+    submissions.push(submission);
+    localStorage.setItem(FEEDBACK_SUBMISSIONS_KEY, JSON.stringify(submissions));
+};
+
+export const getAllFeedbackSubmissions = (): FeedbackSubmission[] => {
+    if (typeof window === 'undefined') return [];
+    const submissionsJson = localStorage.getItem(FEEDBACK_SUBMISSIONS_KEY);
+    return submissionsJson ? JSON.parse(submissionsJson) : [];
+};
+
+export const getSubmissionsByUserId = (userId: string): FeedbackSubmission[] => {
+    if (typeof window === 'undefined') return [];
+    const allSubmissions = getAllFeedbackSubmissions();
+    return allSubmissions.filter(sub => sub.userId === userId);
+};
 
 
 // === Incident Functions ===

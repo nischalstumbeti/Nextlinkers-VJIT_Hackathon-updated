@@ -3,12 +3,12 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import type { LoginHistoryEntry } from "@/lib/data";
+import type { LoginHistoryEntry, FeedbackSurvey } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -35,7 +35,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { roleDetails } from "@/components/user-nav";
 import { WorkflowConfigurator, type Workflow } from "./workflow-configurator";
-import { saveNotification } from "@/lib/storage";
+import { saveNotification, getFeedbackSurveys } from "@/lib/storage";
 import Link from "next/link";
 
 
@@ -64,6 +64,8 @@ export default function DeveloperPage() {
   const [isWorkflowDialogOpen, setIsWorkflowDialogOpen] = useState(false);
   const [selectedWorkflow, setSelectedWorkflow] = useState<Workflow | null>(null);
   
+  const [feedbackSurveys, setFeedbackSurveys] = useState<FeedbackSurvey[]>([]);
+
   const initialWorkflows: Workflow[] = [
     { id: 'leave', title: "Leave Request Workflow", steps: ['Faculty Advisor', 'Head of Department', 'Admin'] },
     { id: 'medical', title: "Medical Claim Workflow", steps: ['Admin', 'Accounts Department'] },
@@ -81,6 +83,8 @@ export default function DeveloperPage() {
     if (storedWorkflows) {
       setWorkflows(storedWorkflows);
     }
+    
+    setFeedbackSurveys(getFeedbackSurveys());
   }, []);
 
   const handleSaveBranding = () => {
@@ -300,6 +304,33 @@ export default function DeveloperPage() {
                     </Button>
                 </div>
             ))}
+        </CardContent>
+      </Card>
+       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ClipboardList className="h-6 w-6" />
+            Feedback Surveys
+          </CardTitle>
+          <CardDescription>Create and manage feedback surveys for users.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+             {feedbackSurveys.map(survey => (
+                <div key={survey.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div>
+                    <h3 className="font-semibold">{survey.title}</h3>
+                    <p className="text-sm text-muted-foreground">{survey.questions.length} questions</p>
+                    </div>
+                    <Button variant="outline">
+                        <Wrench className="mr-2 h-4 w-4" />
+                        Edit Survey
+                    </Button>
+                </div>
+            ))}
+            <Button>
+                <Save className="mr-2 h-4 w-4" />
+                Create New Survey
+            </Button>
         </CardContent>
       </Card>
       <Card>

@@ -136,6 +136,35 @@ export interface Incident {
   resolvedBy?: string;
 }
 
+export interface FeedbackQuestion {
+  id: string;
+  text: string;
+  type: 'rating' | 'text' | 'select';
+  options?: string[]; // For select type
+}
+
+export interface FeedbackSurvey {
+  id: string;
+  title: string;
+  description: string;
+  questions: FeedbackQuestion[];
+}
+
+export interface FeedbackSubmission {
+  id: string;
+  surveyId: string;
+  surveyTitle: string;
+  userId: string;
+  userName: string;
+  submittedAt: string;
+  answers: {
+    questionId: string;
+    questionText: string;
+    answer: string | number;
+  }[];
+}
+
+
 export const slaComplianceData: SlaData[] = [
   { name: 'On Time', value: 400, fill: 'hsl(var(--chart-2))' },
   { name: 'Near SLA', value: 30, fill: 'hsl(var(--chart-3))' },

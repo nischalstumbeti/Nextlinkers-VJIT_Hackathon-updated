@@ -27,6 +27,7 @@ import {
   ScanLine,
   Send,
   ShieldAlert,
+  Archive,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -72,7 +73,17 @@ const allMenuItems: MenuItem[] = [
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
   { href: "/verify", label: "Verify Document", icon: ScanLine, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
-  { href: "/feedback", label: "Feedback", icon: MessageSquare, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+  { 
+    href: "/feedback", 
+    label: "Feedback", 
+    icon: MessageSquare, 
+    roles: ['student', 'faculty', 'developer', 'admin', 'auditor'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/feedback", label: "Submit Feedback", roles: ['student', 'faculty'] },
+        { href: "/my-feedback", label: "My Submissions", roles: ['student', 'faculty'] },
+    ]
+  },
   { href: "/grievance", label: "Grievance", icon: AlertOctagon, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { 
     href: "/admin", 
@@ -83,6 +94,7 @@ const allMenuItems: MenuItem[] = [
     subMenuItems: [
         { href: "/admin/user-management", label: "User Management", roles: ['admin', 'developer'] },
         { href: "/admin/send-notification", label: "Send Notification", roles: ['admin', 'developer'] },
+        { href: "/admin/feedback-reports", label: "Feedback Reports", roles: ['admin'] },
     ]
   },
   { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },

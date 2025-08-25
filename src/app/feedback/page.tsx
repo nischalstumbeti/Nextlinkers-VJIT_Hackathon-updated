@@ -1,64 +1,57 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { Send } from "lucide-react";
+import { getFeedbackSurveys } from "@/lib/storage";
+import type { FeedbackSurvey } from "@/lib/data";
+import { ClipboardList, ArrowRight } from "lucide-react";
 
 export default function FeedbackPage() {
-    const { toast } = useToast();
+    const [surveys, setSurveys] = useState<FeedbackSurvey[]>([]);
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        const feedbackText = formData.get("feedback") as string;
+    useEffect(() => {
+        setSurveys(getFeedbackSurveys());
+    }, []);
 
-        if (feedbackText.trim().length > 10) {
-             // In a real app, you'd save this to a backend.
-            console.log("Feedback submitted:", feedbackText);
-            toast({
-                title: "Feedback Submitted",
-                description: "Thank you for your feedback. We appreciate your input.",
-            });
-            event.currentTarget.reset();
-        } else {
-            toast({
-                variant: "destructive",
-                title: "Feedback too short",
-                description: "Please provide at least 10 characters.",
-            });
-        }
-    };
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold font-headline">Submit Feedback</h1>
-        <p className="text-muted-foreground">Share your thoughts to help us improve.</p>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Feedback Form</CardTitle>
-          <CardDescription>
-            We value your opinion. Please let us know what you think.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <Textarea 
-                    name="feedback"
-                    placeholder="Enter your feedback here..."
-                    className="min-h-[150px]"
-                />
-                <Button type="submit">
-                    <Send className="mr-2 h-4 w-4" />
-                    Submit Feedback
-                </Button>
-            </form>
-        </CardContent>
-      </Card>
-    </div>
-  );
+    return (
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-3xl font-bold font-headline">Submit Feedback</h1>
+                <p className="text-muted-foreground">Choose a survey below to provide your feedback.</p>
+            </div>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Available Feedback Surveys</CardTitle>
+                    <CardDescription>
+                        Your input helps us improve. Please select one of the active surveys.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {surveys.length > 0 ? (
+                        surveys.map(survey => (
+                            <div key={survey.id} className="p-4 border rounded-lg flex items-center justify-between">
+                                <div className="flex items-start gap-4">
+                                    <ClipboardList className="h-6 w-6 text-primary mt-1" />
+                                    <div>
+                                        <h3 className="font-semibold">{survey.title}</h3>
+                                        <p className="text-sm text-muted-foreground">{survey.description}</p>
+                                    </div>
+                                </div>
+                                <Button asChild>
+                                    <Link href={`/feedback/${survey.id}`}>
+                                        Start Survey <ArrowRight className="ml-2 h-4 w-4" />
+                                    </Link>
+                                </Button>
+                            </div>
+                        ))
+                    ) : (
+                        <p className="text-muted-foreground text-center py-8">There are no active feedback surveys at this time.</p>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+    );
 }
