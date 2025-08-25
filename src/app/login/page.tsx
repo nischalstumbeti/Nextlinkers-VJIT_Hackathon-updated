@@ -71,7 +71,6 @@ export default function LoginPage() {
   }, []);
 
   useEffect(() => {
-    // Update email and password fields when role changes
     const selectedRoleDetails = roleDetails[role];
     if (selectedRoleDetails) {
         setEmail(selectedRoleDetails.email);
@@ -119,6 +118,16 @@ export default function LoginPage() {
   if (!isClient) {
     return null;
   }
+  
+  const handleRoleChange = (newRole: Role) => {
+    setRole(newRole);
+    const selectedRoleDetails = roleDetails[newRole];
+    if (selectedRoleDetails) {
+        setEmail(selectedRoleDetails.email);
+        setPassword(newRole === 'admin' ? "admin" : "password");
+    }
+  }
+
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -149,7 +158,7 @@ export default function LoginPage() {
                  </div>
                  <div className="grid gap-2">
                     <Label htmlFor="role">Role</Label>
-                     <Select value={role} onValueChange={(value) => setRole(value as Role)}>
+                     <Select value={role} onValueChange={(value) => handleRoleChange(value as Role)}>
                         <SelectTrigger id="role">
                             <SelectValue placeholder="Select your role" />
                         </SelectTrigger>
