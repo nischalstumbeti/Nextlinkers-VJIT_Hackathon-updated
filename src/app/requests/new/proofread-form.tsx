@@ -357,7 +357,7 @@ export function ProofreadForm() {
   const MedicalRequestForm = () => (
     <CommonRequestFields>
         <FormDescription>
-            <p className="font-bold">Required Document Information:</p>
+            <span className="font-bold block">Required Document Information:</span>
             Please ensure uploaded documents (prescriptions, discharge summaries) clearly mention the required student/faculty details as listed above.
         </FormDescription>
     </CommonRequestFields>
@@ -393,7 +393,7 @@ export function ProofreadForm() {
                 )}
             />
              <FormDescription>
-                <p className="font-bold">Required Document Information:</p>
+                <span className="font-bold block">Required Document Information:</span>
                  Please ensure the event attachment clearly mentions the required student/faculty details as listed above.
             </FormDescription>
         </div>
