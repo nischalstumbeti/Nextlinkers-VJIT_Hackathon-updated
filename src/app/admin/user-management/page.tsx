@@ -17,6 +17,7 @@ import {
 import { CreateStudentForm } from "./create-student-form"
 import { CreateStaffForm } from "./create-staff-form"
 import { CreateUserForm } from "./create-user-form"
+import { ViewUsers } from "./view-users";
 
 export default function UserManagementPage() {
   return (
@@ -25,12 +26,16 @@ export default function UserManagementPage() {
         <h1 className="text-3xl font-bold font-headline">User Management</h1>
         <p className="text-muted-foreground">Create, view, and manage user accounts.</p>
       </div>
-      <Tabs defaultValue="createUser" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+      <Tabs defaultValue="viewUsers" className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="viewUsers">View Users</TabsTrigger>
           <TabsTrigger value="createUser">Create User</TabsTrigger>
           <TabsTrigger value="students">Onboard Student</TabsTrigger>
           <TabsTrigger value="staff">Onboard Staff</TabsTrigger>
         </TabsList>
+        <TabsContent value="viewUsers">
+            <ViewUsers />
+        </TabsContent>
         <TabsContent value="createUser">
           <Card>
             <CardHeader>

@@ -24,6 +24,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useToast } from "@/hooks/use-toast"
 import { CalendarIcon, UserPlus } from "lucide-react"
+import { saveStudent } from "@/lib/storage"
 
 const studentFormSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters."),
@@ -66,7 +67,7 @@ export function CreateStudentForm() {
   })
 
   function onSubmit(values: z.infer<typeof studentFormSchema>) {
-    console.log(values)
+    saveStudent(values);
     toast({
       title: "Student Created",
       description: `Account for ${values.username} has been created successfully.`,

@@ -1,10 +1,13 @@
 
-import type { UserRequest, VerificationLog, User, NotificationItem } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff } from './data';
 
 const REQUESTS_KEY = 'netlink_requests';
 const VERIFICATION_LOG_KEY = 'netlink_verification_log';
 const USERS_KEY = 'netlink_users';
 const NOTIFICATIONS_KEY = 'netlink_notifications';
+const STUDENTS_KEY = 'netlink_students';
+const STAFF_KEY = 'netlink_staff';
+
 
 // === User Functions ===
 
@@ -131,4 +134,34 @@ export const getNotificationsForUser = (userEmail: string): NotificationItem[] =
 
         return false;
     }).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+};
+
+// === Student and Staff Onboarding Data Functions ===
+
+// Function to get all students
+export const getAllStudents = (): Student[] => {
+    if (typeof window === 'undefined') return [];
+    const studentsJson = localStorage.getItem(STUDENTS_KEY);
+    return studentsJson ? JSON.parse(studentsJson) : [];
+};
+
+// Function to save a new student
+export const saveStudent = (newStudent: Student) => {
+  const students = getAllStudents();
+  students.push(newStudent);
+  localStorage.setItem(STUDENTS_KEY, JSON.stringify(students));
+};
+
+// Function to get all staff
+export const getAllStaff = (): Staff[] => {
+    if (typeof window === 'undefined') return [];
+    const staffJson = localStorage.getItem(STAFF_KEY);
+    return staffJson ? JSON.parse(staffJson) : [];
+};
+
+// Function to save a new staff member
+export const saveStaff = (newStaff: Staff) => {
+  const staff = getAllStaff();
+  staff.push(newStaff);
+  localStorage.setItem(STAFF_KEY, JSON.stringify(staff));
 };

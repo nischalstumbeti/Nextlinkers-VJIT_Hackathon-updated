@@ -25,6 +25,36 @@ export interface User {
     department?: string;
 }
 
+export interface Student {
+    username: string;
+    photoUrl?: string;
+    regNo: string;
+    section: string;
+    department: string;
+    batch: string;
+    residence: "hosteler" | "dayscholar";
+    dob: string;
+    address: string;
+    phone: string;
+    gender: "male" | "female" | "other";
+    email: string;
+}
+
+export interface Staff {
+  name: string;
+  photoUrl?: string;
+  empCode: string;
+  designation: string;
+  department: string;
+  school: string;
+  accommodation: "quaters" | "outside";
+  dob: string;
+  phone: string;
+  gender: "male" | "female" | "other";
+  email: string;
+}
+
+
 // These interfaces are now primarily for type-checking and are no longer the source of data.
 export interface UserRequest {
     id: string;
@@ -179,5 +209,3 @@ export const getSlaClass = (sla: string) => {
     if (sla.toLowerCase().includes('on time')) return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
     return 'bg-secondary text-secondary-foreground';
 };
-
-    

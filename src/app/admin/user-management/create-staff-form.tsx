@@ -24,6 +24,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useToast } from "@/hooks/use-toast"
 import { UserPlus } from "lucide-react"
+import { saveStaff } from "@/lib/storage"
 
 const staffFormSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters."),
@@ -64,7 +65,7 @@ export function CreateStaffForm() {
   })
 
   function onSubmit(values: z.infer<typeof staffFormSchema>) {
-    console.log(values)
+    saveStaff(values);
     toast({
       title: "Staff Created",
       description: `Account for ${values.name} has been created successfully.`,
