@@ -54,7 +54,7 @@ export default function LoginPage() {
     setIsClient(true);
     
     // This logic ensures all default users are available for login.
-    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v6')) {
+    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v7')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
                 saveUser({
@@ -65,7 +65,7 @@ export default function LoginPage() {
                 });
             }
         });
-        localStorage.setItem('users_initialized_v6', 'true');
+        localStorage.setItem('users_initialized_v7', 'true');
     }
 
   }, []);
@@ -82,7 +82,7 @@ export default function LoginPage() {
       const user = getUserByEmail(email);
       const logDetails = generateLogDetails();
       
-      if (user && user.password === password && user.role === role) {
+      if (user && user.password === password && user.role.toLowerCase() === role.toLowerCase()) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
           setCookie("userEmail", user.email, 7); // Set cookie for middleware

@@ -47,7 +47,10 @@ export function CreateUserForm() {
   })
 
   function onSubmit(values: z.infer<typeof userFormSchema>) {
-    saveUser(values);
+    saveUser({
+      ...values,
+      role: values.role.toLowerCase() as any, // ensure role is lowercase
+    });
 
     toast({
       title: "User Created Successfully",
