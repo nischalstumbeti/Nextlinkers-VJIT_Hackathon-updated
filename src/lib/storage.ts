@@ -43,8 +43,10 @@ const decrypt = (encryptedText: string): string => {
     // Browser environment
     return atob(encryptedText);
   } catch (e) {
-    console.error("Decryption failed", e);
-    throw e; // Re-throw the error to be caught by the caller
+    // console.error("Decryption failed", e);
+    // Return original text if it's not a valid base64 string
+    // This handles legacy unencrypted data.
+    return encryptedText;
   }
 };
 
@@ -56,19 +58,13 @@ const getItem = <T>(key: string, defaultValue: T): T => {
     if (!storedValue) return defaultValue;
     
     try {
-        // First, try to decrypt and parse.
         const decryptedValue = decrypt(storedValue);
         return JSON.parse(decryptedValue);
     } catch (e) {
-        // If decryption fails, it might be old, unencrypted data.
-        // console.warn(`Could not decrypt key "${key}", attempting to parse as plain text.`, e);
-        try {
-            // Attempt to parse as unencrypted data for backward compatibility.
-            return JSON.parse(storedValue);
-        } catch (e2) {
-             console.error(`Failed to parse stored value for key "${key}" as JSON.`, e2);
-            return defaultValue;
-        }
+        // This catch block is a secondary fallback.
+        // It might be triggered if decrypted data is not valid JSON.
+        console.error(`Failed to parse stored value for key "${key}".`, e);
+        return defaultValue;
     }
 };
 
