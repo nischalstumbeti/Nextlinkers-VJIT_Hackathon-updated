@@ -1,4 +1,5 @@
 
+
 import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission } from './data';
 
 const REQUESTS_KEY = 'netlink_requests';
@@ -43,7 +44,7 @@ const decrypt = (encryptedText: string): string => {
     return atob(encryptedText);
   } catch (e) {
     console.error("Decryption failed", e);
-    return encryptedText; // Fallback to encrypted text
+    throw e; // Re-throw the error to be caught by the caller
   }
 };
 
@@ -55,15 +56,17 @@ const getItem = <T>(key: string, defaultValue: T): T => {
     if (!storedValue) return defaultValue;
     
     try {
+        // First, try to decrypt and parse.
         const decryptedValue = decrypt(storedValue);
         return JSON.parse(decryptedValue);
     } catch (e) {
-        console.error(`Error parsing or decrypting JSON from localStorage for key "${key}"`, e);
-        // Attempt to parse as unencrypted data for backward compatibility
+        // If decryption fails, it might be old, unencrypted data.
+        // console.warn(`Could not decrypt key "${key}", attempting to parse as plain text.`, e);
         try {
+            // Attempt to parse as unencrypted data for backward compatibility.
             return JSON.parse(storedValue);
         } catch (e2) {
-             console.error(`Also failed to parse as unencrypted JSON for key "${key}"`, e2);
+             console.error(`Failed to parse stored value for key "${key}" as JSON.`, e2);
             return defaultValue;
         }
     }
@@ -325,5 +328,3 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
-
-    
