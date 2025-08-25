@@ -7,6 +7,7 @@ import { UserNav } from '@/components/user-nav';
 import { MainNav } from '@/components/main-nav';
 import { Briefcase } from 'lucide-react';
 import React from "react";
+import { FaqChatbot } from "./faq-chatbot";
 
 export function AppRouterLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -37,6 +38,7 @@ export function AppRouterLayout({ children }: { children: React.ReactNode }) {
                 </div>
                 </header>
                 <main className="flex-1 p-4 sm:p-6">{children}</main>
+                <FaqChatbot />
             </SidebarInset>
         </SidebarProvider>
     )
