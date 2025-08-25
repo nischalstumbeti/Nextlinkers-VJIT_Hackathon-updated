@@ -71,6 +71,7 @@ const allMenuItems: MenuItem[] = [
     ]
   },
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
+  { href: "/documents", label: "Documents", icon: Archive, roles: ['student', 'faculty', 'admin'] },
   { href: "/verify", label: "Verify Document", icon: ScanLine, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { 

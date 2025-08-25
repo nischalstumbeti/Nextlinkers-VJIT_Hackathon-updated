@@ -14,6 +14,18 @@ const serviceOptions = [
     icon: Briefcase,
     href: "/requests/new",
   },
+  {
+    title: "Feedback",
+    description: "Provide feedback on courses, infrastructure, or faculty.",
+    icon: MessageSquare,
+    href: "/feedback",
+  },
+  {
+    title: "Grievance",
+    description: "Lodge a confidential grievance for official review.",
+    icon: AlertOctagon,
+    href: "/grievance",
+  }
 ];
 
 export function QuickActions() {
