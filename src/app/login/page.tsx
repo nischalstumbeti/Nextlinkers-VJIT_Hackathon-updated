@@ -6,13 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Briefcase } from "lucide-react";
 import { useState, useEffect } from "react";
-import { roleDetails } from "@/components/user-nav";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getUserByEmail, saveUser, saveLoginHistory } from "@/lib/storage";
-
-type Role = keyof typeof roleDetails;
+import { getUserByEmail, saveLoginHistory, getAllUsers } from "@/lib/storage";
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -43,25 +40,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     setIsClient(true);
-    
-    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v8')) {
-        Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
-            if (!getUserByEmail(userDetails.email)) {
-                const userRole = roleKey as Role;
-                const isDeveloper = userRole === 'developer';
-                saveUser({
-                    name: userDetails.name,
-                    email: userDetails.email,
-                    password: userRole === 'admin' ? 'admin' : 'password',
-                    role: userRole,
-                    defaultRole: userRole,
-                    allowedRoles: isDeveloper ? Object.keys(roleDetails) : [userRole],
-                });
-            }
-        });
-        localStorage.setItem('users_initialized_v8', 'true');
-    }
-
+    // This triggers the default user creation in storage if it hasn't happened yet.
+    getAllUsers(); 
   }, []);
 
   const handleLogin = () => {

@@ -7,8 +7,53 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { getAllStudents, getAllStaff } from "@/lib/storage"
-import type { Student, Staff } from "@/lib/data"
+import { getAllStudents, getAllStaff, getAllUsers } from "@/lib/storage"
+import type { Student, Staff, User } from "@/lib/data"
+import { CheckCircle } from "lucide-react"
+
+function GenericUsersTable({ users }: { users: User[] }) {
+    if (users.length === 0) {
+        return <p className="text-sm text-muted-foreground p-4 text-center">No generic user accounts found.</p>
+    }
+    return (
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>User</TableHead>
+                    <TableHead>Default Role</TableHead>
+                    <TableHead>Allowed Roles</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {users.map(user => {
+                    const avatarFallback = user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
+                    return (
+                        <TableRow key={user.email}>
+                            <TableCell>
+                                <div className="flex items-center gap-3">
+                                    <Avatar>
+                                        <AvatarImage src={`https://placehold.co/40x40.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
+                                        <AvatarFallback>{avatarFallback}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-medium">{user.name}</p>
+                                        <p className="text-xs text-muted-foreground">{user.email}</p>
+                                    </div>
+                                </div>
+                            </TableCell>
+                            <TableCell className="capitalize">{user.defaultRole}</TableCell>
+                            <TableCell>
+                                <div className="flex flex-wrap gap-1">
+                                    {user.allowedRoles?.map(role => <Badge key={role} variant="outline" className="capitalize">{role}</Badge>)}
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    )
+                })}
+            </TableBody>
+        </Table>
+    )
+}
 
 function StudentsTable({ students }: { students: Student[] }) {
     if (students.length === 0) {
@@ -102,10 +147,12 @@ function StaffTable({ staff }: { staff: Staff[] }) {
 
 
 export function ViewUsers() {
+    const [users, setUsers] = useState<User[]>([]);
     const [students, setStudents] = useState<Student[]>([]);
     const [staff, setStaff] = useState<Staff[]>([]);
 
     useEffect(() => {
+        setUsers(getAllUsers());
         setStudents(getAllStudents());
         setStaff(getAllStaff());
     }, []);
@@ -115,15 +162,23 @@ export function ViewUsers() {
       <CardHeader>
         <CardTitle>Registered Users</CardTitle>
         <CardDescription>
-          A list of all onboarded students and staff members in the system.
+          A list of all users, onboarded students, and staff members in the system.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-         <Tabs defaultValue="students">
-            <TabsList>
+         <Tabs defaultValue="allUsers">
+            <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="allUsers">All Users</TabsTrigger>
                 <TabsTrigger value="students">Students</TabsTrigger>
                 <TabsTrigger value="staff">Staff</TabsTrigger>
             </TabsList>
+             <TabsContent value="allUsers">
+                <Card className="mt-2">
+                    <CardContent className="p-0">
+                       <GenericUsersTable users={users} />
+                    </CardContent>
+                </Card>
+            </TabsContent>
             <TabsContent value="students">
                 <Card className="mt-2">
                     <CardContent className="p-0">

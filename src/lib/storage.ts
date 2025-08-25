@@ -1,6 +1,7 @@
 
 
 import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission } from './data';
+import { roleDetails } from '@/components/user-nav';
 
 const REQUESTS_KEY = 'netlink_requests';
 const VERIFICATION_LOG_KEY = 'netlink_verification_log';
@@ -61,10 +62,13 @@ const getItem = <T>(key: string, defaultValue: T): T => {
         const decryptedValue = decrypt(storedValue);
         return JSON.parse(decryptedValue);
     } catch (e) {
-        // This catch block is a secondary fallback.
-        // It might be triggered if decrypted data is not valid JSON.
-        console.error(`Failed to parse stored value for key "${key}".`, e);
-        return defaultValue;
+        try {
+            // This is the fallback for handling legacy unencrypted data.
+            return JSON.parse(storedValue);
+        } catch (jsonError) {
+             console.error(`Failed to parse stored value for key "${key}".`, jsonError);
+             return defaultValue;
+        }
     }
 };
 
@@ -170,8 +174,34 @@ export const getIncidentById = (id: string): Incident | null => {
 
 // === User Functions ===
 
+const initializeDefaultUsers = () => {
+    const defaultUsers: User[] = [];
+    Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
+        const userRole = roleKey as User['role'];
+        const isDeveloper = userRole === 'developer';
+        defaultUsers.push({
+            name: userDetails.name,
+            email: userDetails.email,
+            password: userRole === 'admin' ? 'admin' : 'password',
+            role: userRole,
+            defaultRole: userRole,
+            allowedRoles: isDeveloper ? Object.keys(roleDetails) as User['role'][] : [userRole],
+        });
+    });
+    setItem(USERS_KEY, defaultUsers);
+    localStorage.setItem('users_initialized_v9', 'true');
+    return defaultUsers;
+};
+
+
 export const getAllUsers = (): User[] => {
-    return getItem<User[]>(USERS_KEY, []);
+    if (typeof window === 'undefined') return [];
+    let users = getItem<User[]>(USERS_KEY, []);
+    // This now serves as the central, one-time initialization for default users.
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v9')) {
+        return initializeDefaultUsers();
+    }
+    return users;
 }
 
 export const getUserByEmail = (email: string): User | null => {
