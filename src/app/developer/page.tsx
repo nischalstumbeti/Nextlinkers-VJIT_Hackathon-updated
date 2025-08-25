@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -18,10 +18,25 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { roleDetails } from "@/components/user-nav";
 import { WorkflowConfigurator, type Workflow } from "./workflow-configurator";
 import { saveNotification } from "@/lib/storage";
+import Link from "next/link";
 
 
 type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted' | 'appealed';
@@ -30,6 +45,8 @@ interface StoredIncident {
   status: IncidentStatus;
   incidentId: string;
   log: LoginHistoryEntry;
+  resolvedAt?: string;
+  resolvedBy?: string;
 }
 
 interface StoredIncidents {
@@ -78,11 +95,16 @@ export default function DeveloperPage() {
     const updatedIncidents: StoredIncidents = { ...incidents };
     if (updatedIncidents[logId]) {
       updatedIncidents[logId].status = 'resolved';
+      updatedIncidents[logId].resolvedAt = new Date().toISOString();
+      const currentUserRole = localStorage.getItem("userRole") as keyof typeof roleDetails;
+      const currentUser = roleDetails[currentUserRole];
+      updatedIncidents[logId].resolvedBy = currentUser.name;
+      
       localStorage.setItem("reportedIncidents", JSON.stringify(updatedIncidents));
       setIncidents(updatedIncidents);
       toast({
           title: "Incident Resolved",
-          description: `${updatedIncidents[logId].incidentId} has been marked as resolved. The user will be notified.`,
+          description: `${updatedIncidents[logId].incidentId} has been marked as resolved. The user will be notified and a report has been generated.`,
       });
       setSelectedIncident(null);
     }
@@ -140,6 +162,7 @@ export default function DeveloperPage() {
   }
 
   const activeIncidents = Object.values(incidents).filter(inc => inc.status === 'reported' || inc.status === 'appealed');
+  const resolvedIncidents = Object.values(incidents).filter(inc => inc.status === 'resolved' || inc.status === 'feedback_submitted');
 
   if (!isClient) {
       return null;
@@ -158,39 +181,80 @@ export default function DeveloperPage() {
             <ShieldAlert className="h-6 w-6 text-destructive" />
             Security Center
           </CardTitle>
-          <CardDescription>Review and manage active user-reported security incidents.</CardDescription>
+          <CardDescription>Review and manage user-reported security incidents.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            {activeIncidents.length > 0 ? (
-                <div className="border rounded-lg">
-                    {activeIncidents.map(incident => (
-                        <div key={incident.incidentId} className="flex items-center justify-between p-4 border-b last:border-b-0">
-                            <div>
-                                <h3 className="font-semibold flex items-center gap-2">
-                                    <Badge variant={incident.status === 'appealed' ? 'destructive' : 'default'}>{incident.incidentId}</Badge>
-                                    <span>
-                                        Reported from IP: <span className="font-mono">{incident.log.ip}</span>
-                                    </span>
-                                     {incident.status === 'appealed' && (
-                                        <Badge variant="outline" className="text-destructive border-destructive flex items-center gap-1">
-                                            <RefreshCcw className="h-3 w-3" /> Appealed
-                                        </Badge>
-                                    )}
-                                </h3>
-                                <p className="text-sm text-muted-foreground ml-1">
-                                    Original activity: "{incident.log.activity}" at {incident.log.time}
-                                </p>
-                            </div>
-                            <Button variant="outline" size="sm" onClick={() => setSelectedIncident(incident)}>
-                                <Info className="mr-2 h-4 w-4" />
-                                Investigate
-                            </Button>
+            <Tabs defaultValue="active">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="active">Active Incidents</TabsTrigger>
+                    <TabsTrigger value="history">Case History</TabsTrigger>
+                </TabsList>
+                <TabsContent value="active" className="mt-4">
+                     {activeIncidents.length > 0 ? (
+                        <div className="border rounded-lg">
+                            {activeIncidents.map(incident => (
+                                <div key={incident.incidentId} className="flex items-center justify-between p-4 border-b last:border-b-0">
+                                    <div>
+                                        <h3 className="font-semibold flex items-center gap-2">
+                                            <Badge variant={incident.status === 'appealed' ? 'destructive' : 'default'}>{incident.incidentId}</Badge>
+                                            <span>
+                                                Reported from IP: <span className="font-mono">{incident.log.ip}</span>
+                                            </span>
+                                            {incident.status === 'appealed' && (
+                                                <Badge variant="outline" className="text-destructive border-destructive flex items-center gap-1">
+                                                    <RefreshCcw className="h-3 w-3" /> Appealed
+                                                </Badge>
+                                            )}
+                                        </h3>
+                                        <p className="text-sm text-muted-foreground ml-1">
+                                            Original activity: "{incident.log.activity}" at {incident.log.time}
+                                        </p>
+                                    </div>
+                                    <Button variant="outline" size="sm" onClick={() => setSelectedIncident(incident)}>
+                                        <Info className="mr-2 h-4 w-4" />
+                                        Investigate
+                                    </Button>
+                                </div>
+                            ))}
                         </div>
-                    ))}
-                </div>
-            ) : (
-                <p className="text-sm text-muted-foreground text-center p-4 border rounded-lg">No active security incidents.</p>
-            )}
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center p-4 border rounded-lg">No active security incidents.</p>
+                    )}
+                </TabsContent>
+                <TabsContent value="history" className="mt-4">
+                     {resolvedIncidents.length > 0 ? (
+                        <Table>
+                             <TableHeader>
+                                <TableRow>
+                                    <TableHead>Incident ID</TableHead>
+                                    <TableHead>Reported By</TableHead>
+                                    <TableHead>Resolved On</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {resolvedIncidents.map(incident => (
+                                    <TableRow key={incident.incidentId}>
+                                        <TableCell><Badge variant="secondary">{incident.incidentId}</Badge></TableCell>
+                                        <TableCell>{incident.log.userEmail}</TableCell>
+                                        <TableCell>{incident.resolvedAt ? new Date(incident.resolvedAt).toLocaleString() : 'N/A'}</TableCell>
+                                        <TableCell className="text-right">
+                                             <Button variant="outline" size="sm" asChild>
+                                                <Link href={`/incidents/${incident.incidentId}`}>
+                                                    <FileText className="mr-2 h-4 w-4" />
+                                                    View Report
+                                                </Link>
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                     ) : (
+                        <p className="text-sm text-muted-foreground text-center p-4 border rounded-lg">No resolved incidents found.</p>
+                     )}
+                </TabsContent>
+            </Tabs>
         </CardContent>
       </Card>
 

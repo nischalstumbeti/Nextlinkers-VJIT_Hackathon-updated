@@ -26,6 +26,7 @@ import {
   Briefcase,
   ScanLine,
   Send,
+  ShieldAlert,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -57,10 +58,20 @@ const allMenuItems: MenuItem[] = [
         { href: "/requests", label: "My Requests", roles: ['student', 'faculty'] },
     ]
   },
+  {
+    href: "/security",
+    label: "Security",
+    icon: ShieldAlert,
+    roles: ['student', 'faculty', 'developer', 'admin', 'auditor'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/login-history", label: "Login History", roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+        { href: "/my-incidents", label: "My Reported Incidents", roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+    ]
+  },
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
   { href: "/verify", label: "Verify Document", icon: ScanLine, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
-  { href: "/login-history", label: "Login History", icon: History, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { 
     href: "/admin", 
     label: "Admin", 

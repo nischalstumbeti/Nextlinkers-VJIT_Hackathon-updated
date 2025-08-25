@@ -1,5 +1,5 @@
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident } from './data';
 
 const REQUESTS_KEY = 'netlink_requests';
 const VERIFICATION_LOG_KEY = 'netlink_verification_log';
@@ -8,6 +8,23 @@ const NOTIFICATIONS_KEY = 'netlink_notifications';
 const STUDENTS_KEY = 'netlink_students';
 const STAFF_KEY = 'netlink_staff';
 const LOGIN_HISTORY_KEY = 'netlink_login_history';
+const INCIDENTS_KEY = 'reportedIncidents';
+
+
+// === Incident Functions ===
+
+export const getAllIncidents = (): { [key: string]: Incident } => {
+    if (typeof window === 'undefined') return {};
+    const incidentsJson = localStorage.getItem(INCIDENTS_KEY);
+    return incidentsJson ? JSON.parse(incidentsJson) : {};
+};
+
+export const getIncidentById = (id: string): Incident | null => {
+    const allIncidents = getAllIncidents();
+    // This needs to search by incidentId, not the key (which is logId)
+    const incident = Object.values(allIncidents).find(inc => inc.incidentId === id);
+    return incident || null;
+};
 
 
 // === User Functions ===

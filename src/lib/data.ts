@@ -126,6 +126,16 @@ export interface VerificationLog {
     scanTimestamp: string;
 }
 
+export type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted' | 'appealed';
+
+export interface Incident {
+  status: IncidentStatus;
+  incidentId: string;
+  log: LoginHistoryEntry;
+  resolvedAt?: string;
+  resolvedBy?: string;
+}
+
 export const slaComplianceData: SlaData[] = [
   { name: 'On Time', value: 400, fill: 'hsl(var(--chart-2))' },
   { name: 'Near SLA', value: 30, fill: 'hsl(var(--chart-3))' },
@@ -139,11 +149,15 @@ export const requestsByTypeData: RequestTypeData[] = [
   { name: 'Certificate', value: 95, fill: 'hsl(var(--chart-4))' },
 ];
 
-export const getStatusClass = (status: UserRequest['status']) => {
+export const getStatusClass = (status: UserRequest['status'] | IncidentStatus) => {
     switch (status) {
       case 'Approved': return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
       case 'Pending': return 'text-yellow-700 bg-yellow-50 border-yellow-200 dark:text-yellow-300 dark:bg-yellow-900/20 dark:border-yellow-800';
       case 'Rejected': return 'text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-900/20 dark:border-red-800';
+      case 'reported': return 'text-yellow-700 bg-yellow-50 border-yellow-200 dark:text-yellow-300 dark:bg-yellow-900/20 dark:border-yellow-800';
+      case 'resolved': return 'text-blue-700 bg-blue-50 border-blue-200 dark:text-blue-300 dark:bg-blue-900/20 dark:border-blue-800';
+      case 'appealed': return 'text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-900/20 dark:border-red-800';
+      case 'feedback_submitted': return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
       default: return 'bg-secondary text-secondary-foreground';
     }
 };
