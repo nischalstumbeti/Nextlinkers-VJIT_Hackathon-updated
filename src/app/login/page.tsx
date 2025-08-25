@@ -22,8 +22,8 @@ import { getUserByEmail, saveUser } from "@/lib/storage";
 type Role = keyof typeof roleDetails;
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("user@netlink.edu");
-  const [password, setPassword] = useState("password");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("student");
   const [isClient, setIsClient] = useState(false);
   const router = useRouter();
@@ -49,21 +49,19 @@ export default function LoginPage() {
 
   }, []);
 
-  const handleLogin = () => {
-      const selectedRoleDetails = roleDetails[role];
-      if (!selectedRoleDetails) {
-          toast({
-              variant: "destructive",
-              title: "Login Failed",
-              description: "Please select a valid role.",
-          });
-          return;
-      }
+  useEffect(() => {
+    // Update email and password fields when role changes
+    const selectedRoleDetails = roleDetails[role];
+    if (selectedRoleDetails) {
+        setEmail(selectedRoleDetails.email);
+        setPassword("password");
+    }
+  }, [role]);
 
-      // We use the selected role to find the correct user's email
-      const user = getUserByEmail(selectedRoleDetails.email);
+  const handleLogin = () => {
+      const user = getUserByEmail(email);
       
-      if (user && user.password === password) {
+      if (user && user.password === password && user.role === role) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
           router.push("/");
