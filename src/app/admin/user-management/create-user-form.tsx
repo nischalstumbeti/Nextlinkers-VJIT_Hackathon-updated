@@ -24,13 +24,19 @@ import {
 import { useToast } from "@/hooks/use-toast"
 import { UserPlus } from "lucide-react"
 import { saveUser } from "@/lib/storage"
+import { Checkbox } from "@/components/ui/checkbox"
+
+const roles = ["student", "faculty", "developer", "admin", "auditor"] as const;
 
 const userFormSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters."),
   email: z.string().email("Please enter a valid email address."),
   password: z.string().min(8, "Password must be at least 8 characters."),
-  role: z.enum(["student", "faculty", "developer", "admin", "auditor"], {
-    required_error: "You need to select a role for the user.",
+  defaultRole: z.enum(roles, {
+    required_error: "You need to select a default role for the user.",
+  }),
+  allowedRoles: z.array(z.string()).refine(value => value.some(item => item), {
+    message: "You have to select at least one role.",
   }),
 })
 
@@ -43,13 +49,14 @@ export function CreateUserForm() {
       name: "",
       email: "",
       password: "",
+      allowedRoles: [],
     },
   })
 
   function onSubmit(values: z.infer<typeof userFormSchema>) {
     saveUser({
       ...values,
-      role: values.role.toLowerCase() as any, // ensure role is lowercase
+      role: values.defaultRole as any,
     });
 
     toast({
@@ -110,28 +117,71 @@ export function CreateUserForm() {
         />
         <FormField
             control={form.control}
-            name="role"
+            name="defaultRole"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Assign Role</FormLabel>
+                <FormLabel>Default Role</FormLabel>
                  <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                     <SelectTrigger>
-                        <SelectValue placeholder="Select a role for the user" />
+                        <SelectValue placeholder="Select a default role" />
                     </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                        <SelectItem value="student">Student</SelectItem>
-                        <SelectItem value="faculty">Faculty</SelectItem>
-                        <SelectItem value="auditor">Auditor</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="developer">Developer</SelectItem>
+                        {roles.map(role => (
+                            <SelectItem key={role} value={role} className="capitalize">{role}</SelectItem>
+                        ))}
                     </SelectContent>
                 </Select>
                 <FormMessage />
               </FormItem>
             )}
           />
+        <FormField
+            control={form.control}
+            name="allowedRoles"
+            render={() => (
+                <FormItem>
+                <div className="mb-4">
+                    <FormLabel className="text-base">Allowed Roles</FormLabel>
+                </div>
+                {roles.map((item) => (
+                    <FormField
+                    key={item}
+                    control={form.control}
+                    name="allowedRoles"
+                    render={({ field }) => {
+                        return (
+                        <FormItem
+                            key={item}
+                            className="flex flex-row items-start space-x-3 space-y-0"
+                        >
+                            <FormControl>
+                            <Checkbox
+                                checked={field.value?.includes(item)}
+                                onCheckedChange={(checked) => {
+                                return checked
+                                    ? field.onChange([...(field.value || []), item])
+                                    : field.onChange(
+                                        field.value?.filter(
+                                        (value) => value !== item
+                                        )
+                                    )
+                                }}
+                            />
+                            </FormControl>
+                            <FormLabel className="font-normal capitalize">
+                                {item}
+                            </FormLabel>
+                        </FormItem>
+                        )
+                    }}
+                    />
+                ))}
+                <FormMessage />
+                </FormItem>
+            )}
+        />
         
         <Button type="submit">
             <UserPlus className="mr-2 h-4 w-4" />

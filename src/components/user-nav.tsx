@@ -18,9 +18,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
+  DropdownMenuSubContent
 } from "@/components/ui/dropdown-menu";
-import { LogOut, User as UserIcon, History, Bell, KeyRound } from "lucide-react";
-import { getUserByEmail } from "@/lib/storage";
+import { LogOut, User as UserIcon, History, Bell, KeyRound, ChevronsUpDown } from "lucide-react";
+import { getUserByEmail, saveUser } from "@/lib/storage";
+import type { User } from "@/lib/data";
 
 export const roleDetails = {
   student: {
@@ -50,9 +55,7 @@ export const roleDetails = {
   }
 }
 
-interface CurrentUser {
-    name: string;
-    email: string;
+interface CurrentUser extends User {
     avatar: string;
 }
 
@@ -70,8 +73,7 @@ export function UserNav() {
       const user = getUserByEmail(email);
       if (user) {
         setCurrentUser({
-            name: user.name,
-            email: user.email,
+            ...user,
             avatar: user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U'
         });
       }
@@ -79,16 +81,36 @@ export function UserNav() {
   }, []);
 
   const handleLogout = () => {
+    if (currentUser) {
+        const user = getUserByEmail(currentUser.email);
+        // Reset role to default on logout
+        if(user && user.defaultRole) {
+            saveUser({...user, role: user.defaultRole});
+        }
+    }
     localStorage.removeItem("userRole");
     localStorage.removeItem("userEmail");
     deleteCookie("userEmail");
     deleteCookie("userRole");
     router.push("/login");
   };
+  
+  const handleRoleSwitch = (newRole: User['role']) => {
+      if (currentUser && currentUser.allowedRoles && currentUser.allowedRoles.includes(newRole)) {
+          const updatedUser = { ...currentUser, role: newRole };
+          saveUser(updatedUser);
+          setCurrentUser(updatedUser);
+          localStorage.setItem("userRole", newRole);
+          setCookie("userRole", newRole, 7);
+          window.location.reload(); // Reload to apply new role context everywhere
+      }
+  }
 
   if (!currentUser) {
     return null;
   }
+  
+  const canSwitchRoles = currentUser.allowedRoles && currentUser.allowedRoles.length > 1;
   
   return (
     <>
@@ -114,6 +136,9 @@ export function UserNav() {
             <p className="text-xs leading-none text-muted-foreground">
               {currentUser.email}
             </p>
+             <p className="text-xs leading-none text-muted-foreground pt-1 capitalize">
+              Role: {currentUser.role}
+            </p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -137,6 +162,26 @@ export function UserNav() {
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
+        {canSwitchRoles && (
+            <>
+                <DropdownMenuSeparator />
+                <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                        <ChevronsUpDown className="mr-2 h-4 w-4" />
+                        <span>Switch Role</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                             {currentUser.allowedRoles?.map(role => (
+                                <DropdownMenuItem key={role} onClick={() => handleRoleSwitch(role)}>
+                                    <span className="capitalize">{role}</span>
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuSub>
+            </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout}>
           <LogOut className="mr-2 h-4 w-4" />

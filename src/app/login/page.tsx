@@ -6,13 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Briefcase } from "lucide-react";
 import { useState, useEffect } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { roleDetails } from "@/components/user-nav";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -21,7 +14,6 @@ import { getUserByEmail, saveUser, saveLoginHistory } from "@/lib/storage";
 
 type Role = keyof typeof roleDetails;
 
-// Helper to generate a somewhat realistic IP address and location
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
     const locations = ['New York, USA', 'London, UK', 'Tokyo, Japan', 'Sydney, Australia', 'Berlin, Germany'];
@@ -45,7 +37,6 @@ function setCookie(name: string, value: string, days: number) {
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("student");
   const [isClient, setIsClient] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -53,39 +44,34 @@ export default function LoginPage() {
   useEffect(() => {
     setIsClient(true);
     
-    // This logic ensures all default users are available for login.
-    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v7')) {
+    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v8')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
+                const userRole = roleKey as Role;
+                const isDeveloper = userRole === 'developer';
                 saveUser({
                     name: userDetails.name,
                     email: userDetails.email,
-                    password: roleKey === 'admin' ? 'admin' : 'password',
-                    role: roleKey as Role,
+                    password: userRole === 'admin' ? 'admin' : 'password',
+                    role: userRole,
+                    defaultRole: userRole,
+                    allowedRoles: isDeveloper ? Object.keys(roleDetails) : [userRole],
                 });
             }
         });
-        localStorage.setItem('users_initialized_v7', 'true');
+        localStorage.setItem('users_initialized_v8', 'true');
     }
 
   }, []);
-
-  useEffect(() => {
-    const selectedRoleDetails = roleDetails[role];
-    if (selectedRoleDetails) {
-        setEmail(selectedRoleDetails.email);
-        setPassword(role === 'admin' ? "admin" : "password");
-    }
-  }, [role]);
 
   const handleLogin = () => {
       const user = getUserByEmail(email);
       const logDetails = generateLogDetails();
       
-      if (user && user.password === password && user.role.toLowerCase() === role.toLowerCase()) {
+      if (user && user.password === password) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
-          setCookie("userEmail", user.email, 7); // Set cookie for middleware
+          setCookie("userEmail", user.email, 7);
           setCookie("userRole", user.role, 7);
 
           saveLoginHistory({
@@ -102,15 +88,15 @@ export default function LoginPage() {
           saveLoginHistory({
               ...logDetails,
               status: 'Failed',
-              activity: `Failed login attempt for role ${role}.`,
+              activity: `Failed login attempt for email ${email}.`,
               api: 'POST /api/auth/login',
-              userId: role,
+              userId: 'unknown',
               userEmail: email,
           });
           toast({
               variant: "destructive",
               title: "Login Failed",
-              description: "Invalid credentials for the selected role. Please try again.",
+              description: "Invalid email or password. Please try again.",
           });
       }
   };
@@ -118,11 +104,6 @@ export default function LoginPage() {
   if (!isClient) {
     return null;
   }
-  
-  const handleRoleChange = (newRole: Role) => {
-    setRole(newRole);
-  }
-
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -140,38 +121,36 @@ export default function LoginPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-2xl font-headline">Login</CardTitle>
-                <CardDescription>Select a role to access the corresponding dashboard.</CardDescription>
+                <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
                  <div className="grid gap-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="user@netlink.edu" value={email} readOnly disabled />
+                    <Input id="email" type="email" placeholder="user@netlink.edu" value={email} onChange={(e) => setEmail(e.target.value)} />
                  </div>
                  <div className="grid gap-2">
                     <Label htmlFor="password">Password</Label>
-                    <Input id="password" type="password" value={password} readOnly disabled />
+                    <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
                  </div>
-                 <div className="grid gap-2">
-                    <Label htmlFor="role">Role</Label>
-                     <Select value={role} onValueChange={(value) => handleRoleChange(value as Role)}>
-                        <SelectTrigger id="role">
-                            <SelectValue placeholder="Select your role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="student">Student</SelectItem>
-                            <SelectItem value="faculty">Faculty</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                            <SelectItem value="developer">Developer</SelectItem>
-                            <SelectItem value="auditor">Auditor</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
               </CardContent>
               <CardFooter>
-                <Button onClick={handleLogin} className="w-full" disabled={!role}>
+                <Button onClick={handleLogin} className="w-full">
                     Sign In
                 </Button>
               </CardFooter>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">Test Accounts</CardTitle>
+                    <CardDescription>Use these accounts for testing different roles.</CardDescription>
+                </CardHeader>
+                <CardContent className="text-sm space-y-2">
+                    <p><strong>Admin:</strong> admin.user@netlink.edu / `admin`</p>
+                    <p><strong>Developer:</strong> developer.user@netlink.edu / `password` (can switch roles)</p>
+                    <p><strong>Faculty:</strong> faculty.user@netlink.edu / `password`</p>
+                    <p><strong>Student:</strong> student.user@netlink.edu / `password`</p>
+                    <p><strong>Auditor:</strong> auditor.user@netlink.edu / `password`</p>
+                </CardContent>
             </Card>
         </div>
       </main>

@@ -14,15 +14,20 @@ export interface RequestTypeData {
     fill: string;
 }
 
+export type Role = 'student' | 'faculty' | 'developer' | 'admin' | 'auditor';
+
 export interface User {
     name: string;
     email: string;
-    role: 'student' | 'faculty' | 'developer' | 'admin' | 'auditor';
+    role: Role;
     password?: string;
     // These would be populated from the onboarding forms in a real app
     batch?: string;
     section?: string;
     department?: string;
+    // For role switching
+    defaultRole?: Role;
+    allowedRoles?: Role[];
 }
 
 export interface Student {
