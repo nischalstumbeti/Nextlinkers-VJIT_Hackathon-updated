@@ -114,7 +114,8 @@ export interface LoginHistoryEntry {
     status: 'Success' | 'Failed';
     activity: string;
     api: string;
-    userId: 'student' | 'faculty' | 'developer' | 'admin' | 'auditor'; // To link log to user
+    userId: string;
+    userEmail: string;
 }
 
 export interface VerificationLog {
@@ -137,59 +138,6 @@ export const requestsByTypeData: RequestTypeData[] = [
   { name: 'On-Duty', value: 120, fill: 'hsl(var(--chart-3))' },
   { name: 'Certificate', value: 95, fill: 'hsl(var(--chart-4))' },
 ];
-
-export const loginHistory: LoginHistoryEntry[] = [
-    {
-      id: 'LOG-a8b3f',
-      ip: '192.168.1.10',
-      location: 'New York, USA',
-      time: '2024-07-24 10:30 AM',
-      status: 'Success',
-      activity: 'User logged in successfully.',
-      api: 'POST /api/auth/login',
-      userId: 'student'
-    },
-    {
-      id: 'LOG-c2d4e',
-      ip: '10.0.0.5',
-      location: 'London, UK',
-      time: '2024-07-23 05:45 PM',
-      status: 'Success',
-      activity: 'Viewed approvals queue.',
-      api: 'GET /api/approvals',
-      userId: 'faculty'
-     },
-    {
-      id: 'LOG-e5f6g',
-      ip: '172.16.0.20',
-      location: 'Tokyo, Japan',
-      time: '2024-07-22 09:00 AM',
-      status: 'Failed',
-      activity: 'Failed login attempt (invalid password).',
-      api: 'POST /api/auth/login',
-      userId: 'student'
-    },
-    {
-      id: 'LOG-h7i8j',
-      ip: '192.168.1.10',
-      location: 'New York, USA',
-      time: '2024-07-21 11:15 PM',
-      status: 'Success',
-      activity: 'Submitted new leave request REQ-005.',
-      api: 'POST /api/requests',
-      userId: 'student'
-    },
-    {
-      id: 'LOG-k9l0m',
-      ip: '203.0.113.45',
-      location: 'Sydney, Australia',
-      time: '2024-07-25 02:00 PM',
-      status: 'Success',
-      activity: 'Accessed developer console.',
-      api: 'GET /developer',
-      userId: 'developer'
-    }
-]
 
 export const getStatusClass = (status: UserRequest['status']) => {
     switch (status) {

@@ -17,9 +17,20 @@ import { roleDetails } from "@/components/user-nav";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getUserByEmail, saveUser } from "@/lib/storage";
+import { getUserByEmail, saveUser, saveLoginHistory } from "@/lib/storage";
 
 type Role = keyof typeof roleDetails;
+
+// Helper to generate a somewhat realistic IP address and location
+const generateLogDetails = () => {
+    const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
+    const locations = ['New York, USA', 'London, UK', 'Tokyo, Japan', 'Sydney, Australia', 'Berlin, Germany'];
+    const randomIndex = Math.floor(Math.random() * ips.length);
+    return {
+        ip: ips[randomIndex],
+        location: locations[randomIndex]
+    }
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -60,12 +71,31 @@ export default function LoginPage() {
 
   const handleLogin = () => {
       const user = getUserByEmail(email);
+      const logDetails = generateLogDetails();
       
       if (user && user.password === password && user.role === role) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
+
+          saveLoginHistory({
+              ...logDetails,
+              status: 'Success',
+              activity: 'User logged in successfully.',
+              api: 'POST /api/auth/login',
+              userId: user.role,
+              userEmail: user.email,
+          });
+
           router.push("/");
       } else {
+          saveLoginHistory({
+              ...logDetails,
+              status: 'Failed',
+              activity: `Failed login attempt for role ${role}.`,
+              api: 'POST /api/auth/login',
+              userId: role,
+              userEmail: email,
+          });
           toast({
               variant: "destructive",
               title: "Login Failed",

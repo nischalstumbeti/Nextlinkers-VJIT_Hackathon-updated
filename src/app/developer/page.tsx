@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import { loginHistory, type LoginHistoryEntry } from "@/lib/data";
+import type { LoginHistoryEntry } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -88,7 +88,15 @@ export default function DeveloperPage() {
   }
 
   const handleMessageUser = (incident: StoredIncident) => {
-      const reporterDetails = roleDetails[incident.log.userId];
+      const reporterDetails = roleDetails[incident.log.userId as keyof typeof roleDetails];
+      if (!reporterDetails) {
+           toast({
+              variant: "destructive",
+              title: "Cannot Message User",
+              description: `Could not find details for user ID: ${incident.log.userId}`,
+          });
+          return;
+      }
       toast({
           title: "Message Simulation",
           description: `A message has been sent to ${reporterDetails.name} (${reporterDetails.email}) regarding incident ${incident.incidentId}.`,
@@ -250,7 +258,7 @@ export default function DeveloperPage() {
        <Dialog open={!!selectedIncident} onOpenChange={(open) => !open && setSelectedIncident(null)}>
         <DialogContent className="sm:max-w-2xl">
           {selectedIncident && (() => {
-            const reporterDetails = roleDetails[selectedIncident.log.userId];
+            const reporterDetails = roleDetails[selectedIncident.log.userId as keyof typeof roleDetails];
             return (
               <>
                 <DialogHeader>
@@ -282,23 +290,29 @@ export default function DeveloperPage() {
                           <CardTitle className="text-lg">Reporter Details</CardTitle>
                       </CardHeader>
                       <CardContent className="text-sm space-y-3">
-                           <div className="flex items-center gap-3">
-                               <Avatar>
-                                   <AvatarImage src={`https://placehold.co/40x40.png?text=${reporterDetails.avatar}`} data-ai-hint="person portrait" />
-                                   <AvatarFallback>{reporterDetails.avatar}</AvatarFallback>
-                               </Avatar>
-                               <div>
-                                   <p className="font-semibold">{reporterDetails.name}</p>
-                                   <p className="text-muted-foreground">{reporterDetails.email}</p>
-                               </div>
-                           </div>
-                           <p><strong>Phone:</strong> +91 12345 67890</p>
-                           <p><strong>Department:</strong> Computer Science</p>
+                          {reporterDetails ? (
+                            <>
+                              <div className="flex items-center gap-3">
+                                  <Avatar>
+                                      <AvatarImage src={`https://placehold.co/40x40.png?text=${reporterDetails.avatar}`} data-ai-hint="person portrait" />
+                                      <AvatarFallback>{reporterDetails.avatar}</AvatarFallback>
+                                  </Avatar>
+                                  <div>
+                                      <p className="font-semibold">{reporterDetails.name}</p>
+                                      <p className="text-muted-foreground">{reporterDetails.email}</p>
+                                  </div>
+                              </div>
+                              <p><strong>Phone:</strong> +91 12345 67890</p>
+                              <p><strong>Department:</strong> Computer Science</p>
+                            </>
+                          ) : (
+                            <p className="text-muted-foreground">Could not load reporter details.</p>
+                          )}
                       </CardContent>
                   </Card>
                 </div>
                 <div className="flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => handleMessageUser(selectedIncident)}>
+                    <Button variant="outline" onClick={() => handleMessageUser(selectedIncident)} disabled={!reporterDetails}>
                         <MessageSquare className="mr-2 h-4 w-4" />
                         Message User
                     </Button>
@@ -332,5 +346,3 @@ export default function DeveloperPage() {
     </div>
   )
 }
-
-    

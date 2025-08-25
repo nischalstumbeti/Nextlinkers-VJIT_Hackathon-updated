@@ -44,7 +44,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { ShieldCheck, ShieldAlert, AlertCircle, ThumbsUp, ThumbsDown } from "lucide-react";
-import { loginHistory } from "@/lib/data";
+import { getLoginHistory } from "@/lib/storage";
 import type { LoginHistoryEntry } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 
@@ -60,13 +60,16 @@ interface StoredIncidents {
 
 export default function LoginHistoryPage() {
   const { toast } = useToast();
+  const [history, setHistory] = useState<LoginHistoryEntry[]>([]);
   const [incidents, setIncidents] = useState<StoredIncidents>({});
   const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
   const [currentIncidentId, setCurrentIncidentId] = useState<string | null>(null);
   
   useEffect(() => {
-    const stored = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
-    setIncidents(stored);
+    const storedIncidents = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
+    setIncidents(storedIncidents);
+    // Fetch real history
+    setHistory(getLoginHistory());
   }, []);
 
   const handleReportClick = (log: LoginHistoryEntry) => {
@@ -125,89 +128,96 @@ export default function LoginHistoryPage() {
           <CardDescription>A log of recent actions and login attempts. Expand each row for details.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-1/4">IP Address</TableHead>
-                <TableHead className="w-1/4">Location</TableHead>
-                <TableHead className="w-1/4">Date & Time</TableHead>
-                <TableHead className="w-1/4">Status</TableHead>
-                <TableHead className="w-[100px] text-right"></TableHead>
-              </TableRow>
-            </TableHeader>
-          </Table>
-          <Accordion type="single" collapsible className="w-full">
-            {loginHistory.map((entry) => (
-              <AccordionItem value={entry.id} key={entry.id} className="border-b">
-                <AccordionTrigger className="hover:no-underline py-0">
-                   <div className="w-full">
-                     <Table className="bg-transparent hover:bg-transparent">
-                        <TableBody>
-                            <TableRow className="border-none hover:bg-transparent">
-                               <TableCell className="w-1/4 font-mono">{entry.ip}</TableCell>
-                                <TableCell className="w-1/4">{entry.location}</TableCell>
-                                <TableCell className="w-1/4">{entry.time}</TableCell>
-                                <TableCell className="w-1/4">
-                                    <div className="flex items-center gap-2">
-                                        {entry.status === 'Success' ? <ShieldCheck className="h-4 w-4 text-green-500" /> : <ShieldAlert className="h-4 w-4 text-red-500" />}
-                                        <span>{entry.status}</span>
-                                    </div>
-                                </TableCell>
-                               <TableCell className="w-[100px] text-right">
-                                  {incidents[entry.id] && (
-                                    <Badge variant={incidents[entry.id].status === 'resolved' ? "secondary" : "outline"} className={incidents[entry.id].status === 'resolved' ? 'border-blue-600 bg-blue-50 text-blue-700' : ''}>
-                                      {incidents[entry.id].status === 'reported' && 'Reported'}
-                                      {incidents[entry.id].status === 'resolved' && 'Resolved'}
-                                      {incidents[entry.id].status === 'feedback_submitted' && 'Feedback Sent'}
-                                    </Badge>
-                                  )}
-                               </TableCell>
-                            </TableRow>
-                        </TableBody>
-                     </Table>
-                   </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="p-4 bg-muted/50 rounded-md ml-4 -mt-2">
-                     <h4 className="font-semibold mb-2 text-sm">Log Details (ID: {entry.id})</h4>
-                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                        <p><strong className="text-muted-foreground">Activity:</strong> {entry.activity}</p>
-                        <p><strong className="text-muted-foreground">API Endpoint:</strong> <span className="font-mono text-xs">{entry.api}</span></p>
-                     </div>
+          {history.length > 0 ? (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-1/4">IP Address</TableHead>
+                    <TableHead className="w-1/4">Location</TableHead>
+                    <TableHead className="w-1/4">Date & Time</TableHead>
+                    <TableHead className="w-1/4">Status</TableHead>
+                    <TableHead className="w-[100px] text-right"></TableHead>
+                  </TableRow>
+                </TableHeader>
+              </Table>
+              <Accordion type="single" collapsible className="w-full">
+                {history.map((entry) => (
+                  <AccordionItem value={entry.id} key={entry.id} className="border-b">
+                    <AccordionTrigger className="hover:no-underline py-0">
+                      <div className="w-full">
+                        <Table className="bg-transparent hover:bg-transparent">
+                            <TableBody>
+                                <TableRow className="border-none hover:bg-transparent">
+                                  <TableCell className="w-1/4 font-mono">{entry.ip}</TableCell>
+                                    <TableCell className="w-1/4">{entry.location}</TableCell>
+                                    <TableCell className="w-1/4">{entry.time}</TableCell>
+                                    <TableCell className="w-1/4">
+                                        <div className="flex items-center gap-2">
+                                            {entry.status === 'Success' ? <ShieldCheck className="h-4 w-4 text-green-500" /> : <ShieldAlert className="h-4 w-4 text-red-500" />}
+                                            <span>{entry.status}</span>
+                                        </div>
+                                    </TableCell>
+                                  <TableCell className="w-[100px] text-right">
+                                      {incidents[entry.id] && (
+                                        <Badge variant={incidents[entry.id].status === 'resolved' ? "secondary" : "outline"} className={incidents[entry.id].status === 'resolved' ? 'border-blue-600 bg-blue-50 text-blue-700' : ''}>
+                                          {incidents[entry.id].status === 'reported' && 'Reported'}
+                                          {incidents[entry.id].status === 'resolved' && 'Resolved'}
+                                          {incidents[entry.id].status === 'feedback_submitted' && 'Feedback Sent'}
+                                        </Badge>
+                                      )}
+                                  </TableCell>
+                                </TableRow>
+                            </TableBody>
+                        </Table>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      <div className="p-4 bg-muted/50 rounded-md ml-4 -mt-2">
+                        <h4 className="font-semibold mb-2 text-sm">Log Details (ID: {entry.id})</h4>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                            <p><strong className="text-muted-foreground">User:</strong> {entry.userEmail}</p>
+                            <p><strong className="text-muted-foreground">Activity:</strong> {entry.activity}</p>
+                            <p><strong className="text-muted-foreground">API Endpoint:</strong> <span className="font-mono text-xs">{entry.api}</span></p>
+                        </div>
 
-                      {incidents[entry.id]?.status === 'resolved' ? (
-                         <Button variant="secondary" size="sm" className="mt-4" onClick={() => openFeedbackDialog(entry.id)}>
-                            Provide Feedback on Resolution
-                         </Button>
-                      ) : (
-                         <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                              <Button variant="outline" size="sm" className="mt-4" disabled={!!incidents[entry.id]}>
-                                  <AlertCircle className="mr-2 h-4 w-4" />
-                                  {incidents[entry.id] ? 'Log Already Reported' : 'Report this Log'}
-                              </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                              <AlertDialogHeader>
-                                  <AlertDialogTitle>Are you sure you want to report this log?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                      This action will flag this log entry as potentially unauthorized and create a security incident ticket. A developer will review the activity.
-                                  </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleReportClick(entry)}>
-                                      Yes, Report Log
-                                  </AlertDialogAction>
-                              </AlertDialogFooter>
-                          </AlertDialogContent>
-                      </AlertDialog>
-                      )}
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+                          {incidents[entry.id]?.status === 'resolved' ? (
+                            <Button variant="secondary" size="sm" className="mt-4" onClick={() => openFeedbackDialog(entry.id)}>
+                                Provide Feedback on Resolution
+                            </Button>
+                          ) : (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                  <Button variant="outline" size="sm" className="mt-4" disabled={!!incidents[entry.id]}>
+                                      <AlertCircle className="mr-2 h-4 w-4" />
+                                      {incidents[entry.id] ? 'Log Already Reported' : 'Report this Log'}
+                                  </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                      <AlertDialogTitle>Are you sure you want to report this log?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                          This action will flag this log entry as potentially unauthorized and create a security incident ticket. A developer will review the activity.
+                                      </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleReportClick(entry)}>
+                                          Yes, Report Log
+                                      </AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                          </AlertDialog>
+                          )}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </>
+          ) : (
+            <p className="text-center py-12 text-muted-foreground">No login history recorded yet.</p>
+          )}
         </CardContent>
       </Card>
       
@@ -234,5 +244,3 @@ export default function LoginHistoryPage() {
     </div>
   )
 }
-
-    

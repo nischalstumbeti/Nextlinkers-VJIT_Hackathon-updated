@@ -1,5 +1,5 @@
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry } from './data';
 
 const REQUESTS_KEY = 'netlink_requests';
 const VERIFICATION_LOG_KEY = 'netlink_verification_log';
@@ -7,6 +7,7 @@ const USERS_KEY = 'netlink_users';
 const NOTIFICATIONS_KEY = 'netlink_notifications';
 const STUDENTS_KEY = 'netlink_students';
 const STAFF_KEY = 'netlink_staff';
+const LOGIN_HISTORY_KEY = 'netlink_login_history';
 
 
 // === User Functions ===
@@ -164,4 +165,26 @@ export const saveStaff = (newStaff: Staff) => {
   const staff = getAllStaff();
   staff.push(newStaff);
   localStorage.setItem(STAFF_KEY, JSON.stringify(staff));
+};
+
+
+// === Login History Functions ===
+
+// Function to get all login history
+export const getLoginHistory = (): LoginHistoryEntry[] => {
+    if (typeof window === 'undefined') return [];
+    const historyJson = localStorage.getItem(LOGIN_HISTORY_KEY);
+    return historyJson ? JSON.parse(historyJson) : [];
+};
+
+// Function to save a new login history entry
+export const saveLoginHistory = (entry: Omit<LoginHistoryEntry, 'id'| 'time'>) => {
+    const history = getLoginHistory();
+    const newEntry: LoginHistoryEntry = {
+        ...entry,
+        id: `LOG-${Date.now().toString().slice(-6)}`,
+        time: new Date().toLocaleString(),
+    };
+    history.unshift(newEntry);
+    localStorage.setItem(LOGIN_HISTORY_KEY, JSON.stringify(history));
 };
