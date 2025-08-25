@@ -233,9 +233,9 @@ export const getAllStudents = (): Student[] => {
 };
 
 // Function to save a new student
-export const saveStudent = (newStudent: Student) => {
+export const saveStudent = (newStudent: Omit<Student, 'photoUrl'> & { photoUrl?: string }) => {
   const students = getAllStudents();
-  students.push(newStudent);
+  students.push(newStudent as Student);
   localStorage.setItem(STUDENTS_KEY, JSON.stringify(students));
 };
 
@@ -247,9 +247,9 @@ export const getAllStaff = (): Staff[] => {
 };
 
 // Function to save a new staff member
-export const saveStaff = (newStaff: Staff) => {
+export const saveStaff = (newStaff: Omit<Staff, 'photoUrl'> & { photoUrl?: string }) => {
   const staff = getAllStaff();
-  staff.push(newStaff);
+  staff.push(newStaff as Staff);
   localStorage.setItem(STAFF_KEY, JSON.stringify(staff));
 };
 

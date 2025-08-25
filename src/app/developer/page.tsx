@@ -67,9 +67,9 @@ export default function DeveloperPage() {
   const [feedbackSurveys, setFeedbackSurveys] = useState<FeedbackSurvey[]>([]);
 
   const initialWorkflows: Workflow[] = [
-    { id: 'leave', title: "Leave Request Workflow", steps: ['Faculty Advisor', 'Head of Department', 'Admin'] },
-    { id: 'medical', title: "Medical Claim Workflow", steps: ['Admin', 'Accounts Department'] },
-    { id: 'on-duty', title: "On-Duty Request Workflow", steps: ['Faculty Advisor', 'HOD'] }
+    { id: 'leave', title: "Leave Request Workflow", steps: ['Faculty Advisor', 'Head of Department', 'Admin'], sla: 5 },
+    { id: 'medical', title: "Medical Claim Workflow", steps: ['Admin', 'Accounts Department'], sla: 3 },
+    { id: 'on-duty', title: "On-Duty Request Workflow", steps: ['Faculty Advisor', 'HOD'], sla: 2 }
   ];
   const [workflows, setWorkflows] = useState<Workflow[]>(initialWorkflows);
 
@@ -289,14 +289,19 @@ export default function DeveloperPage() {
             <Wrench className="h-6 w-6" />
             Workflow Management
           </CardTitle>
-          <CardDescription>Configure and map the approval workflows for different request types.</CardDescription>
+          <CardDescription>Configure and map the approval workflows and SLAs for different request types.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
             {workflows.map(workflow => (
                 <div key={workflow.id} className="flex items-center justify-between p-4 border rounded-lg">
                     <div>
                     <h3 className="font-semibold">{workflow.title}</h3>
-                    <p className="text-sm text-muted-foreground">{workflow.steps.join(' → ')}</p>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <span>{workflow.steps.join(' → ')}</span>
+                        <span className="flex items-center gap-1.5 pl-4 border-l">
+                           <History className="h-4 w-4" /> {workflow.sla} Days SLA
+                        </span>
+                    </div>
                     </div>
                     <Button variant="outline" onClick={() => handleConfigureWorkflow(workflow)}>
                         <Wrench className="mr-2 h-4 w-4" />
@@ -457,7 +462,7 @@ export default function DeveloperPage() {
             <DialogHeader>
                 <DialogTitle>Configure {selectedWorkflow?.title}</DialogTitle>
                 <DialogDescription>
-                    Define the sequence of approvers for this workflow.
+                    Define the sequence of approvers and the SLA for this workflow.
                 </DialogDescription>
             </DialogHeader>
             {selectedWorkflow && (

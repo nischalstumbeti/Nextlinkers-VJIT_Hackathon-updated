@@ -11,13 +11,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Trash, PlusCircle, ArrowRight, Save } from "lucide-react";
+import { Trash, PlusCircle, Save, History } from "lucide-react";
 import { roleDetails } from "@/components/user-nav";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export interface Workflow {
   id: string;
   title: string;
   steps: string[];
+  sla: number; // Service Level Agreement in days
 }
 
 interface WorkflowConfiguratorProps {
@@ -41,6 +44,7 @@ const uniqueRoles = [...new Set(availableRoles)];
 export function WorkflowConfigurator({ workflow, onSave }: WorkflowConfiguratorProps) {
   const [steps, setSteps] = useState<string[]>(workflow.steps);
   const [newStep, setNewStep] = useState("");
+  const [sla, setSla] = useState(workflow.sla);
 
   const handleAddStep = () => {
     if (newStep && !steps.includes(newStep)) {
@@ -54,7 +58,7 @@ export function WorkflowConfigurator({ workflow, onSave }: WorkflowConfiguratorP
   };
 
   const handleSave = () => {
-    onSave({ ...workflow, steps });
+    onSave({ ...workflow, steps, sla });
   };
 
   return (
@@ -107,6 +111,23 @@ export function WorkflowConfigurator({ workflow, onSave }: WorkflowConfiguratorP
         </div>
       </div>
 
+       <div className="space-y-2">
+        <Label htmlFor="sla" className="font-medium flex items-center gap-2">
+            <History className="h-4 w-4" />
+            Service Level Agreement (SLA)
+        </Label>
+        <div className="flex items-center gap-2">
+            <Input 
+                id="sla" 
+                type="number" 
+                value={sla}
+                onChange={(e) => setSla(Number(e.target.value))}
+                className="w-24"
+            />
+            <span className="text-sm text-muted-foreground">days</span>
+        </div>
+      </div>
+
       <div className="flex justify-end">
         <Button onClick={handleSave}>
           <Save className="mr-2 h-4 w-4" />
@@ -116,5 +137,3 @@ export function WorkflowConfigurator({ workflow, onSave }: WorkflowConfiguratorP
     </div>
   );
 }
-
-    
