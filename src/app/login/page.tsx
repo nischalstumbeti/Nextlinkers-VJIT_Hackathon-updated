@@ -121,11 +121,6 @@ export default function LoginPage() {
   
   const handleRoleChange = (newRole: Role) => {
     setRole(newRole);
-    const selectedRoleDetails = roleDetails[newRole];
-    if (selectedRoleDetails) {
-        setEmail(selectedRoleDetails.email);
-        setPassword(newRole === 'admin' ? "admin" : "password");
-    }
   }
 
 
