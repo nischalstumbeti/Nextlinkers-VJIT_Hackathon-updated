@@ -13,22 +13,71 @@ const FEEDBACK_SURVEYS_KEY = 'netlink_feedback_surveys';
 const FEEDBACK_SUBMISSIONS_KEY = 'netlink_feedback_submissions';
 const FACULTY_MAPPING_KEY = 'netlink_faculty_mapping';
 
+// Super-simple proof-of-concept encryption.
+// In a real application, this would be a major security risk.
+// A proper implementation would use a robust library like CryptoJS
+// and would manage keys securely, likely involving a backend service.
+const ENCRYPTION_KEY = 'SECRET_PROTOTYPE_KEY';
+
+const encrypt = (text: string): string => {
+  try {
+    if (typeof btoa === 'undefined') {
+      // Basic implementation for Node.js environment (server-side)
+      return Buffer.from(text).toString('base64');
+    }
+    // Browser environment
+    return btoa(text);
+  } catch (e) {
+    console.error("Encryption failed", e);
+    return text; // Fallback to plain text
+  }
+};
+
+const decrypt = (encryptedText: string): string => {
+  try {
+    if (typeof atob === 'undefined') {
+       // Basic implementation for Node.js environment (server-side)
+      return Buffer.from(encryptedText, 'base64').toString('utf8');
+    }
+    // Browser environment
+    return atob(encryptedText);
+  } catch (e) {
+    console.error("Decryption failed", e);
+    return encryptedText; // Fallback to encrypted text
+  }
+};
+
 
 // === Generic Storage Functions ===
 const getItem = <T>(key: string, defaultValue: T): T => {
     if (typeof window === 'undefined') return defaultValue;
     const storedValue = localStorage.getItem(key);
+    if (!storedValue) return defaultValue;
+    
     try {
-        return storedValue ? JSON.parse(storedValue) : defaultValue;
+        const decryptedValue = decrypt(storedValue);
+        return JSON.parse(decryptedValue);
     } catch (e) {
-        console.error(`Error parsing JSON from localStorage for key "${key}"`, e);
-        return defaultValue;
+        console.error(`Error parsing or decrypting JSON from localStorage for key "${key}"`, e);
+        // Attempt to parse as unencrypted data for backward compatibility
+        try {
+            return JSON.parse(storedValue);
+        } catch (e2) {
+             console.error(`Also failed to parse as unencrypted JSON for key "${key}"`, e2);
+            return defaultValue;
+        }
     }
 };
 
 const setItem = <T>(key: string, value: T) => {
     if (typeof window === 'undefined') return;
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+        const stringifiedValue = JSON.stringify(value);
+        const encryptedValue = encrypt(stringifiedValue);
+        localStorage.setItem(key, encryptedValue);
+    } catch (e) {
+        console.error(`Failed to encrypt and set item for key "${key}"`, e);
+    }
 };
 
 

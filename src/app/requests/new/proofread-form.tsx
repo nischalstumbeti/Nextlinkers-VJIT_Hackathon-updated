@@ -173,39 +173,6 @@ export function ProofreadForm() {
     setIsSubmitting(false);
   }
 
-  const GeneralRequestForm = () => (
-    <>
-      <FormField
-          control={form.control}
-          name="requestText"
-          render={({ field }) => (
-              <FormItem>
-              <FormLabel>Request Body</FormLabel>
-              <FormControl>
-                  <Textarea
-                  placeholder="Please describe your request in detail here..."
-                  className="min-h-[150px]"
-                  {...field}
-                  />
-              </FormControl>
-              <FormMessage />
-              </FormItem>
-          )}
-        />
-        <div className="flex flex-col sm:flex-row gap-4">
-            <Button type="button" onClick={onProofread} disabled={isProofreading || !requestType} variant="outline">
-                {isProofreading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                    <Sparkles className="mr-2 h-4 w-4" />
-                )}
-                Proofread with AI
-            </Button>
-            <FormSubmitButton />
-        </div>
-    </>
-  );
-  
   const FormSubmitButton = () => (
     <AlertDialog>
         <AlertDialogTrigger asChild>
@@ -400,6 +367,39 @@ export function ProofreadForm() {
     </CommonRequestFields>
   )
 
+    const GeneralRequestForm = () => (
+    <>
+      <FormField
+          control={form.control}
+          name="requestText"
+          render={({ field }) => (
+              <FormItem>
+              <FormLabel>Request Body</FormLabel>
+              <FormControl>
+                  <Textarea
+                  placeholder="Please describe your request in detail here..."
+                  className="min-h-[150px]"
+                  {...field}
+                  />
+              </FormControl>
+              <FormMessage />
+              </FormItem>
+          )}
+        />
+        <div className="flex flex-col sm:flex-row gap-4">
+            <Button type="button" onClick={onProofread} disabled={isProofreading || !requestType} variant="outline">
+                {isProofreading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <Sparkles className="mr-2 h-4 w-4" />
+                )}
+                Proofread with AI
+            </Button>
+            <FormSubmitButton />
+        </div>
+    </>
+  );
+
 
   return (
     <Form {...form}>
@@ -438,6 +438,8 @@ export function ProofreadForm() {
                     <SelectItem value="leave">Leave Request</SelectItem>
                     <SelectItem value="medical">Medical Claim</SelectItem>
                     <SelectItem value="on-duty">On-Duty Claim</SelectItem>
+                    <SelectItem value="certificate">Certificate Request</SelectItem>
+                    <SelectItem value="other">Other Request</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormDescription>
@@ -452,7 +454,7 @@ export function ProofreadForm() {
         {requestType === 'leave' && <LeaveRequestForm />}
         {requestType === 'medical' && <MedicalRequestForm />}
         {requestType === 'on-duty' && <OnDutyRequestForm />}
-        {requestType && !['leave', 'medical', 'on-duty'].includes(requestType) && <GeneralRequestForm />}
+        {requestType && ['certificate', 'other'].includes(requestType) && <GeneralRequestForm />}
 
         {isProofreading && (
             <div className="flex items-center justify-center rounded-lg border border-dashed p-8">
@@ -504,3 +506,5 @@ export function ProofreadForm() {
     </Form>
   );
 }
+
+    
