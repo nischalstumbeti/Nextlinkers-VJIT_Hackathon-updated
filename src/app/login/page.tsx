@@ -12,7 +12,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  FormControl,
 } from "@/components/ui/select"
 import { roleDetails } from "@/components/user-nav";
 import { useToast } from "@/hooks/use-toast";
@@ -111,11 +110,9 @@ export default function LoginPage() {
                  <div className="grid gap-2">
                     <Label htmlFor="role">Role</Label>
                      <Select value={role} onValueChange={(value) => setRole(value as Role)}>
-                        <FormControl>
-                            <SelectTrigger id="role">
-                                <SelectValue placeholder="Select your role" />
-                            </SelectTrigger>
-                        </FormControl>
+                        <SelectTrigger id="role">
+                            <SelectValue placeholder="Select your role" />
+                        </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="student">Student</SelectItem>
                             <SelectItem value="faculty">Faculty</SelectItem>
