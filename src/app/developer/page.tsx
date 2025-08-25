@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -21,9 +21,10 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { roleDetails } from "@/components/user-nav";
 import { WorkflowConfigurator, type Workflow } from "./workflow-configurator";
+import { saveNotification } from "@/lib/storage";
 
 
-type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted';
+type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted' | 'appealed';
 
 interface StoredIncident {
   status: IncidentStatus;
@@ -97,9 +98,28 @@ export default function DeveloperPage() {
           });
           return;
       }
+      
+      // Save the message as a notification for the user
+      saveNotification({
+          message: `A message from the security team regarding incident ${incident.incidentId}: Please be assured we are looking into the reported activity.`,
+          targetUser: reporterDetails.email, // Target the specific user
+      });
+      
+      // Also save a record of the message for audit (simulated via toast here)
+      const messageRecord = {
+          incidentId: incident.incidentId,
+          from: "developer",
+          to: reporterDetails.email,
+          message: `A message from the security team regarding incident ${incident.incidentId}: Please be assured we are looking into the reported activity.`,
+          timestamp: new Date().toISOString(),
+      };
+      
+      // In a real app, this would be saved to a database. For now, we'll just log it.
+      console.log("Message Record Saved:", messageRecord);
+
       toast({
-          title: "Message Simulation",
-          description: `A message has been sent to ${reporterDetails.name} (${reporterDetails.email}) regarding incident ${incident.incidentId}.`,
+          title: "Message Sent",
+          description: `A notification has been sent to ${reporterDetails.name} (${reporterDetails.email}) and a record has been saved.`,
       });
   }
   
@@ -119,7 +139,7 @@ export default function DeveloperPage() {
     setIsWorkflowDialogOpen(false);
   }
 
-  const activeIncidents = Object.values(incidents).filter(inc => inc.status === 'reported');
+  const activeIncidents = Object.values(incidents).filter(inc => inc.status === 'reported' || inc.status === 'appealed');
 
   if (!isClient) {
       return null;
@@ -147,10 +167,15 @@ export default function DeveloperPage() {
                         <div key={incident.incidentId} className="flex items-center justify-between p-4 border-b last:border-b-0">
                             <div>
                                 <h3 className="font-semibold flex items-center gap-2">
-                                    <Badge variant="destructive">{incident.incidentId}</Badge>
+                                    <Badge variant={incident.status === 'appealed' ? 'destructive' : 'default'}>{incident.incidentId}</Badge>
                                     <span>
                                         Reported from IP: <span className="font-mono">{incident.log.ip}</span>
                                     </span>
+                                     {incident.status === 'appealed' && (
+                                        <Badge variant="outline" className="text-destructive border-destructive flex items-center gap-1">
+                                            <RefreshCcw className="h-3 w-3" /> Appealed
+                                        </Badge>
+                                    )}
                                 </h3>
                                 <p className="text-sm text-muted-foreground ml-1">
                                     Original activity: "{incident.log.activity}" at {incident.log.time}
@@ -265,6 +290,11 @@ export default function DeveloperPage() {
                   <DialogTitle className="flex items-center gap-3">
                      <Badge variant="destructive" className="text-base">{selectedIncident.incidentId}</Badge>
                      Incident Details
+                      {selectedIncident.status === 'appealed' && (
+                        <Badge variant="outline" className="text-destructive border-destructive flex items-center gap-1">
+                            <RefreshCcw className="h-3 w-3" /> Appealed
+                        </Badge>
+                      )}
                   </DialogTitle>
                   <DialogDescription>
                     Review the log details and reporter information before taking action.

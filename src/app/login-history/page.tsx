@@ -43,12 +43,12 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ShieldCheck, ShieldAlert, AlertCircle, ThumbsUp, ThumbsDown } from "lucide-react";
-import { getLoginHistory } from "@/lib/storage";
+import { ShieldCheck, ShieldAlert, AlertCircle, ThumbsUp, ThumbsDown, RefreshCcw } from "lucide-react";
+import { getLoginHistory, saveNotification } from "@/lib/storage";
 import type { LoginHistoryEntry } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 
-type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted';
+type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted' | 'appealed';
 
 interface StoredIncidents {
   [key: string]: {
@@ -94,11 +94,36 @@ export default function LoginHistoryPage() {
   const handleFeedbackSubmit = (feedback: 'good' | 'bad') => {
     if (currentIncidentId) {
       const updatedIncidents = { ...incidents };
-      updatedIncidents[currentIncidentId].status = 'feedback_submitted';
+      const incident = updatedIncidents[currentIncidentId];
+      
+      if (feedback === 'good') {
+        incident.status = 'feedback_submitted';
+         toast({
+            title: "Feedback Submitted",
+            description: "Thank you for your feedback. The admin team has been notified."
+        });
+      } else { // 'bad'
+        incident.status = 'appealed';
+        
+        // Notify developer and faculty advisor
+        saveNotification({
+            message: `Incident ${incident.incidentId} has been appealed by the user. Please re-investigate.`,
+            targetRole: 'developer'
+        });
+         saveNotification({
+            message: `A security incident (${incident.incidentId}) has been appealed by a user and requires acknowledgement.`,
+            targetRole: 'faculty'
+        });
+
+        toast({
+            title: "Incident Appealed",
+            description: "Your dissatisfaction has been noted and the incident has been re-opened for further investigation."
+        });
+      }
       
       const adminFeedback = JSON.parse(localStorage.getItem("adminSecurityFeedback") || "[]");
       adminFeedback.push({
-          incidentId: updatedIncidents[currentIncidentId].incidentId,
+          incidentId: incident.incidentId,
           logId: currentIncidentId,
           feedback,
           timestamp: new Date().toISOString()
@@ -106,15 +131,29 @@ export default function LoginHistoryPage() {
       localStorage.setItem("adminSecurityFeedback", JSON.stringify(adminFeedback));
       localStorage.setItem("reportedIncidents", JSON.stringify(updatedIncidents));
       setIncidents(updatedIncidents);
-      
-      toast({
-          title: "Feedback Submitted",
-          description: "Thank you for your feedback. The admin team has been notified."
-      });
     }
     setIsFeedbackDialogOpen(false);
     setCurrentIncidentId(null);
   }
+
+  const getStatusBadge = (logId: string) => {
+      const incident = incidents[logId];
+      if (!incident) return null;
+
+      switch(incident.status) {
+          case 'reported':
+              return <Badge variant="outline">Reported</Badge>;
+          case 'resolved':
+              return <Badge variant="secondary" className="border-blue-600 bg-blue-50 text-blue-700">Resolved</Badge>;
+          case 'appealed':
+              return <Badge variant="destructive" className="flex items-center gap-1"><RefreshCcw className="h-3 w-3"/> Appealed</Badge>
+          case 'feedback_submitted':
+              return <Badge variant="secondary" className="border-green-600 bg-green-50 text-green-700">Feedback Sent</Badge>
+          default:
+              return null;
+      }
+  }
+
 
   return (
     <div className="space-y-6">
@@ -159,13 +198,7 @@ export default function LoginHistoryPage() {
                                         </div>
                                     </TableCell>
                                   <TableCell className="w-[100px] text-right">
-                                      {incidents[entry.id] && (
-                                        <Badge variant={incidents[entry.id].status === 'resolved' ? "secondary" : "outline"} className={incidents[entry.id].status === 'resolved' ? 'border-blue-600 bg-blue-50 text-blue-700' : ''}>
-                                          {incidents[entry.id].status === 'reported' && 'Reported'}
-                                          {incidents[entry.id].status === 'resolved' && 'Resolved'}
-                                          {incidents[entry.id].status === 'feedback_submitted' && 'Feedback Sent'}
-                                        </Badge>
-                                      )}
+                                      {getStatusBadge(entry.id)}
                                   </TableCell>
                                 </TableRow>
                             </TableBody>
@@ -188,9 +221,9 @@ export default function LoginHistoryPage() {
                           ) : (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                  <Button variant="outline" size="sm" className="mt-4" disabled={!!incidents[entry.id]}>
+                                  <Button variant="outline" size="sm" className="mt-4" disabled={!!incidents[entry.id] && incidents[entry.id].status !== 'resolved'}>
                                       <AlertCircle className="mr-2 h-4 w-4" />
-                                      {incidents[entry.id] ? 'Log Already Reported' : 'Report this Log'}
+                                      {incidents[entry.id] ? 'Incident Reported' : 'Report this Log'}
                                   </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
@@ -236,7 +269,7 @@ export default function LoginHistoryPage() {
                 </Button>
                 <Button variant="outline" size="lg" onClick={() => handleFeedbackSubmit('bad')}>
                      <ThumbsDown className="mr-2 h-5 w-5 text-red-600" />
-                    Not Satisfied
+                    Not Satisfied (Appeal)
                 </Button>
             </div>
         </DialogContent>
