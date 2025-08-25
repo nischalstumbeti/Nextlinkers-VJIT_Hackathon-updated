@@ -1,8 +1,49 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { notifications } from "@/lib/data"
+import type { NotificationItem } from "@/lib/data"
+import { getNotificationsForUser } from "@/lib/storage";
 import { cn } from "@/lib/utils"
+import { Bell, FileText, CheckCircle, XCircle, UserX, ShieldQuestion, Clock, Send } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+// Helper to get an icon for a notification type
+const getIcon = (type: NotificationItem['type']): LucideIcon => {
+    switch (type) {
+        case 'request_approved': return CheckCircle;
+        case 'request_rejected': return XCircle;
+        case 'request_pending': return Clock;
+        case 'new_request_for_you': return Send;
+        case 'policy_update': return FileText;
+        case 'security_report': return UserX;
+        case 'security_resolved': return ShieldQuestion;
+        case 'general':
+        default:
+            return Bell;
+    }
+}
 
 export default function NotificationsPage() {
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+    const userEmail = localStorage.getItem("userEmail");
+    if (userEmail) {
+      // In a real app with full user profiles, we'd also pass batch, dept etc.
+      setNotifications(getNotificationsForUser(userEmail));
+    }
+  }, []);
+
+  if (!isClient) {
+    return null; // Avoid rendering on the server
+  }
+  
+  const unreadCount = notifications.filter(n => !n.read).length;
+
   return (
     <div className="space-y-6">
       <div>
@@ -12,25 +53,38 @@ export default function NotificationsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Recent Notifications</CardTitle>
-          <CardDescription>You have {notifications.filter(n => !n.read).length} unread notifications.</CardDescription>
+          <CardDescription>
+            {unreadCount > 0 ? `You have ${unreadCount} unread notifications.` : "You are all caught up."}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {notifications.map((notification) => (
-              <div
-                key={notification.id}
-                className={cn(
-                  "flex items-start gap-4 p-4 rounded-lg border",
-                  notification.read ? "bg-card" : "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800"
-                )}
-              >
-                <notification.icon className={cn("h-5 w-5 mt-1 flex-shrink-0", notification.read ? "text-muted-foreground" : "text-primary")} />
-                <div className="flex-1">
-                  <p className={cn("font-medium", notification.read ? "" : "text-primary-foreground")}>{notification.message}</p>
-                  <p className="text-sm text-muted-foreground">{notification.time}</p>
+            {notifications.length > 0 ? (
+                notifications.map((notification) => {
+                  const Icon = getIcon(notification.type);
+                  return (
+                    <div
+                      key={notification.id}
+                      className={cn(
+                        "flex items-start gap-4 p-4 rounded-lg border",
+                        notification.read ? "bg-card" : "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800"
+                      )}
+                    >
+                      <Icon className={cn("h-5 w-5 mt-1 flex-shrink-0", notification.read ? "text-muted-foreground" : "text-primary")} />
+                      <div className="flex-1">
+                        <p className={cn("font-medium", notification.read ? "" : "text-primary-foreground")}>{notification.message}</p>
+                        <p className="text-sm text-muted-foreground">{new Date(notification.timestamp).toLocaleString()}</p>
+                      </div>
+                    </div>
+                  )
+                })
+            ) : (
+                <div className="text-center text-muted-foreground py-12">
+                    <Bell className="mx-auto h-12 w-12 text-gray-400" />
+                    <h3 className="mt-2 text-sm font-medium">No Notifications</h3>
+                    <p className="mt-1 text-sm">You don't have any notifications yet.</p>
                 </div>
-              </div>
-            ))}
+            )}
           </div>
         </CardContent>
       </Card>

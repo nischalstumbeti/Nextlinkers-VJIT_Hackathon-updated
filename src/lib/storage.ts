@@ -1,9 +1,10 @@
 
-import type { UserRequest, VerificationLog, User } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem } from './data';
 
 const REQUESTS_KEY = 'netlink_requests';
 const VERIFICATION_LOG_KEY = 'netlink_verification_log';
 const USERS_KEY = 'netlink_users';
+const NOTIFICATIONS_KEY = 'netlink_notifications';
 
 // === User Functions ===
 
@@ -82,3 +83,52 @@ export const saveVerificationLog = (log: VerificationLog) => {
     logs.unshift(log); // Add to the beginning
     localStorage.setItem(VERIFICATION_LOG_KEY, JSON.stringify(logs));
 }
+
+
+// === Notification Functions ===
+
+// Function to get all notifications
+export const getAllNotifications = (): NotificationItem[] => {
+    if (typeof window === 'undefined') return [];
+    const notificationsJson = localStorage.getItem(NOTIFICATIONS_KEY);
+    return notificationsJson ? JSON.parse(notificationsJson) : [];
+}
+
+// Function to save a new notification
+export const saveNotification = (notification: Omit<NotificationItem, 'id' | 'timestamp' | 'read' | 'type'>) => {
+    const notifications = getAllNotifications();
+    const newNotification: NotificationItem = {
+        ...notification,
+        id: `NOTIF-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        read: false,
+        type: 'general', // Default type
+    };
+    notifications.unshift(newNotification); // Add new notifications to the top
+    localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(notifications));
+}
+
+// Function to get notifications for a specific user
+export const getNotificationsForUser = (userEmail: string): NotificationItem[] => {
+    const allNotifications = getAllNotifications();
+    const user = getUserByEmail(userEmail);
+    if (!user) return [];
+
+    return allNotifications.filter(notif => {
+        // Direct message to user
+        if (notif.targetUser === userEmail) return true;
+        // Message to all users
+        if (!notif.targetRole && !notif.targetBatch && !notif.targetDepartment && !notif.targetSection && !notif.targetUser) return true;
+        // Message to role
+        if (notif.targetRole && notif.targetRole === user.role) return true;
+        
+        // Add more complex logic for batch, department etc. if user profiles are extended
+        if (user.role === 'student') {
+             if (notif.targetBatch && notif.targetBatch === user.batch) return true;
+             if (notif.targetSection && notif.targetSection === user.section) return true;
+             if (notif.targetDepartment && notif.targetDepartment === user.department) return true;
+        }
+
+        return false;
+    }).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+};

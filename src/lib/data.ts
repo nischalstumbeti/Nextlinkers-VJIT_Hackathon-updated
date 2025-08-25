@@ -19,6 +19,10 @@ export interface User {
     email: string;
     role: 'student' | 'faculty' | 'developer' | 'admin' | 'auditor';
     password?: string;
+    // These would be populated from the onboarding forms in a real app
+    batch?: string;
+    section?: string;
+    department?: string;
 }
 
 // These interfaces are now primarily for type-checking and are no longer the source of data.
@@ -48,12 +52,28 @@ export interface UserRequest {
 
 export interface ApprovalItem extends UserRequest {}
 
+export type NotificationType = 
+    | 'general'
+    | 'request_approved'
+    | 'request_rejected'
+    | 'request_pending'
+    | 'new_request_for_you'
+    | 'policy_update'
+    | 'security_report'
+    | 'security_resolved';
+
 export interface NotificationItem {
-    id: number;
-    icon: LucideIcon;
+    id: string;
     message: string;
-    time: string;
+    timestamp: string;
     read: boolean;
+    type: NotificationType;
+    // Targeting properties
+    targetRole?: User['role'];
+    targetBatch?: string;
+    targetSection?: string;
+    targetDepartment?: string;
+    targetUser?: string; // for direct user notifications
 }
 
 export interface LoginHistoryEntry {
@@ -86,17 +106,6 @@ export const requestsByTypeData: RequestTypeData[] = [
   { name: 'Medical', value: 80, fill: 'hsl(var(--chart-2))' },
   { name: 'On-Duty', value: 120, fill: 'hsl(var(--chart-3))' },
   { name: 'Certificate', value: 95, fill: 'hsl(var(--chart-4))' },
-];
-
-// Dummy notifications are kept for now, but other data is dynamic.
-export const notifications: NotificationItem[] = [
-  { id: 1, icon: CheckCircle, message: "Your request REQ-001 has been approved.", time: "2 hours ago", read: false },
-  { id: 2, icon: XCircle, message: "Your request REQ-003 was rejected by HOD.", time: "1 day ago", read: false },
-  { id: 3, icon: Send, message: "New request REQ-005 from Charlie Brown is pending your approval.", time: "3 days ago", read: true },
-  { id: 4, icon: Clock, message: "SLA for request REQ-002 is nearing.", time: "4 days ago", read: true },
-  { id: 5, icon: FileText, message: "A new policy for Medical Leave has been published.", time: "5 days ago", read: true },
-  { id: 6, icon: UserX, message: "Your log report for LOG-e5f6g has been submitted to the security team.", time: "6 days ago", read: true },
-  { id: 7, icon: ShieldQuestion, message: "Your reported incident INC-a8b3f has been resolved. Please provide feedback.", time: "1 hour ago", read: false },
 ];
 
 export const loginHistory: LoginHistoryEntry[] = [

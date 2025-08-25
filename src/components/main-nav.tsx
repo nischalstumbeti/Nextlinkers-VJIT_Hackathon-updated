@@ -24,7 +24,8 @@ import {
   MessageSquare,
   AlertOctagon,
   Briefcase,
-  ScanLine
+  ScanLine,
+  Send,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -60,7 +61,17 @@ const allMenuItems: MenuItem[] = [
   { href: "/verify", label: "Verify Document", icon: ScanLine, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/login-history", label: "Login History", icon: History, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
-  { href: "/admin/user-management", label: "User Management", icon: Users, roles: ['admin', 'developer'] },
+  { 
+    href: "/admin", 
+    label: "Admin", 
+    icon: Users, 
+    roles: ['admin', 'developer'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/admin/user-management", label: "User Management", roles: ['admin', 'developer'] },
+        { href: "/admin/send-notification", label: "Send Notification", roles: ['admin', 'developer'] },
+    ]
+  },
   { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },
 ];
 
