@@ -78,6 +78,7 @@ export interface UserRequest {
     eventPlace?: string;
     dateFrom?: string;
     dateTo?: string;
+    rejectionReason?: string;
 }
 
 export interface ApprovalItem extends UserRequest {}

@@ -39,6 +39,8 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { getStatusClass } from "@/lib/data";
 import Image from "next/image";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 function DocumentViewerModal({ request }: { request: UserRequest }) {
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -110,6 +112,7 @@ export default function ApprovalsPage() {
   const [allRequests, setAllRequests] = useState<ApprovalItem[]>([]);
   const [filteredRequests, setFilteredRequests] = useState<ApprovalItem[]>([]);
   const [userRole, setUserRole] = useState<keyof typeof roleDetails | null>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
   const { toast } = useToast();
 
   // Filter states
@@ -153,7 +156,7 @@ export default function ApprovalsPage() {
     setFilteredRequests(results);
   }, [searchTerm, statusFilter, dateFilter, allRequests]);
 
-  const handleAction = (request: UserRequest, action: 'Approved' | 'Rejected') => {
+  const handleAction = (request: UserRequest, action: 'Approved' | 'Rejected', reason?: string) => {
     const approver = userRole ? roleDetails[userRole] : null;
     if (!approver) {
       toast({
@@ -171,7 +174,8 @@ export default function ApprovalsPage() {
       approverName: approver.name,
       approvalTimestamp: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      signatureId: action === 'Approved' ? `SIG-${request.id}-${Date.now()}` : undefined
+      signatureId: action === 'Approved' ? `SIG-${request.id}-${Date.now()}` : undefined,
+      rejectionReason: action === 'Rejected' ? reason : undefined,
     };
 
     updateRequest(updatedRequest);
@@ -183,6 +187,10 @@ export default function ApprovalsPage() {
       title: `Request ${action}`,
       description: `Request ID ${request.id} has been ${action.toLowerCase()}.`,
     });
+
+    if (action === 'Rejected') {
+      setRejectionReason(""); // Reset reason after submission
+    }
   };
   
   return (
@@ -339,12 +347,27 @@ export default function ApprovalsPage() {
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Confirm Rejection</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Are you sure you want to reject this request? This action cannot be undone.
+                                  Please provide a reason for rejecting this request. This action cannot be undone.
                                 </AlertDialogDescription>
+                                <div className="space-y-2 pt-2">
+                                  <Label htmlFor="rejectionReason">Reason for Rejection</Label>
+                                  <Textarea 
+                                    id="rejectionReason"
+                                    placeholder="e.g., Missing required documentation."
+                                    value={rejectionReason}
+                                    onChange={(e) => setRejectionReason(e.target.value)}
+                                  />
+                                </div>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleAction(request, 'Rejected')} className="bg-destructive text-destructive-foreground">Yes, Reject</AlertDialogAction>
+                                <AlertDialogAction 
+                                  onClick={() => handleAction(request, 'Rejected', rejectionReason)} 
+                                  className="bg-destructive text-destructive-foreground"
+                                  disabled={!rejectionReason.trim()}
+                                >
+                                  Yes, Reject
+                                </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>

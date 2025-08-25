@@ -244,6 +244,12 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
                       )}
                   </div>
               </div>
+              {request.status === 'Rejected' && request.rejectionReason && (
+                    <div className="mt-4">
+                        <h4 className="font-semibold text-destructive">Reason for Rejection:</h4>
+                        <p className="text-sm text-muted-foreground p-2 border-l-2 border-destructive bg-destructive/10">{request.rejectionReason}</p>
+                    </div>
+                )}
             </div>
             <Separator />
             {printedOnTimestamp && (
@@ -259,5 +265,3 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
     </div>
   )
 }
-
-    
