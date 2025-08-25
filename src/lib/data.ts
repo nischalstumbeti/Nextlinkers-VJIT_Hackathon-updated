@@ -165,19 +165,6 @@ export interface FeedbackSubmission {
 }
 
 
-export const slaComplianceData: SlaData[] = [
-  { name: 'On Time', value: 400, fill: 'hsl(var(--chart-2))' },
-  { name: 'Near SLA', value: 30, fill: 'hsl(var(--chart-3))' },
-  { name: 'Breached', value: 15, fill: 'hsl(var(--chart-5))' },
-];
-
-export const requestsByTypeData: RequestTypeData[] = [
-  { name: 'Leave', value: 150, fill: 'hsl(var(--chart-1))' },
-  { name: 'Medical', value: 80, fill: 'hsl(var(--chart-2))' },
-  { name: 'On-Duty', value: 120, fill: 'hsl(var(--chart-3))' },
-  { name: 'Certificate', value: 95, fill: 'hsl(var(--chart-4))' },
-];
-
 export const getStatusClass = (status: UserRequest['status'] | IncidentStatus) => {
     switch (status) {
       case 'Approved': return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
