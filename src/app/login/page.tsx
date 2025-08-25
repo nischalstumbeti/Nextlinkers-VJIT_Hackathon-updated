@@ -33,7 +33,7 @@ export default function LoginPage() {
     setIsClient(true);
     
     // This logic ensures all default users are available for login.
-    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v4')) {
+    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v5')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
                 saveUser({
@@ -44,7 +44,7 @@ export default function LoginPage() {
                 });
             }
         });
-        localStorage.setItem('users_initialized_v4', 'true');
+        localStorage.setItem('users_initialized_v5', 'true');
     }
 
   }, []);
