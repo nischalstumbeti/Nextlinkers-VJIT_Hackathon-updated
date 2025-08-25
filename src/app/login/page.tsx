@@ -54,18 +54,18 @@ export default function LoginPage() {
     setIsClient(true);
     
     // This logic ensures all default users are available for login.
-    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v5')) {
+    if (typeof window !== 'undefined' && !localStorage.getItem('users_initialized_v6')) {
         Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
             if (!getUserByEmail(userDetails.email)) {
                 saveUser({
                     name: userDetails.name,
                     email: userDetails.email,
-                    password: 'password', 
+                    password: roleKey === 'admin' ? 'admin' : 'password',
                     role: roleKey as Role,
                 });
             }
         });
-        localStorage.setItem('users_initialized_v5', 'true');
+        localStorage.setItem('users_initialized_v6', 'true');
     }
 
   }, []);
@@ -75,7 +75,7 @@ export default function LoginPage() {
     const selectedRoleDetails = roleDetails[role];
     if (selectedRoleDetails) {
         setEmail(selectedRoleDetails.email);
-        setPassword("password");
+        setPassword(role === 'admin' ? "admin" : "password");
     }
   }, [role]);
 
