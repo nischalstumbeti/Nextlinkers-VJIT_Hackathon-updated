@@ -357,8 +357,8 @@ export function ProofreadForm() {
   const MedicalRequestForm = () => (
     <CommonRequestFields>
         <FormDescription>
-            <span className="font-bold block">Required Document Information:</span>
-            Please ensure uploaded documents (prescriptions, discharge summaries) clearly mention the required student/faculty details as listed above.
+            <div className="font-bold block">Required Document Information:</div>
+            <div>Please ensure uploaded documents (prescriptions, discharge summaries) clearly mention the required student/faculty details as listed above.</div>
         </FormDescription>
     </CommonRequestFields>
   )
@@ -438,8 +438,6 @@ export function ProofreadForm() {
                     <SelectItem value="leave">Leave Request</SelectItem>
                     <SelectItem value="medical">Medical Claim</SelectItem>
                     <SelectItem value="on-duty">On-Duty Claim</SelectItem>
-                    <SelectItem value="feedback">Feedback</SelectItem>
-                    <SelectItem value="grievance">Grievance</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormDescription>

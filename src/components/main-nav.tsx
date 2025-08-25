@@ -56,28 +56,6 @@ const allMenuItems: MenuItem[] = [
         { href: "/requests", label: "My Requests", roles: ['student', 'faculty'] },
     ]
   },
-   {
-    href: "/feedback",
-    label: "Feedback",
-    icon: MessageSquare,
-    roles: ['student', 'faculty'],
-    isSubMenu: true,
-    subMenuItems: [
-        { href: "/requests/new?type=feedback", label: "New Feedback", roles: ['student', 'faculty'] },
-        { href: "/feedback", label: "My Feedback", roles: ['student', 'faculty'] },
-    ]
-  },
-  {
-    href: "/grievance",
-    label: "Grievance",
-    icon: AlertOctagon,
-    roles: ['student', 'faculty'],
-    isSubMenu: true,
-    subMenuItems: [
-        { href: "/requests/new?type=grievance", label: "New Grievance", roles: ['student', 'faculty'] },
-        { href: "/grievance", label: "My Grievances", roles: ['student', 'faculty'] },
-    ]
-  },
   { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
   { href: "/verify", label: "Verify Document", icon: ScanLine, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },

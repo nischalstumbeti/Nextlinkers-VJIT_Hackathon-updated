@@ -12,19 +12,7 @@ const serviceOptions = [
     title: "Service Request",
     description: "Submit a request for leave, certificates, or on-duty tasks.",
     icon: Briefcase,
-    href: "/requests/new?type=service",
-  },
-  {
-    title: "Feedback/Compliment",
-    description: "Share your feedback on subjects or infrastructure.",
-    icon: MessageSquare,
-    href: "/requests/new?type=feedback",
-  },
-  {
-    title: "Grievance Redressal",
-    description: "Raise a grievance for any issues you are facing.",
-    icon: AlertOctagon,
-    href: "/requests/new?type=grievance",
+    href: "/requests/new",
   },
 ];
 
