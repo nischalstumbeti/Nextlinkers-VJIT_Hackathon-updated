@@ -28,6 +28,8 @@ import {
   Send,
   ShieldAlert,
   Archive,
+  Database,
+  ClipboardList,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -98,7 +100,19 @@ const allMenuItems: MenuItem[] = [
         { href: "/admin/feedback-reports", label: "Feedback Reports", roles: ['admin'] },
     ]
   },
-  { href: "/developer", label: "Developer", icon: Code, roles: ['developer'] },
+  { 
+    href: "/developer", 
+    label: "Developer", 
+    icon: Code, 
+    roles: ['developer'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/developer", label: "Console", roles: ['developer'] },
+        { href: "/developer/surveys", label: "Surveys", roles: ['developer'] },
+        { href: "/developer/faculty-mapping", label: "Advisor Mapping", roles: ['developer'] },
+        { href: "/developer/database", label: "Database", roles: ['developer'] },
+    ]
+  },
 ];
 
 export function MainNav() {
@@ -187,3 +201,5 @@ export function MainNav() {
     </SidebarMenu>
   );
 }
+
+    

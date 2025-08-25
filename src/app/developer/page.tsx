@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -326,55 +326,51 @@ export default function DeveloperPage() {
                     <h3 className="font-semibold">{survey.title}</h3>
                     <p className="text-sm text-muted-foreground">{survey.questions.length} questions</p>
                     </div>
-                    <Button variant="outline">
-                        <Wrench className="mr-2 h-4 w-4" />
-                        Edit Survey
+                    <Button variant="outline" asChild>
+                        <Link href={`/developer/surveys/edit/${survey.id}`}>
+                            <Wrench className="mr-2 h-4 w-4" />
+                            Edit Survey
+                        </Link>
                     </Button>
                 </div>
             ))}
-            <Button>
-                <Save className="mr-2 h-4 w-4" />
-                Create New Survey
-            </Button>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-                <Users className="h-6 w-6" />
-                Faculty Advisor Mapping
-            </CardTitle>
-            <CardDescription>Map faculty advisors to students based on department and section.</CardDescription>
-        </CardHeader>
-        <CardContent>
-            <Button>
-                <Users className="mr-2 h-4 w-4" />
-                Open Mapping Tool
+            <Button asChild>
+                <Link href="/developer/surveys/new">
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Create New Survey
+                </Link>
             </Button>
         </CardContent>
       </Card>
       <div className="grid md:grid-cols-2 gap-6">
         <Card>
             <CardHeader>
-                <CardTitle>Database Management</CardTitle>
-                <CardDescription>Direct access to application data tables.</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                    <Users className="h-6 w-6" />
+                    Faculty Advisor Mapping
+                </CardTitle>
+                <CardDescription>Map faculty advisors to students based on department and section.</CardDescription>
             </CardHeader>
             <CardContent>
-                <Button>
-                    <Database className="mr-2 h-4 w-4" />
-                    Open Database Viewer
+                <Button asChild>
+                    <Link href="/developer/faculty-mapping">
+                        <Users className="mr-2 h-4 w-4" />
+                        Open Mapping Tool
+                    </Link>
                 </Button>
             </CardContent>
         </Card>
         <Card>
             <CardHeader>
-                <CardTitle>Version Control</CardTitle>
-                <CardDescription>Connect to a Git repository to manage code versions.</CardDescription>
+                <CardTitle>Database Management</CardTitle>
+                <CardDescription>Direct access to application data tables.</CardDescription>
             </CardHeader>
             <CardContent>
-                <Button>
-                    <GitBranch className="mr-2 h-4 w-4" />
-                    Connect to Repository
+                 <Button asChild>
+                    <Link href="/developer/database">
+                        <Database className="mr-2 h-4 w-4" />
+                        Open Database Viewer
+                    </Link>
                 </Button>
             </CardContent>
         </Card>
@@ -476,3 +472,5 @@ export default function DeveloperPage() {
     </div>
   )
 }
+
+    
