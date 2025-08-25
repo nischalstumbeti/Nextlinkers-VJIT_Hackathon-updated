@@ -32,6 +32,16 @@ const generateLogDetails = () => {
     }
 }
 
+function setCookie(name: string, value: string, days: number) {
+    let expires = "";
+    if (days) {
+        const date = new Date();
+        date.setTime(date.getTime() + (days*24*60*60*1000));
+        expires = "; expires=" + date.toUTCString();
+    }
+    document.cookie = name + "=" + (value || "")  + expires + "; path=/";
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,6 +86,8 @@ export default function LoginPage() {
       if (user && user.password === password && user.role === role) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
+          setCookie("userEmail", user.email, 7); // Set cookie for middleware
+          setCookie("userRole", user.role, 7);
 
           saveLoginHistory({
               ...logDetails,

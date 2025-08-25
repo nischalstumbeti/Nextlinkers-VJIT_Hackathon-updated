@@ -1,45 +1,19 @@
 
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarHeader, SidebarContent } from '@/components/ui/sidebar';
 import { UserNav } from '@/components/user-nav';
 import { MainNav } from '@/components/main-nav';
 import { Briefcase } from 'lucide-react';
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 export function AppRouterLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
-    const router = useRouter();
-    const [isClient, setIsClient] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        setIsClient(true);
-        const userEmail = localStorage.getItem("userEmail");
-        if (!userEmail) {
-            if (pathname !== '/login') {
-                router.push('/login');
-            } else {
-                 setIsLoading(false);
-            }
-        } else {
-            setIsLoading(false);
-        }
-    }, [pathname, router]);
-
     const isLoginPage = pathname === '/login';
 
-    if (isLoading) {
-        return null; // Or a global loading spinner
-    }
-    
     if (isLoginPage) {
         return <>{children}</>;
-    }
-
-    if (!isClient) {
-        return null; // Or a loading spinner
     }
 
     return (
