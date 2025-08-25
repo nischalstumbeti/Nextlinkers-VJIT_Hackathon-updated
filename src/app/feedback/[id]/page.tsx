@@ -104,10 +104,9 @@ export default function FeedbackSurveyPage() {
                                         <FormItem>
                                             <FormLabel>{question.text}</FormLabel>
                                             <FormControl>
-                                                {question.type === 'text' && (
+                                                {question.type === 'text' ? (
                                                     <Textarea placeholder="Your answer..." {...field} />
-                                                )}
-                                                {question.type === 'rating' && (
+                                                ) : question.type === 'rating' ? (
                                                     <RadioGroup
                                                         onValueChange={field.onChange}
                                                         defaultValue={field.value}
@@ -115,15 +114,12 @@ export default function FeedbackSurveyPage() {
                                                     >
                                                         {[1, 2, 3, 4, 5].map(value => (
                                                             <FormItem key={value} className="flex flex-col items-center space-y-1">
-                                                                <FormControl>
-                                                                    <RadioGroupItem value={String(value)} className="h-8 w-8" />
-                                                                </FormControl>
-                                                                <FormLabel className="font-normal text-xs">{value}</FormLabel>
+                                                                <RadioGroupItem value={String(value)} id={`${field.name}-${value}`} className="h-8 w-8" />
+                                                                <FormLabel htmlFor={`${field.name}-${value}`} className="font-normal text-xs">{value}</FormLabel>
                                                             </FormItem>
                                                         ))}
                                                     </RadioGroup>
-                                                )}
-                                                {question.type === 'select' && question.options && (
+                                                ) : question.type === 'select' && question.options ? (
                                                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                                                         <SelectTrigger>
                                                             <SelectValue placeholder="Select an option" />
@@ -134,7 +130,7 @@ export default function FeedbackSurveyPage() {
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
-                                                )}
+                                                ) : null}
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
