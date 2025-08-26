@@ -9,6 +9,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
 
 const FaqInputSchema = z.object({
@@ -42,6 +43,7 @@ const faqPrompt = ai.definePrompt({
     name: 'faqPrompt',
     input: { schema: FaqInputSchema },
     output: { schema: FaqOutputSchema },
+    model: googleAI.model('gemini-2.0-flash'),
     prompt: `${faqContext}
 
     Question: {{{question}}}
