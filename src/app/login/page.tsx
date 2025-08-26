@@ -5,12 +5,13 @@
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase } from "lucide-react";
+import { Briefcase, User, KeyRound, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getUserByEmail, saveLoginHistory, getAllUsers } from "@/lib/storage";
+import { roleDetails } from "@/components/user-nav";
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -33,8 +34,6 @@ function setCookie(name: string, value: string, days: number) {
 }
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [isClient, setIsClient] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -45,11 +44,12 @@ export default function LoginPage() {
     getAllUsers(); 
   }, []);
 
-  const handleLogin = () => {
-      const user = getUserByEmail(email);
+  const handleLogin = (role: keyof typeof roleDetails) => {
+      const userDetails = roleDetails[role];
+      const user = getUserByEmail(userDetails.email);
       const logDetails = generateLogDetails();
       
-      if (user && user.password === password) {
+      if (user) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
           setCookie("userEmail", user.email, 7);
@@ -58,26 +58,18 @@ export default function LoginPage() {
           saveLoginHistory({
               ...logDetails,
               status: 'Success',
-              activity: 'User logged in successfully.',
-              api: 'POST /api/auth/login',
+              activity: `User logged in as ${role} via one-click login.`,
+              api: 'POST /api/auth/one-click-login',
               userId: user.role,
               userEmail: user.email,
           });
 
           router.push("/");
       } else {
-          saveLoginHistory({
-              ...logDetails,
-              status: 'Failed',
-              activity: `Failed login attempt for email ${email}.`,
-              api: 'POST /api/auth/login',
-              userId: 'unknown',
-              userEmail: email,
-          });
           toast({
               variant: "destructive",
               title: "Login Failed",
-              description: "Invalid email or password. Please try again.",
+              description: `Could not find default user for role: ${role}.`,
           });
       }
   };
@@ -101,37 +93,17 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="text-2xl font-headline">Login</CardTitle>
-                <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
+                <CardTitle className="text-2xl font-headline">One-Click Login</CardTitle>
+                <CardDescription>For testing purposes, select a role to log in instantly.</CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-4">
-                 <div className="grid gap-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="user@netlink.edu" value={email} onChange={(e) => setEmail(e.target.value)} />
-                 </div>
-                 <div className="grid gap-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleLogin()} />
-                 </div>
+              <CardContent className="grid grid-cols-1 gap-3">
+                {Object.keys(roleDetails).map(role => (
+                   <Button key={role} onClick={() => handleLogin(role as keyof typeof roleDetails)} className="w-full justify-between h-12 text-base">
+                        <span>Log in as <span className="font-bold capitalize">{role}</span></span>
+                        <ArrowRight />
+                    </Button>
+                ))}
               </CardContent>
-              <CardFooter>
-                <Button onClick={handleLogin} className="w-full">
-                    Sign In
-                </Button>
-              </CardFooter>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">Test Accounts</CardTitle>
-                    <CardDescription>Use these default accounts for testing different roles.</CardDescription>
-                </CardHeader>
-                <CardContent className="text-sm space-y-2 font-mono">
-                    <p><strong>Admin:</strong> admin.user@netlink.edu (pw: `Adm1n_P@ssw0rd!`)</p>
-                    <p><strong>Developer:</strong> developer.user@netlink.edu (pw: `Dev3l0p3r_P@ss!`)</p>
-                    <p><strong>Faculty:</strong> faculty.user@netlink.edu (pw: `F@culty_Secure1`)</p>
-                    <p><strong>Student:</strong> student.user@netlink.edu (pw: `Stud3nt_Access%`)</p>
-                    <p><strong>Auditor:</strong> auditor.user@netlink.edu (pw: `Aud1t_R3vi3w#`)</p>
-                </CardContent>
             </Card>
         </div>
       </main>
