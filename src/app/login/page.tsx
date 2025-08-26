@@ -126,11 +126,11 @@ export default function LoginPage() {
                     <CardDescription>Use these accounts for testing different roles.</CardDescription>
                 </CardHeader>
                 <CardContent className="text-sm space-y-2">
-                    <p><strong>Admin:</strong> admin.user@netlink.edu / `admin`</p>
-                    <p><strong>Developer:</strong> developer.user@netlink.edu / `password` (can switch roles)</p>
-                    <p><strong>Faculty:</strong> faculty.user@netlink.edu / `password`</p>
-                    <p><strong>Student:</strong> student.user@netlink.edu / `password`</p>
-                    <p><strong>Auditor:</strong> auditor.user@netlink.edu / `password`</p>
+                    <p><strong>Admin:</strong> admin.user@netlink.edu (pw: `admin`)</p>
+                    <p><strong>Developer:</strong> developer.user@netlink.edu (pw: `password`)</p>
+                    <p><strong>Faculty:</strong> faculty.user@netlink.edu (pw: `password`)</p>
+                    <p><strong>Student:</strong> student.user@netlink.edu (pw: `password`)</p>
+                    <p><strong>Auditor:</strong> auditor.user@netlink.edu (pw: `password`)</p>
                 </CardContent>
             </Card>
         </div>
