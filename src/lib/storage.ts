@@ -44,8 +44,6 @@ const decrypt = (encryptedText: string): string => {
     // Browser environment
     return atob(encryptedText);
   } catch (e) {
-    // console.error("Decryption failed", e);
-    // Return original text if it's not a valid base64 string
     // This handles legacy unencrypted data.
     return encryptedText;
   }
@@ -176,13 +174,21 @@ export const getIncidentById = (id: string): Incident | null => {
 
 const initializeDefaultUsers = () => {
     const defaultUsers: User[] = [];
+    const passwords = {
+        admin: 'Adm1n_P@ssw0rd!',
+        developer: 'Dev3l0p3r_P@ss!',
+        faculty: 'F@culty_Secure1',
+        student: 'Stud3nt_Access%',
+        auditor: 'Aud1t_R3vi3w#',
+    };
+
     Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
         const userRole = roleKey as User['role'];
         const isDeveloper = userRole === 'developer';
         defaultUsers.push({
             name: userDetails.name,
             email: userDetails.email,
-            password: userRole === 'admin' ? 'admin' : 'password',
+            password: passwords[userRole],
             role: userRole,
             defaultRole: userRole,
             allowedRoles: isDeveloper ? Object.keys(roleDetails) as User['role'][] : [userRole],

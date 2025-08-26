@@ -123,14 +123,14 @@ export default function LoginPage() {
             <Card>
                 <CardHeader>
                     <CardTitle className="text-lg">Test Accounts</CardTitle>
-                    <CardDescription>Use these accounts for testing different roles.</CardDescription>
+                    <CardDescription>Use these default accounts for testing different roles.</CardDescription>
                 </CardHeader>
-                <CardContent className="text-sm space-y-2">
-                    <p><strong>Admin:</strong> admin.user@netlink.edu (pw: `admin`)</p>
-                    <p><strong>Developer:</strong> developer.user@netlink.edu (pw: `password`)</p>
-                    <p><strong>Faculty:</strong> faculty.user@netlink.edu (pw: `password`)</p>
-                    <p><strong>Student:</strong> student.user@netlink.edu (pw: `password`)</p>
-                    <p><strong>Auditor:</strong> auditor.user@netlink.edu (pw: `password`)</p>
+                <CardContent className="text-sm space-y-2 font-mono">
+                    <p><strong>Admin:</strong> admin.user@netlink.edu (pw: `Adm1n_P@ssw0rd!`)</p>
+                    <p><strong>Developer:</strong> developer.user@netlink.edu (pw: `Dev3l0p3r_P@ss!`)</p>
+                    <p><strong>Faculty:</strong> faculty.user@netlink.edu (pw: `F@culty_Secure1`)</p>
+                    <p><strong>Student:</strong> student.user@netlink.edu (pw: `Stud3nt_Access%`)</p>
+                    <p><strong>Auditor:</strong> auditor.user@netlink.edu (pw: `Aud1t_R3vi3w#`)</p>
                 </CardContent>
             </Card>
         </div>
