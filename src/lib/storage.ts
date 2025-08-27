@@ -1,6 +1,6 @@
 
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings } from './data';
 import { roleDetails } from '@/components/user-nav';
 
 const REQUESTS_KEY = 'netlink_requests';
@@ -14,6 +14,7 @@ const INCIDENTS_KEY = 'reportedIncidents';
 const FEEDBACK_SURVEYS_KEY = 'netlink_feedback_surveys';
 const FEEDBACK_SUBMISSIONS_KEY = 'netlink_feedback_submissions';
 const FACULTY_MAPPING_KEY = 'netlink_faculty_mapping';
+const BRANDING_KEY = 'netlink_branding';
 
 // Super-simple proof-of-concept encryption.
 // In a real application, this would be a major security risk.
@@ -79,6 +80,19 @@ const setItem = <T>(key: string, value: T) => {
     } catch (e) {
         console.error(`Failed to encrypt and set item for key "${key}"`, e);
     }
+};
+
+
+// === Branding Functions ===
+export const getBranding = (): BrandingSettings => {
+    return getItem<BrandingSettings>(BRANDING_KEY, {
+        name: 'NetLink',
+        hotline: '1-800-123-4567',
+    });
+};
+
+export const saveBranding = (settings: BrandingSettings) => {
+    setItem(BRANDING_KEY, settings);
 };
 
 

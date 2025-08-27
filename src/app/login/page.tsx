@@ -10,8 +10,9 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getUserByEmail, saveLoginHistory, getAllUsers } from "@/lib/storage";
+import { getUserByEmail, saveLoginHistory, getAllUsers, getBranding } from "@/lib/storage";
 import { roleDetails } from "@/components/user-nav";
+import { cn } from "@/lib/utils";
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -35,6 +36,7 @@ function setCookie(name: string, value: string, days: number) {
 
 export default function LoginPage() {
   const [isClient, setIsClient] = useState(false);
+  const [branding, setBranding] = useState({ name: 'NetLink', hotline: '1-800-123-4567' });
   const router = useRouter();
   const { toast } = useToast();
 
@@ -42,6 +44,7 @@ export default function LoginPage() {
     setIsClient(true);
     // This triggers the default user creation in storage if it hasn't happened yet.
     getAllUsers(); 
+    setBranding(getBranding());
   }, []);
 
   const handleLogin = (role: keyof typeof roleDetails) => {
@@ -69,7 +72,7 @@ export default function LoginPage() {
           toast({
               variant: "destructive",
               title: "Login Failed",
-              description: `Could not find default user for role: ${role}.`,
+              description: `Could not find default user for role: ${role}. Please reset application data if this persists.`,
           });
       }
   };
@@ -79,28 +82,32 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background antialiased">
       <header className="p-4 border-b bg-card">
         <div className="container mx-auto flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Briefcase className="h-8 w-8 text-primary" />
-            <span className="text-xl font-headline font-bold">NetLink</span>
+            <span className="text-xl font-headline font-bold">{branding.name}</span>
           </div>
-          <span className="text-sm font-body text-muted-foreground">Support Hotline: 1-800-123-4567</span>
+          <span className="text-sm font-body text-muted-foreground">Support Hotline: {branding.hotline}</span>
         </div>
       </header>
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-2xl font-headline">One-Click Login</CardTitle>
+            <Card className="animate-in fade-in-50 duration-500">
+              <CardHeader className="text-center">
+                <CardTitle className="text-3xl font-headline">Welcome to {branding.name}</CardTitle>
                 <CardDescription>For testing purposes, select a role to log in instantly.</CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 gap-3">
                 {Object.keys(roleDetails).map(role => (
-                   <Button key={role} onClick={() => handleLogin(role as keyof typeof roleDetails)} className="w-full justify-between h-12 text-base">
+                   <Button 
+                        key={role} 
+                        onClick={() => handleLogin(role as keyof typeof roleDetails)} 
+                        className="w-full justify-between h-14 text-base group transition-transform duration-200 ease-in-out hover:scale-105"
+                    >
                         <span>Log in as <span className="font-bold capitalize">{role}</span></span>
-                        <ArrowRight />
+                        <ArrowRight className="transform transition-transform duration-200 group-hover:translate-x-1" />
                     </Button>
                 ))}
               </CardContent>
@@ -109,7 +116,7 @@ export default function LoginPage() {
       </main>
       <footer className="p-4 border-t bg-card">
         <div className="container mx-auto text-center text-sm text-muted-foreground">
-          &copy; {new Date().getFullYear()} NetLink University. All Rights Reserved.
+          &copy; {new Date().getFullYear()} {branding.name}. All Rights Reserved.
         </div>
       </footer>
     </div>

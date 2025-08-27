@@ -6,12 +6,18 @@ import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarHeader, 
 import { UserNav } from '@/components/user-nav';
 import { MainNav } from '@/components/main-nav';
 import { Briefcase } from 'lucide-react';
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { FaqChatbot } from "./faq-chatbot";
+import { getBranding } from "@/lib/storage";
 
 export function AppRouterLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
+    const [branding, setBranding] = useState({ name: 'NetLink' });
     const isLoginPage = pathname === '/login';
+
+    useEffect(() => {
+        setBranding(getBranding());
+    }, []);
 
     if (isLoginPage) {
         return <>{children}</>;
@@ -23,7 +29,7 @@ export function AppRouterLayout({ children }: { children: React.ReactNode }) {
                 <SidebarHeader className="border-b">
                 <div className="flex items-center gap-2">
                     <Briefcase className="h-7 w-7 text-primary" />
-                    <h1 className="text-xl font-headline font-bold text-primary">NetLink</h1>
+                    <h1 className="text-xl font-headline font-bold text-primary">{branding.name}</h1>
                 </div>
                 </SidebarHeader>
                 <SidebarContent>

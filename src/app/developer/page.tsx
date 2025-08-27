@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import type { LoginHistoryEntry, FeedbackSurvey } from "@/lib/data";
+import type { LoginHistoryEntry, FeedbackSurvey, BrandingSettings } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -35,7 +35,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { roleDetails } from "@/components/user-nav";
 import { WorkflowConfigurator, type Workflow } from "./workflow-configurator";
-import { saveNotification, getFeedbackSurveys } from "@/lib/storage";
+import { saveNotification, getFeedbackSurveys, getBranding, saveBranding } from "@/lib/storage";
 import Link from "next/link";
 
 
@@ -56,7 +56,7 @@ interface StoredIncidents {
 
 export default function DeveloperPage() {
   const { toast } = useToast();
-  const [universityName, setUniversityName] = useState("");
+  const [branding, setBranding] = useState<BrandingSettings>({ name: "NetLink", hotline: "1-800-123-4567" });
   const [incidents, setIncidents] = useState<StoredIncidents>({});
   const [isClient, setIsClient] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<StoredIncident | null>(null);
@@ -75,7 +75,7 @@ export default function DeveloperPage() {
 
   useEffect(() => {
     setIsClient(true);
-    setUniversityName(localStorage.getItem("universityName") || "NetLink University");
+    setBranding(getBranding());
     const storedIncidents = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
     setIncidents(storedIncidents);
 
@@ -88,11 +88,13 @@ export default function DeveloperPage() {
   }, []);
 
   const handleSaveBranding = () => {
-    localStorage.setItem("universityName", universityName);
+    saveBranding(branding);
     toast({
       title: "Branding Saved",
-      description: "The university name has been updated.",
+      description: "The application branding has been updated.",
     });
+    // Optional: force a reload to see changes everywhere immediately
+    window.location.reload();
   };
 
   const handleMarkAsResolved = (logId: string) => {
@@ -272,10 +274,17 @@ export default function DeveloperPage() {
           <CardDescription>Configure the look and feel of the application.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="universityName">University Name</Label>
-              <Input id="universityName" placeholder="e.g., NetLink University" value={universityName} onChange={(e) => setUniversityName(e.target.value)} />
-              <p className="text-sm text-muted-foreground">This name will be used on all official documents and headers.</p>
+            <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="universityName">University Name</Label>
+                  <Input id="universityName" placeholder="e.g., NetLink University" value={branding.name} onChange={(e) => setBranding({...branding, name: e.target.value})} />
+                  <p className="text-sm text-muted-foreground">This name will be used on all official documents and headers.</p>
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="hotline">Support Hotline</Label>
+                  <Input id="hotline" placeholder="e.g., 1-800-123-4567" value={branding.hotline} onChange={(e) => setBranding({...branding, hotline: e.target.value})} />
+                   <p className="text-sm text-muted-foreground">This phone number will be shown in the login page header.</p>
+                </div>
             </div>
             <Button onClick={handleSaveBranding}>
               <Save className="mr-2 h-4 w-4" />
@@ -472,5 +481,3 @@ export default function DeveloperPage() {
     </div>
   )
 }
-
-    

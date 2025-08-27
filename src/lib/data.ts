@@ -170,6 +170,11 @@ export interface FeedbackSubmission {
   }[];
 }
 
+export interface BrandingSettings {
+    name: string;
+    hotline: string;
+}
+
 
 export const getStatusClass = (status: UserRequest['status'] | IncidentStatus) => {
     switch (status) {
