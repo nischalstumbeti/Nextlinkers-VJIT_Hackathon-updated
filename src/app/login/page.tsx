@@ -5,14 +5,14 @@
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, User, KeyRound, ArrowRight, LogIn } from "lucide-react";
+import { Briefcase, User, KeyRound, ArrowRight, LogIn, Shield } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { getUserByEmail, saveLoginHistory, getAllUsers, getBranding } from "@/lib/storage";
 import { roleDetails } from "@/components/user-nav";
 import { cn } from "@/lib/utils";
+import type { Role } from "@/lib/data";
+
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -37,8 +37,6 @@ function setCookie(name: string, value: string, days: number) {
 export default function LoginPage() {
   const [isClient, setIsClient] = useState(false);
   const [branding, setBranding] = useState({ name: 'NetLink', hotline: '1-800-123-4567' });
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const router = useRouter();
   const { toast } = useToast();
 
@@ -49,13 +47,12 @@ export default function LoginPage() {
     setBranding(getBranding());
   }, []);
 
-  const handleLogin = (event: React.FormEvent) => {
-      event.preventDefault();
-      const user = getUserByEmail(email);
+  const handleLogin = (role: Role) => {
+      const userDetails = roleDetails[role];
+      const user = getUserByEmail(userDetails.email);
       const logDetails = generateLogDetails();
       
-      if (user && user.password === password) {
-          const role = user.defaultRole || user.role;
+      if (user) {
           localStorage.setItem("userRole", role);
           localStorage.setItem("userEmail", user.email);
           setCookie("userEmail", user.email, 7);
@@ -75,15 +72,15 @@ export default function LoginPage() {
            saveLoginHistory({
               ...logDetails,
               status: 'Failed',
-              activity: `Failed login attempt for email: ${email}.`,
+              activity: `Failed login attempt for role: ${role}.`,
               api: 'POST /api/auth/login',
               userId: 'unknown',
-              userEmail: email,
+              userEmail: userDetails.email,
           });
           toast({
               variant: "destructive",
               title: "Login Failed",
-              description: "Invalid email or password. Please try again.",
+              description: `Could not find user data for role: ${role}.`,
           });
       }
   };
@@ -107,51 +104,24 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-6">
             <Card className="animate-in fade-in-50 duration-500">
               <CardHeader className="text-center">
-                <CardTitle className="text-3xl font-headline">Welcome to {branding.name}</CardTitle>
-                <CardDescription>Enter your credentials to access your account.</CardDescription>
+                <CardTitle className="text-3xl font-headline">One-Click Login</CardTitle>
+                <CardDescription>Select a role to instantly log in for testing.</CardDescription>
               </CardHeader>
-              <CardContent>
-                <form onSubmit={handleLogin} className="space-y-4">
-                   <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input 
-                            id="email" 
-                            type="email" 
-                            placeholder="user@netlink.edu" 
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required 
-                        />
-                   </div>
-                   <div className="space-y-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input 
-                            id="password" 
-                            type="password" 
-                            placeholder="********"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                        />
-                   </div>
-                   <Button type="submit" className="w-full">
-                       <LogIn className="mr-2 h-4 w-4" />
-                       Sign In
-                   </Button>
-                </form>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {Object.entries(roleDetails).map(([role, details]) => (
+                     <Button 
+                        key={role} 
+                        variant="outline" 
+                        className="p-6 justify-start text-base hover:bg-accent hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
+                        onClick={() => handleLogin(role as Role)}
+                     >
+                        <Shield className="mr-3 h-5 w-5" />
+                        <div className="flex flex-col items-start">
+                            <span className="font-semibold capitalize">{role}</span>
+                        </div>
+                    </Button>
+                  ))}
               </CardContent>
-               <CardFooter className="flex flex-col items-start gap-4 text-xs text-muted-foreground pt-6">
-                    <h3 className="font-semibold text-foreground">Test Accounts</h3>
-                    <div className="w-full grid grid-cols-2 gap-x-4 gap-y-1">
-                        {Object.entries(roleDetails).map(([role, details]) => (
-                            <div key={role} className="flex justify-between">
-                                <span className="capitalize font-medium">{role}:</span>
-                                <span>{details.email}</span>
-                            </div>
-                        ))}
-                    </div>
-                     <p className="w-full text-center pt-2">Default password is "123"</p>
-                </CardFooter>
             </Card>
         </div>
       </main>
