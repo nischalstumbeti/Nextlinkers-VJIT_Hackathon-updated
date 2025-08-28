@@ -1,6 +1,5 @@
 
 
-
 import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings } from './data';
 import { roleDetails } from '@/components/user-nav';
 
@@ -206,13 +205,7 @@ export const getIncidentById = (id: string): Incident | null => {
 
 const initializeDefaultUsers = () => {
     const defaultUsers: User[] = [];
-    const passwords = {
-        admin: 'Adm1n_P@ssw0rd!',
-        developer: 'Dev3l0p3r_P@ss!',
-        faculty: 'F@culty_Secure1',
-        student: 'Stud3nt_Access%',
-        auditor: 'Aud1t_R3vi3w#',
-    };
+    const defaultPassword = "123";
 
     Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
         const userRole = roleKey as User['role'];
@@ -220,7 +213,7 @@ const initializeDefaultUsers = () => {
         defaultUsers.push({
             name: userDetails.name,
             email: userDetails.email,
-            password: passwords[userRole],
+            password: defaultPassword,
             role: userRole,
             defaultRole: userRole,
             allowedRoles: isDeveloper ? Object.keys(roleDetails) as User['role'][] : [userRole],

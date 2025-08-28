@@ -150,7 +150,7 @@ export default function LoginPage() {
                             </div>
                         ))}
                     </div>
-                     <p className="w-full text-center pt-2">Passwords are set in `src/lib/storage.ts`</p>
+                     <p className="w-full text-center pt-2">Default password is "123"</p>
                 </CardFooter>
             </Card>
         </div>
