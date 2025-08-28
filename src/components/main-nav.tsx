@@ -30,14 +30,17 @@ import {
   Archive,
   Database,
   ClipboardList,
+  Eye,
+  UserCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { Role } from "@/lib/data";
 
 interface MenuItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  roles: ('student' | 'faculty' | 'developer' | 'admin' | 'auditor')[];
+  roles: Role[];
   isSubMenu?: boolean;
   subMenuItems?: SubMenuItem[];
 }
@@ -45,11 +48,11 @@ interface MenuItem {
 interface SubMenuItem {
     href: string;
     label: string;
-    roles: ('student' | 'faculty' | 'developer' | 'admin' | 'auditor')[];
+    roles: Role[];
 }
 
 const allMenuItems: MenuItem[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod'] },
   {
     href: "/requests",
     label: "Service Requests",
@@ -65,28 +68,39 @@ const allMenuItems: MenuItem[] = [
     href: "/security",
     label: "Security",
     icon: ShieldAlert,
-    roles: ['student', 'faculty', 'developer', 'admin', 'auditor'],
+    roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod'],
     isSubMenu: true,
     subMenuItems: [
-        { href: "/login-history", label: "Login History", roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
-        { href: "/my-incidents", label: "My Reported Incidents", roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+        { href: "/login-history", label: "Login History", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod'] },
+        { href: "/my-incidents", label: "My Reported Incidents", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod'] },
     ]
   },
-  { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin'] },
-  { href: "/verify", label: "Verify Document", icon: ScanLine, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
-  { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+  { href: "/approvals", label: "Approvals", icon: CheckCircle, roles: ['faculty', 'admin', 'hod'] },
+  { 
+    href: "/hod", 
+    label: "HOD", 
+    icon: UserCheck, 
+    roles: ['hod'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/hod/monitoring", label: "Monitor Students", roles: ['hod'] },
+        { href: "/hod/group-message", label: "Group Message", roles: ['hod'] },
+    ]
+  },
+  { href: "/verify", label: "Verify Document", icon: ScanLine, roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod'] },
+  { href: "/notifications", label: "Notifications", icon: Bell, roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod'] },
   { 
     href: "/feedback", 
     label: "Feedback", 
     icon: MessageSquare, 
-    roles: ['student', 'faculty', 'developer', 'admin', 'auditor'],
+    roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod'],
     isSubMenu: true,
     subMenuItems: [
         { href: "/feedback", label: "Submit Feedback", roles: ['student', 'faculty'] },
         { href: "/my-feedback", label: "My Submissions", roles: ['student', 'faculty'] },
     ]
   },
-  { href: "/grievance", label: "Grievance", icon: AlertOctagon, roles: ['student', 'faculty', 'developer', 'admin', 'auditor'] },
+  { href: "/grievance", label: "Grievance", icon: AlertOctagon, roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod'] },
   { 
     href: "/admin", 
     label: "Admin", 

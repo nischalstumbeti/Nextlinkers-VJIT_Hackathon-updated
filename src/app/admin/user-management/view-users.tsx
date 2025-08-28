@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { getAllStudents, getAllStaff, getAllUsers, saveUser } from "@/lib/storage"
-import type { Student, Staff, User } from "@/lib/data"
+import type { Student, Staff, User, Role } from "@/lib/data"
 import { Button } from "@/components/ui/button"
 import { Edit } from "lucide-react"
 import {
@@ -33,7 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-const roles = ["student", "faculty", "developer", "admin", "auditor"] as const;
+const roles: Role[] = ["student", "faculty", "developer", "admin", "auditor", "hod"];
 
 function EditUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) => void }) {
     const [editedUser, setEditedUser] = useState(user);

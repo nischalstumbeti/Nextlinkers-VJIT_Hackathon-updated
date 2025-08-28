@@ -15,7 +15,7 @@ export interface RequestTypeData {
     fill: string;
 }
 
-export type Role = 'student' | 'faculty' | 'developer' | 'admin' | 'auditor';
+export type Role = 'student' | 'faculty' | 'developer' | 'admin' | 'auditor' | 'hod';
 
 export interface User {
     name: string;
