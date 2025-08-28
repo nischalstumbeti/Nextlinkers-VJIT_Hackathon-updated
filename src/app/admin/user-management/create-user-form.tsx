@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast"
 import { UserPlus } from "lucide-react"
 import { saveUser, saveStudent, saveStaff } from "@/lib/storage"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
 
 const roles = ["student", "faculty", "developer", "admin", "auditor"] as const;
 

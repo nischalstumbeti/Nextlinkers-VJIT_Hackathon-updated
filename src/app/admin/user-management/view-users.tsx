@@ -80,7 +80,7 @@ function EditUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) 
                                     setEditedUser({ ...editedUser, allowedRoles: newRoles });
                                 }}
                             />
-                            <Label htmlFor={`role-${role}`} className="font-normal capitalize">{role.replace('_', ' ')}</Label>
+                            <Label htmlFor={`role-${role}`} className="font-normal capitalize">{role.replace(/_/g, ' ')}</Label>
                         </div>
                     ))}
                     </div>
@@ -93,7 +93,7 @@ function EditUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) 
                         </SelectTrigger>
                         <SelectContent>
                              {editedUser.allowedRoles?.map(role => (
-                                <SelectItem key={role} value={role} className="capitalize">{role.replace('_', ' ')}</SelectItem>
+                                <SelectItem key={role} value={role} className="capitalize">{role.replace(/_/g, ' ')}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
@@ -145,10 +145,10 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                     </div>
                                 </div>
                             </TableCell>
-                            <TableCell className="capitalize">{user.defaultRole?.replace('_', ' ')}</TableCell>
+                            <TableCell className="capitalize">{user.defaultRole?.replace(/_/g, ' ')}</TableCell>
                             <TableCell>
                                 <div className="flex flex-wrap gap-1">
-                                    {user.allowedRoles?.map(role => <Badge key={role} variant="outline" className="capitalize">{role.replace('_', ' ')}</Badge>)}
+                                    {user.allowedRoles?.map(role => <Badge key={role} variant="outline" className="capitalize">{role.replace(/_/g, ' ')}</Badge>)}
                                 </div>
                             </TableCell>
                             <TableCell className="text-right">

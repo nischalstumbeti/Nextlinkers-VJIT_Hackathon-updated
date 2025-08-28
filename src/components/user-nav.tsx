@@ -57,6 +57,16 @@ export const roleDetails = {
       name: "Certification Officer",
       email: "officer.certs@netlink.edu",
       avatar: "CO",
+  },
+  hod: {
+      name: "HOD User",
+      email: "hod.user@netlink.edu",
+      avatar: "HOD",
+  },
+  dean: {
+      name: "Dean User",
+      email: "dean.user@netlink.edu",
+      avatar: "DN",
   }
 }
 
@@ -142,7 +152,7 @@ export function UserNav() {
               {currentUser.email}
             </p>
              <p className="text-xs leading-none text-muted-foreground pt-1 capitalize">
-              Role: {currentUser.role.replace('_', ' ')}
+              Role: {currentUser.role.replace(/_/g, ' ')}
             </p>
           </div>
         </DropdownMenuLabel>
@@ -179,7 +189,7 @@ export function UserNav() {
                         <DropdownMenuSubContent>
                              {currentUser.allowedRoles?.map(role => (
                                 <DropdownMenuItem key={role} onClick={() => handleRoleSwitch(role)}>
-                                    <span className="capitalize">{role.replace('_', ' ')}</span>
+                                    <span className="capitalize">{role.replace(/_/g, ' ')}</span>
                                 </DropdownMenuItem>
                             ))}
                         </DropdownMenuSubContent>
