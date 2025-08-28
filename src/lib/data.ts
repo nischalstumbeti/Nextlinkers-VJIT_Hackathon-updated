@@ -123,6 +123,8 @@ export interface LoginHistoryEntry {
     api: string;
     userId: string;
     userEmail: string;
+    device?: string;
+    browser?: string;
 }
 
 export interface VerificationLog {

@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail, Loader2, CheckCircle, XCircle, Link as LinkIcon } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail, Loader2, CheckCircle, XCircle, Link as LinkIcon, Globe, Monitor, Smartphone, MessageCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -532,6 +533,7 @@ export default function DeveloperPage() {
         <DialogContent className="sm:max-w-2xl">
           {selectedIncident && (() => {
             const reporterDetails = roleDetails[selectedIncident.log.userId as keyof typeof roleDetails];
+            const log = selectedIncident.log;
             return (
               <>
                 <DialogHeader>
@@ -553,14 +555,12 @@ export default function DeveloperPage() {
                       <CardHeader>
                           <CardTitle className="text-lg">Log Information</CardTitle>
                       </CardHeader>
-                      <CardContent className="text-sm space-y-2">
-                           <p><strong>Log ID:</strong> <span className="font-mono">{selectedIncident.log.id}</span></p>
-                           <p><strong>IP Address:</strong> <span className="font-mono">{selectedIncident.log.ip}</span></p>
-                           <p><strong>Location:</strong> {selectedIncident.log.location}</p>
-                           <p><strong>Time:</strong> {selectedIncident.log.time}</p>
-                           <p><strong>Status:</strong> {selectedIncident.log.status}</p>
-                           <p><strong>Activity:</strong> {selectedIncident.log.activity}</p>
-                           <p><strong>API:</strong> <span className="font-mono text-xs">{selectedIncident.log.api}</span></p>
+                      <CardContent className="text-sm space-y-3">
+                           <p className="flex items-center"><strong className="w-24 inline-flex items-center gap-2 shrink-0"><Globe className="h-4 w-4" /> IP Address:</strong> <span className="font-mono">{log.ip}</span></p>
+                           <p className="flex items-center"><strong className="w-24 inline-flex items-center gap-2 shrink-0"><Globe className="h-4 w-4" /> Location:</strong> {log.location}</p>
+                           <p className="flex items-center"><strong className="w-24 inline-flex items-center gap-2 shrink-0"><Monitor className="h-4 w-4" /> Device:</strong> {log.device}</p>
+                           <p className="flex items-center"><strong className="w-24 inline-flex items-center gap-2 shrink-0"><Smartphone className="h-4 w-4" /> Browser:</strong> {log.browser}</p>
+                           <p className="flex items-start"><strong className="w-24 inline-flex items-center gap-2 shrink-0 pt-0.5"><MessageCircle className="h-4 w-4" /> Activity:</strong> <span className="flex-1">{log.activity}</span></p>
                       </CardContent>
                   </Card>
                    <Card>

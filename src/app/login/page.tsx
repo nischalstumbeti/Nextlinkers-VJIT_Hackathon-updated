@@ -18,9 +18,26 @@ const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
     const locations = ['New York, USA', 'London, UK', 'Tokyo, Japan', 'Sydney, Australia', 'Berlin, Germany'];
     const randomIndex = Math.floor(Math.random() * ips.length);
+
+    let browser = "Unknown";
+    let device = "Unknown";
+    if (typeof window !== 'undefined') {
+        const ua = navigator.userAgent;
+        if (ua.includes("Firefox")) browser = "Firefox";
+        else if (ua.includes("Chrome")) browser = "Chrome";
+        else if (ua.includes("Safari")) browser = "Safari";
+        else if (ua.includes("MSIE") || ua.includes("Trident/")) browser = "Internet Explorer";
+
+        if (/Mobi|Android/i.test(ua)) device = "Mobile";
+        else if (/Tablet/i.test(ua)) device = "Tablet";
+        else device = "Desktop";
+    }
+
     return {
         ip: ips[randomIndex],
-        location: locations[randomIndex]
+        location: locations[randomIndex],
+        browser,
+        device,
     }
 }
 
@@ -117,7 +134,7 @@ export default function LoginPage() {
                      >
                         <Shield className="mr-3 h-5 w-5" />
                         <div className="flex flex-col items-start">
-                            <span className="font-semibold capitalize">{role}</span>
+                            <span className="font-semibold capitalize">{role.replace(/_/g, ' ')}</span>
                         </div>
                     </Button>
                   ))}

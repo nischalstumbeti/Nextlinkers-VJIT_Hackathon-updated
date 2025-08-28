@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ShieldCheck, ShieldAlert, AlertCircle, ThumbsUp, ThumbsDown, RefreshCcw, Info } from "lucide-react";
+import { ShieldCheck, ShieldAlert, AlertCircle, ThumbsUp, ThumbsDown, RefreshCcw, Info, Globe, Monitor, Smartphone } from "lucide-react";
 import { getLoginHistory, saveNotification } from "@/lib/storage";
 import type { LoginHistoryEntry } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
@@ -198,10 +198,12 @@ export default function LoginHistoryPage() {
                                     <DialogTitle>Log Details</DialogTitle>
                                     <DialogDescription>ID: {entry.id}</DialogDescription>
                                 </DialogHeader>
-                                 <div className="py-4 space-y-3">
+                                 <div className="py-4 space-y-3 text-sm">
                                     <p><strong>User:</strong> {entry.userEmail}</p>
                                     <p><strong>Activity:</strong> {entry.activity}</p>
-                                    <p><strong>API Endpoint:</strong> <span className="font-mono text-sm bg-muted p-1 rounded-sm">{entry.api}</span></p>
+                                    <p><strong>Device:</strong> {entry.device}</p>
+                                    <p><strong>Browser:</strong> {entry.browser}</p>
+                                    <p><strong>API Endpoint:</strong> <span className="font-mono text-xs bg-muted p-1 rounded-sm">{entry.api}</span></p>
                                      <div className="flex items-center gap-2">
                                         <strong>Incident Status:</strong>
                                         {getStatusBadge(entry.id) || <Badge variant="outline">Not Reported</Badge>}
