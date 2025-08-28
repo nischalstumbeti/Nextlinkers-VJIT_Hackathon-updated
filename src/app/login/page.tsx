@@ -53,10 +53,10 @@ export default function LoginPage() {
       const logDetails = generateLogDetails();
       
       if (user) {
-          localStorage.setItem("userRole", user.role);
+          localStorage.setItem("userRole", role);
           localStorage.setItem("userEmail", user.email);
           setCookie("userEmail", user.email, 7);
-          setCookie("userRole", user.role, 7);
+          setCookie("userRole", role, 7);
 
           saveLoginHistory({
               ...logDetails,
