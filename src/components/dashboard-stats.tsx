@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Activity, UserCheck, AlertTriangle, Inbox, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getAllRequests } from "@/lib/storage";
+import type { Workflow } from "@/app/developer/workflow-configurator";
 
 export function DashboardStats() {
     const [userRole, setUserRole] = useState<string | null>(null);
@@ -12,6 +13,7 @@ export function DashboardStats() {
         total: 0,
         pendingApprovals: 0,
         myPending: 0,
+        slaBreached: 0,
     });
     const [feedbackCount, setFeedbackCount] = useState(0);
 
@@ -20,15 +22,36 @@ export function DashboardStats() {
         setUserRole(role);
 
         const allRequests = getAllRequests();
-        const pending = allRequests.filter(r => r.status === 'Pending');
+        const pendingRequests = allRequests.filter(r => r.status === 'Pending');
         
         // This would be filtered by current user in a real app
-        const myPending = allRequests.filter(r => r.status === 'Pending');
+        const myPending = pendingRequests;
+
+        // Fetch workflows to calculate SLA
+        const storedWorkflows = JSON.parse(localStorage.getItem("appWorkflows") || "null");
+        const defaultWorkflows: Workflow[] = [
+            { id: 'leave', title: "Leave Request Workflow", steps: [], sla: 5 },
+            { id: 'medical', title: "Medical Claim Workflow", steps: [], sla: 3 },
+            { id: 'on-duty', title: "On-Duty Request Workflow", steps: [], sla: 2 },
+            { id: 'certificate', title: "Certificate Request Workflow", steps: [], sla: 7 },
+            { id: 'other', title: "Other Request Workflow", steps: [], sla: 7 }
+        ];
+        const workflows: Workflow[] = storedWorkflows || defaultWorkflows;
+        const workflowMap = new Map(workflows.map(wf => [wf.id, wf.sla]));
+
+        const now = new Date();
+        const slaBreachedCount = pendingRequests.filter(req => {
+            const slaDays = workflowMap.get(req.requestType) || 7; // Default to 7 days
+            const createdAt = new Date(req.createdAt);
+            const daysPending = (now.getTime() - createdAt.getTime()) / (1000 * 3600 * 24);
+            return daysPending > slaDays;
+        }).length;
 
         setStats({
             total: allRequests.length,
-            pendingApprovals: pending.length,
+            pendingApprovals: pendingRequests.length,
             myPending: myPending.length,
+            slaBreached: slaBreachedCount,
         });
 
         if (role === 'admin') {
@@ -65,8 +88,8 @@ export function DashboardStats() {
                     <AlertTriangle className="h-4 w-4 text-destructive" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold text-destructive">0</div>
-                    <p className="text-xs text-muted-foreground">(SLA tracking not implemented)</p>
+                    <div className="text-2xl font-bold text-destructive">{stats.slaBreached}</div>
+                    <p className="text-xs text-muted-foreground">Pending requests past SLA</p>
                 </CardContent>
             </Card>
              {userRole === 'admin' ? (
