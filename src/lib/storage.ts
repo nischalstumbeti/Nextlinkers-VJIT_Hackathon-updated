@@ -210,17 +210,27 @@ const initializeDefaultUsers = () => {
     Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
         const userRole = roleKey as User['role'];
         const isDeveloper = userRole === 'developer';
+        
+        let allowedRoles: User['role'][];
+        if (isDeveloper) {
+             allowedRoles = Object.keys(roleDetails).map(r => r as User['role']
+             ).concat(['hod', 'dean']);
+        } else {
+            allowedRoles = [userRole];
+        }
+
+
         defaultUsers.push({
             name: userDetails.name,
             email: userDetails.email,
             password: defaultPassword,
             role: userRole,
             defaultRole: userRole,
-            allowedRoles: isDeveloper ? Object.keys(roleDetails) as User['role'][] : [userRole],
+            allowedRoles: [...new Set(allowedRoles)], // Ensure uniqueness
         });
     });
     setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v9', 'true');
+    localStorage.setItem('users_initialized_v10', 'true');
     return defaultUsers;
 };
 
@@ -229,7 +239,7 @@ export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
     let users = getItem<User[]>(USERS_KEY, []);
     // This now serves as the central, one-time initialization for default users.
-    if (users.length === 0 && !localStorage.getItem('users_initialized_v9')) {
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v10')) {
         return initializeDefaultUsers();
     }
     return users;
@@ -259,6 +269,12 @@ export const saveUser = (user: User) => {
 export const getAllRequests = (): UserRequest[] => {
   return getItem<UserRequest[]>(REQUESTS_KEY, []);
 };
+
+export const getCertificateRequests = (): UserRequest[] => {
+    const allRequests = getAllRequests();
+    return allRequests.filter(req => req.requestType === 'certificate');
+};
+
 
 export const getRequestById = (id: string): UserRequest | null => {
   const requests = getAllRequests();
@@ -335,6 +351,11 @@ export const getNotificationsForUser = (userEmail: string): NotificationItem[] =
 export const getAllStudents = (): Student[] => {
     return getItem<Student[]>(STUDENTS_KEY, []);
 };
+
+export const getStudentByEmail = (email: string): Student | null => {
+    const students = getAllStudents();
+    return students.find(s => s.email === email) || null;
+}
 
 export const saveStudent = (newStudent: Omit<Student, 'photoUrl'> & { photoUrl?: string }) => {
   const students = getAllStudents();
