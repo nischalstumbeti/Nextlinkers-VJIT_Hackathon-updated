@@ -329,7 +329,19 @@ export default function DeveloperPage() {
              <div className="grid md:grid-cols-2 gap-6">
                  <div className="space-y-2">
                      <Label>Service Type</Label>
-                     <Select value={emailSettings.serviceType} onValueChange={(value) => setEmailSettings({...getEmailSettings(), serviceType: value as any })}>
+                     <Select value={emailSettings.serviceType} onValueChange={(value) => {
+                         const newType = value as 'app_password' | 'smtp';
+                         setEmailSettings(prev => ({
+                             ...prev,
+                             serviceType: newType,
+                             // Reset fields when switching
+                             passcode: newType === 'smtp' ? '' : prev.passcode,
+                             smtpServer: newType === 'app_password' ? '' : prev.smtpServer,
+                             smtpPort: newType === 'app_password' ? undefined : prev.smtpPort,
+                             smtpUsername: newType === 'app_password' ? '' : prev.smtpUsername,
+                             smtpPassword: newType === 'app_password' ? '' : prev.smtpPassword,
+                         }));
+                     }}>
                          <SelectTrigger>
                              <SelectValue placeholder="Select a service type" />
                          </SelectTrigger>
@@ -343,11 +355,11 @@ export default function DeveloperPage() {
                      <>
                         <div className="space-y-2">
                             <Label htmlFor="email">Email Address</Label>
-                            <Input id="email" placeholder="user@gmail.com" value={emailSettings.email} onChange={(e) => setEmailSettings({...emailSettings, email: e.target.value})} />
+                            <Input id="email" placeholder="user@gmail.com" value={emailSettings.email || ''} onChange={(e) => setEmailSettings({...emailSettings, email: e.target.value})} />
                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="passcode">App Passcode</Label>
-                            <Input id="passcode" type="password" value={emailSettings.passcode} onChange={(e) => setEmailSettings({...emailSettings, passcode: e.target.value})} />
+                            <Input id="passcode" type="password" value={emailSettings.passcode || ''} onChange={(e) => setEmailSettings({...emailSettings, passcode: e.target.value})} />
                         </div>
                      </>
                  )}
@@ -355,19 +367,19 @@ export default function DeveloperPage() {
                      <>
                         <div className="space-y-2">
                             <Label htmlFor="smtpServer">SMTP Server</Label>
-                            <Input id="smtpServer" placeholder="e.g., smtp.example.com" value={emailSettings.smtpServer} onChange={(e) => setEmailSettings({...emailSettings, smtpServer: e.target.value})} />
+                            <Input id="smtpServer" placeholder="e.g., smtp.example.com" value={emailSettings.smtpServer || ''} onChange={(e) => setEmailSettings({...emailSettings, smtpServer: e.target.value})} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="smtpPort">SMTP Port</Label>
-                            <Input id="smtpPort" type="number" placeholder="587" value={emailSettings.smtpPort} onChange={(e) => setEmailSettings({...emailSettings, smtpPort: Number(e.target.value)})} />
+                            <Input id="smtpPort" type="number" placeholder="587" value={emailSettings.smtpPort || ''} onChange={(e) => setEmailSettings({...emailSettings, smtpPort: Number(e.target.value)})} />
                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="smtpUsername">SMTP Username</Label>
-                            <Input id="smtpUsername" placeholder="user@example.com" value={emailSettings.smtpUsername} onChange={(e) => setEmailSettings({...emailSettings, smtpUsername: e.target.value})} />
+                            <Input id="smtpUsername" placeholder="user@example.com" value={emailSettings.smtpUsername || ''} onChange={(e) => setEmailSettings({...emailSettings, smtpUsername: e.target.value})} />
                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="smtpPassword">SMTP Password</Label>
-                            <Input id="smtpPassword" type="password" value={emailSettings.smtpPassword} onChange={(e) => setEmailSettings({...emailSettings, smtpPassword: e.target.value})} />
+                            <Input id="smtpPassword" type="password" value={emailSettings.smtpPassword || ''} onChange={(e) => setEmailSettings({...emailSettings, smtpPassword: e.target.value})} />
                         </div>
                      </>
                  )}
