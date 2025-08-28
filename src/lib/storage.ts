@@ -1,6 +1,6 @@
 
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings } from './data';
 import { roleDetails } from '@/components/user-nav';
 
 const REQUESTS_KEY = 'netlink_requests';
@@ -15,6 +15,7 @@ const FEEDBACK_SURVEYS_KEY = 'netlink_feedback_surveys';
 const FEEDBACK_SUBMISSIONS_KEY = 'netlink_feedback_submissions';
 const FACULTY_MAPPING_KEY = 'netlink_faculty_mapping';
 const BRANDING_KEY = 'netlink_branding';
+const EMAIL_SETTINGS_KEY = 'netlink_email_settings';
 
 // Super-simple proof-of-concept encryption.
 // In a real application, this would be a major security risk.
@@ -80,6 +81,20 @@ const setItem = <T>(key: string, value: T) => {
     } catch (e) {
         console.error(`Failed to encrypt and set item for key "${key}"`, e);
     }
+};
+
+// === Email Settings Functions ===
+export const getEmailSettings = (): EmailSettings => {
+    return getItem<EmailSettings>(EMAIL_SETTINGS_KEY, {
+        smtpServer: 'smtp.gmail.com',
+        smtpPort: 587,
+        smtpUsername: 'youremail@gmail.com',
+        smtpPasscode: '',
+    });
+};
+
+export const saveEmailSettings = (settings: EmailSettings) => {
+    setItem(EMAIL_SETTINGS_KEY, settings);
 };
 
 

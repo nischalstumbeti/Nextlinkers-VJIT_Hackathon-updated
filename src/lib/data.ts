@@ -175,6 +175,13 @@ export interface BrandingSettings {
     hotline: string;
 }
 
+export interface EmailSettings {
+    smtpServer: string;
+    smtpPort: number;
+    smtpUsername: string;
+    smtpPasscode: string;
+}
+
 
 export const getStatusClass = (status: UserRequest['status'] | IncidentStatus) => {
     switch (status) {

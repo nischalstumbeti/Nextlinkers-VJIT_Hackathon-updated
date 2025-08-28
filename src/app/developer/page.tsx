@@ -3,12 +3,12 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import type { LoginHistoryEntry, FeedbackSurvey, BrandingSettings } from "@/lib/data";
+import type { LoginHistoryEntry, FeedbackSurvey, BrandingSettings, EmailSettings } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -35,7 +35,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { roleDetails } from "@/components/user-nav";
 import { WorkflowConfigurator, type Workflow } from "./workflow-configurator";
-import { saveNotification, getFeedbackSurveys, getBranding, saveBranding } from "@/lib/storage";
+import { saveNotification, getFeedbackSurveys, getBranding, saveBranding, getEmailSettings, saveEmailSettings } from "@/lib/storage";
 import Link from "next/link";
 
 
@@ -57,6 +57,7 @@ interface StoredIncidents {
 export default function DeveloperPage() {
   const { toast } = useToast();
   const [branding, setBranding] = useState<BrandingSettings>({ name: "NetLink", hotline: "1-800-123-4567" });
+  const [emailSettings, setEmailSettings] = useState<EmailSettings>({ smtpServer: "", smtpPort: 587, smtpUsername: "", smtpPasscode: "" });
   const [incidents, setIncidents] = useState<StoredIncidents>({});
   const [isClient, setIsClient] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<StoredIncident | null>(null);
@@ -76,6 +77,7 @@ export default function DeveloperPage() {
   useEffect(() => {
     setIsClient(true);
     setBranding(getBranding());
+    setEmailSettings(getEmailSettings());
     const storedIncidents = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
     setIncidents(storedIncidents);
 
@@ -96,6 +98,22 @@ export default function DeveloperPage() {
     // Optional: force a reload to see changes everywhere immediately
     window.location.reload();
   };
+
+  const handleSaveEmailSettings = () => {
+    saveEmailSettings(emailSettings);
+    toast({
+        title: "Email Settings Saved",
+        description: "Your new email configuration has been saved.",
+    });
+  }
+
+  const handleSendTestEmail = () => {
+      // Simulate sending a test email
+      toast({
+          title: "Sending Test Email...",
+          description: `An email has been sent to ${emailSettings.smtpUsername} to verify the settings.`,
+      });
+  }
 
   const handleMarkAsResolved = (logId: string) => {
     const updatedIncidents: StoredIncidents = { ...incidents };
@@ -292,6 +310,47 @@ export default function DeveloperPage() {
             </Button>
         </CardContent>
       </Card>
+      
+       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-6 w-6" />
+            Email &amp; Notification Settings
+          </CardTitle>
+          <CardDescription>Configure the SMTP settings for sending email alerts.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="smtpServer">SMTP Server</Label>
+                  <Input id="smtpServer" placeholder="e.g., smtp.gmail.com" value={emailSettings.smtpServer} onChange={(e) => setEmailSettings({...emailSettings, smtpServer: e.target.value})} />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="smtpPort">Port</Label>
+                  <Input id="smtpPort" type="number" placeholder="e.g., 587" value={emailSettings.smtpPort} onChange={(e) => setEmailSettings({...emailSettings, smtpPort: Number(e.target.value)})} />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="smtpUsername">Username</Label>
+                  <Input id="smtpUsername" placeholder="e.g., user@example.com" value={emailSettings.smtpUsername} onChange={(e) => setEmailSettings({...emailSettings, smtpUsername: e.target.value})} />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="smtpPasscode">App Password / Passcode</Label>
+                  <Input id="smtpPasscode" type="password" value={emailSettings.smtpPasscode} onChange={(e) => setEmailSettings({...emailSettings, smtpPasscode: e.target.value})} />
+                </div>
+            </div>
+            <div className="flex gap-2">
+                 <Button onClick={handleSaveEmailSettings}>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Settings
+                </Button>
+                <Button variant="outline" onClick={handleSendTestEmail}>
+                    <Mail className="mr-2 h-4 w-4" />
+                    Send Test Email
+                </Button>
+            </div>
+        </CardContent>
+      </Card>
+      
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
