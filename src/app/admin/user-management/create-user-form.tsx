@@ -174,7 +174,36 @@ export function CreateUserForm() {
           <FormField control={form.control} name="dob" render={({ field }) => ( <FormItem className="flex flex-col"> <FormLabel>Date of Birth</FormLabel> <FormControl> <Input type="date" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
         </div>
         
-        <FormField control={form.control} name="gender" render={({ field }) => ( <FormItem className="space-y-3"> <FormLabel>Gender</FormLabel> <FormControl> <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex items-center space-x-4"> <FormItem className="flex items-center space-x-2 space-y-0"> <FormControl> <RadioGroupItem value="male" /> </FormControl> <FormLabel className="font-normal">Male</FormLabel> </FormItem> <FormItem className="flex items-center space-x-2 space-y-0"> <FormControl> <RadioGroupItem value="female" /> </FormControl> <FormLabel className="font-normal">Female</FormLabel> </FormItem> <FormItem className="flex items-center space-x-2 space-y-0"> <FormControl> <RadioGroupItem value="other" /> </FormControl> <FormLabel className="font-normal">Other</FormLabel> </FormItem> </RadioGroup> </FormControl> <FormMessage /> </FormItem> )}/>
+        <FormField
+          control={form.control}
+          name="gender"
+          render={({ field }) => (
+            <FormItem className="space-y-3">
+              <FormLabel>Gender</FormLabel>
+              <FormControl>
+                <RadioGroup
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                  className="flex items-center space-x-4"
+                >
+                  <FormItem className="flex items-center space-x-2 space-y-0">
+                    <RadioGroupItem value="male" />
+                    <FormLabel className="font-normal">Male</FormLabel>
+                  </FormItem>
+                  <FormItem className="flex items-center space-x-2 space-y-0">
+                    <RadioGroupItem value="female" />
+                    <FormLabel className="font-normal">Female</FormLabel>
+                  </FormItem>
+                  <FormItem className="flex items-center space-x-2 space-y-0">
+                    <RadioGroupItem value="other" />
+                    <FormLabel className="font-normal">Other</FormLabel>
+                  </FormItem>
+                </RadioGroup>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         {/* Student Fields */}
         {role === 'student' && (
@@ -184,7 +213,32 @@ export function CreateUserForm() {
                  <FormField control={form.control} name="section" render={({ field }) => ( <FormItem> <FormLabel>Section</FormLabel> <FormControl> <Input placeholder="e.g., A1" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="batch" render={({ field }) => ( <FormItem> <FormLabel>Batch (Year)</FormLabel> <FormControl> <Input placeholder="e.g., 2021" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="address" render={({ field }) => ( <FormItem> <FormLabel>Address</FormLabel> <FormControl> <Input placeholder="123, Main St, City" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-                 <FormField control={form.control} name="residence" render={({ field }) => ( <FormItem className="space-y-3"> <FormLabel>Residence</FormLabel> <FormControl> <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex items-center space-x-4"> <FormItem className="flex items-center space-x-2 space-y-0"> <FormControl> <RadioGroupItem value="hosteler" /> </FormControl> <FormLabel className="font-normal">Hosteler</FormLabel> </FormItem> <FormItem className="flex items-center space-x-2 space-y-0"> <FormControl> <RadioGroupItem value="dayscholar" /> </FormControl> <FormLabel className="font-normal">Day Scholar</FormLabel> </FormItem> </RadioGroup> </FormControl> <FormMessage /> </FormItem> )}/>
+                 <FormField
+                    control={form.control}
+                    name="residence"
+                    render={({ field }) => (
+                    <FormItem className="space-y-3">
+                        <FormLabel>Residence</FormLabel>
+                        <FormControl>
+                        <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex items-center space-x-4"
+                        >
+                            <FormItem className="flex items-center space-x-2 space-y-0">
+                                <RadioGroupItem value="hosteler" />
+                                <FormLabel className="font-normal">Hosteler</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-2 space-y-0">
+                                <RadioGroupItem value="dayscholar" />
+                                <FormLabel className="font-normal">Day Scholar</FormLabel>
+                            </FormItem>
+                        </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
             </div>
         )}
         
@@ -195,7 +249,32 @@ export function CreateUserForm() {
                  <FormField control={form.control} name="designation" render={({ field }) => ( <FormItem> <FormLabel>Designation</FormLabel> <FormControl> <Input placeholder="e.g., Professor" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="department" render={({ field }) => ( <FormItem> <FormLabel>Department</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger> <SelectValue placeholder="Select Department" /> </SelectTrigger> </FormControl> <SelectContent> <SelectItem value="cse">Computer Science</SelectItem> <SelectItem value="ece">Electronics</SelectItem> <SelectItem value="mech">Mechanical</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="school" render={({ field }) => ( <FormItem> <FormLabel>School</FormLabel> <FormControl> <Input placeholder="e.g., School of Engineering" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-                 <FormField control={form.control} name="accommodation" render={({ field }) => ( <FormItem className="space-y-3"> <FormLabel>Accommodation</FormLabel> <FormControl> <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex items-center space-x-4"> <FormItem className="flex items-center space-x-2 space-y-0"> <FormControl> <RadioGroupItem value="quaters" /> </FormControl> <FormLabel className="font-normal">University Quaters</FormLabel> </FormItem> <FormItem className="flex items-center space-x-2 space-y-0"> <FormControl> <RadioGroupItem value="outside" /> </FormControl> <FormLabel className="font-normal">Outside</FormLabel> </FormItem> </RadioGroup> </FormControl> <FormMessage /> </FormItem> )}/>
+                 <FormField
+                    control={form.control}
+                    name="accommodation"
+                    render={({ field }) => (
+                    <FormItem className="space-y-3">
+                        <FormLabel>Accommodation</FormLabel>
+                        <FormControl>
+                        <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex items-center space-x-4"
+                        >
+                            <FormItem className="flex items-center space-x-2 space-y-0">
+                                <RadioGroupItem value="quaters" />
+                                <FormLabel className="font-normal">University Quaters</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-2 space-y-0">
+                                <RadioGroupItem value="outside" />
+                                <FormLabel className="font-normal">Outside</FormLabel>
+                            </FormItem>
+                        </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
             </div>
         )}
 
