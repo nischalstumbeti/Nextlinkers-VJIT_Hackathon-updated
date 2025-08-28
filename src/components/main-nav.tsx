@@ -95,7 +95,7 @@ const allMenuItems: MenuItem[] = [
     href: "/feedback", 
     label: "Feedback", 
     icon: MessageSquare, 
-    roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'],
+    roles: ['student', 'faculty', 'developer', 'auditor', 'hod', 'dean', 'certification_officer'],
     isSubMenu: true,
     subMenuItems: [
         { href: "/feedback", label: "Submit Feedback", roles: ['student', 'faculty'] },
