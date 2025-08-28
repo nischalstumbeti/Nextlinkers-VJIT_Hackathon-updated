@@ -126,6 +126,7 @@ export function UserNav() {
   }
   
   const canSwitchRoles = currentUser.allowedRoles && currentUser.allowedRoles.length > 1;
+  const avatarFallback = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
   
   return (
     <>
@@ -139,8 +140,8 @@ export function UserNav() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-9 w-9 rounded-full">
           <Avatar className="h-9 w-9">
-            <AvatarImage src={`https://placehold.co/40x40.png?text=${currentUser.avatar}`} alt={currentUser.name} data-ai-hint="person portrait" />
-            <AvatarFallback>{currentUser.avatar}</AvatarFallback>
+            <AvatarImage src={`https://placehold.co/40x40.png?text=${avatarFallback}`} alt={currentUser.name} data-ai-hint="person portrait" />
+            <AvatarFallback>{avatarFallback}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>

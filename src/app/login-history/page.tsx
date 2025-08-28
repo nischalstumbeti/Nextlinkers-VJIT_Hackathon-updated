@@ -34,16 +34,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ShieldCheck, ShieldAlert, AlertCircle, ThumbsUp, ThumbsDown, RefreshCcw } from "lucide-react";
+import { ShieldCheck, ShieldAlert, AlertCircle, ThumbsUp, ThumbsDown, RefreshCcw, Info } from "lucide-react";
 import { getLoginHistory, saveNotification } from "@/lib/storage";
 import type { LoginHistoryEntry } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
@@ -164,90 +159,90 @@ export default function LoginHistoryPage() {
       <Card>
         <CardHeader>
           <CardTitle>Recent Activity</CardTitle>
-          <CardDescription>A log of recent actions and login attempts. Expand each row for details.</CardDescription>
+          <CardDescription>A log of recent actions and login attempts. Click 'Investigate' for more details.</CardDescription>
         </CardHeader>
         <CardContent>
           {history.length > 0 ? (
-            <>
-              <Table>
+             <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-1/4">IP Address</TableHead>
-                    <TableHead className="w-1/4">Location</TableHead>
-                    <TableHead className="w-1/4">Date & Time</TableHead>
-                    <TableHead className="w-1/4">Status</TableHead>
-                    <TableHead className="w-[100px] text-right"></TableHead>
+                    <TableHead>IP Address</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Date & Time</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
-              </Table>
-              <Accordion type="single" collapsible className="w-full">
+                <TableBody>
                 {history.map((entry) => (
-                  <AccordionItem value={entry.id} key={entry.id} className="border-b">
-                    <AccordionTrigger className="hover:no-underline py-0">
-                      <div className="w-full">
-                        <Table className="bg-transparent hover:bg-transparent">
-                            <TableBody>
-                                <TableRow className="border-none hover:bg-transparent">
-                                  <TableCell className="w-1/4 font-mono">{entry.ip}</TableCell>
-                                    <TableCell className="w-1/4">{entry.location}</TableCell>
-                                    <TableCell className="w-1/4">{entry.time}</TableCell>
-                                    <TableCell className="w-1/4">
-                                        <div className="flex items-center gap-2">
-                                            {entry.status === 'Success' ? <ShieldCheck className="h-4 w-4 text-green-500" /> : <ShieldAlert className="h-4 w-4 text-red-500" />}
-                                            <span>{entry.status}</span>
-                                        </div>
-                                    </TableCell>
-                                  <TableCell className="w-[100px] text-right">
-                                      {getStatusBadge(entry.id)}
-                                  </TableCell>
-                                </TableRow>
-                            </TableBody>
-                        </Table>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="p-4 bg-muted/50 rounded-md ml-4 -mt-2">
-                        <h4 className="font-semibold mb-2 text-sm">Log Details (ID: {entry.id})</h4>
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                            <p><strong className="text-muted-foreground">User:</strong> {entry.userEmail}</p>
-                            <p><strong className="text-muted-foreground">Activity:</strong> {entry.activity}</p>
-                            <p><strong className="text-muted-foreground">API Endpoint:</strong> <span className="font-mono text-xs">{entry.api}</span></p>
-                        </div>
-
-                          {incidents[entry.id]?.status === 'resolved' ? (
-                            <Button variant="secondary" size="sm" className="mt-4" onClick={() => openFeedbackDialog(entry.id)}>
-                                Provide Feedback on Resolution
-                            </Button>
-                          ) : (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                  <Button variant="outline" size="sm" className="mt-4" disabled={!!incidents[entry.id] && incidents[entry.id].status !== 'resolved'}>
-                                      <AlertCircle className="mr-2 h-4 w-4" />
-                                      {incidents[entry.id] ? 'Incident Reported' : 'Report this Log'}
-                                  </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                      <AlertDialogTitle>Are you sure you want to report this log?</AlertDialogTitle>
-                                      <AlertDialogDescription>
-                                          This action will flag this log entry as potentially unauthorized and create a security incident ticket. A developer will review the activity.
-                                      </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                      <AlertDialogAction onClick={() => handleReportClick(entry)}>
-                                          Yes, Report Log
-                                      </AlertDialogAction>
-                                  </AlertDialogFooter>
-                              </AlertDialogContent>
-                          </AlertDialog>
-                          )}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
+                    <TableRow key={entry.id}>
+                        <TableCell className="font-mono">{entry.ip}</TableCell>
+                        <TableCell>{entry.location}</TableCell>
+                        <TableCell>{entry.time}</TableCell>
+                        <TableCell>
+                            <div className="flex items-center gap-2">
+                                {entry.status === 'Success' ? <ShieldCheck className="h-4 w-4 text-green-500" /> : <ShieldAlert className="h-4 w-4 text-red-500" />}
+                                <span>{entry.status}</span>
+                            </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                           <Dialog>
+                            <DialogTrigger asChild>
+                               <Button variant="ghost" size="sm">
+                                <Info className="mr-2 h-4 w-4" />
+                                Investigate
+                               </Button>
+                            </DialogTrigger>
+                             <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>Log Details</DialogTitle>
+                                    <DialogDescription>ID: {entry.id}</DialogDescription>
+                                </DialogHeader>
+                                 <div className="py-4 space-y-3">
+                                    <p><strong>User:</strong> {entry.userEmail}</p>
+                                    <p><strong>Activity:</strong> {entry.activity}</p>
+                                    <p><strong>API Endpoint:</strong> <span className="font-mono text-sm bg-muted p-1 rounded-sm">{entry.api}</span></p>
+                                     <div className="flex items-center gap-2">
+                                        <strong>Incident Status:</strong>
+                                        {getStatusBadge(entry.id) || <Badge variant="outline">Not Reported</Badge>}
+                                    </div>
+                                </div>
+                                
+                                {incidents[entry.id]?.status === 'resolved' ? (
+                                    <Button variant="secondary" size="sm" className="mt-4" onClick={() => openFeedbackDialog(entry.id)}>
+                                        Provide Feedback on Resolution
+                                    </Button>
+                                ) : (
+                                    <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="outline" size="sm" className="mt-4" disabled={!!incidents[entry.id] && incidents[entry.id].status !== 'resolved'}>
+                                            <AlertCircle className="mr-2 h-4 w-4" />
+                                            {incidents[entry.id] ? 'Incident Reported' : 'Report this Log'}
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you sure you want to report this log?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This action will flag this log entry as potentially unauthorized and create a security incident ticket. A developer will review the activity.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleReportClick(entry)}>
+                                                Yes, Report Log
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                    </AlertDialog>
+                                )}
+                             </DialogContent>
+                           </Dialog>
+                        </TableCell>
+                    </TableRow>
                 ))}
-              </Accordion>
-            </>
+                </TableBody>
+            </Table>
           ) : (
             <p className="text-center py-12 text-muted-foreground">No login history recorded yet.</p>
           )}
