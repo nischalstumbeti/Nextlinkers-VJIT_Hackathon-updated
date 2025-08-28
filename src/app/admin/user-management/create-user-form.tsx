@@ -186,18 +186,18 @@ export function CreateUserForm() {
                   defaultValue={field.value}
                   className="flex items-center space-x-4"
                 >
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <RadioGroupItem value="male" />
-                    <FormLabel className="font-normal">Male</FormLabel>
-                  </FormItem>
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <RadioGroupItem value="female" />
-                    <FormLabel className="font-normal">Female</FormLabel>
-                  </FormItem>
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <RadioGroupItem value="other" />
-                    <FormLabel className="font-normal">Other</FormLabel>
-                  </FormItem>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="male" id="gender-male"/>
+                    <Label htmlFor="gender-male" className="font-normal">Male</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="female" id="gender-female" />
+                    <Label htmlFor="gender-female" className="font-normal">Female</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="other" id="gender-other"/>
+                    <Label htmlFor="gender-other" className="font-normal">Other</Label>
+                  </div>
                 </RadioGroup>
               </FormControl>
               <FormMessage />
@@ -225,14 +225,14 @@ export function CreateUserForm() {
                             defaultValue={field.value}
                             className="flex items-center space-x-4"
                         >
-                            <FormItem className="flex items-center space-x-2 space-y-0">
-                                <RadioGroupItem value="hosteler" />
-                                <FormLabel className="font-normal">Hosteler</FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-2 space-y-0">
-                                <RadioGroupItem value="dayscholar" />
-                                <FormLabel className="font-normal">Day Scholar</FormLabel>
-                            </FormItem>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="hosteler" id="res-hosteler" />
+                                <Label htmlFor="res-hosteler" className="font-normal">Hosteler</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="dayscholar" id="res-dayscholar" />
+                                <Label htmlFor="res-dayscholar" className="font-normal">Day Scholar</Label>
+                            </div>
                         </RadioGroup>
                         </FormControl>
                         <FormMessage />
@@ -261,14 +261,14 @@ export function CreateUserForm() {
                             defaultValue={field.value}
                             className="flex items-center space-x-4"
                         >
-                            <FormItem className="flex items-center space-x-2 space-y-0">
-                                <RadioGroupItem value="quaters" />
-                                <FormLabel className="font-normal">University Quaters</FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-2 space-y-0">
-                                <RadioGroupItem value="outside" />
-                                <FormLabel className="font-normal">Outside</FormLabel>
-                            </FormItem>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="quaters" id="acc-quaters" />
+                                <Label htmlFor="acc-quaters" className="font-normal">University Quaters</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="outside" id="acc-outside" />
+                                <Label htmlFor="acc-outside" className="font-normal">Outside</Label>
+                            </div>
                         </RadioGroup>
                         </FormControl>
                         <FormMessage />
