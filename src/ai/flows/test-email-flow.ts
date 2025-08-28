@@ -13,7 +13,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import nodemailer from 'nodemailer';
 
-export const TestEmailInputSchema = z.object({
+const TestEmailInputSchema = z.object({
   serviceType: z.enum(['app_password', 'smtp']),
   email: z.string().email(),
   passcode: z.string().optional(),
@@ -25,7 +25,7 @@ export const TestEmailInputSchema = z.object({
 });
 export type TestEmailInput = z.infer<typeof TestEmailInputSchema>;
 
-export const TestEmailOutputSchema = z.object({
+const TestEmailOutputSchema = z.object({
   success: z.boolean(),
   message: z.string(),
 });
