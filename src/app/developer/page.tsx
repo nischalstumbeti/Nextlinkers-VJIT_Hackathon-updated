@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail, Loader2, CheckCircle, XCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -37,6 +37,9 @@ import { roleDetails } from "@/components/user-nav";
 import { WorkflowConfigurator, type Workflow } from "./workflow-configurator";
 import { saveNotification, getFeedbackSurveys, getBranding, saveBranding, getEmailSettings, saveEmailSettings } from "@/lib/storage";
 import Link from "next/link";
+import { testEmailConnection, TestEmailOutput } from "@/ai/flows/test-email-flow";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted' | 'appealed';
@@ -57,7 +60,10 @@ interface StoredIncidents {
 export default function DeveloperPage() {
   const { toast } = useToast();
   const [branding, setBranding] = useState<BrandingSettings>({ name: "NetLink", hotline: "1-800-123-4567" });
-  const [emailSettings, setEmailSettings] = useState<EmailSettings>({ smtpServer: "", smtpPort: 587, smtpUsername: "", smtpPasscode: "" });
+  const [emailSettings, setEmailSettings] = useState<EmailSettings>(getEmailSettings());
+  const [isTestingEmail, setIsTestingEmail] = useState(false);
+  const [emailTestResult, setEmailTestResult] = useState<TestEmailOutput | null>(null);
+  
   const [incidents, setIncidents] = useState<StoredIncidents>({});
   const [isClient, setIsClient] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<StoredIncident | null>(null);
@@ -107,12 +113,12 @@ export default function DeveloperPage() {
     });
   }
 
-  const handleSendTestEmail = () => {
-      // Simulate sending a test email
-      toast({
-          title: "Sending Test Email...",
-          description: `An email has been sent to ${emailSettings.smtpUsername} to verify the settings.`,
-      });
+  const handleSendTestEmail = async () => {
+      setIsTestingEmail(true);
+      setEmailTestResult(null);
+      const result = await testEmailConnection(emailSettings);
+      setEmailTestResult(result);
+      setIsTestingEmail(false);
   }
 
   const handleMarkAsResolved = (logId: string) => {
@@ -320,32 +326,75 @@ export default function DeveloperPage() {
           <CardDescription>Configure the SMTP settings for sending email alerts.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="smtpServer">SMTP Server</Label>
-                  <Input id="smtpServer" placeholder="e.g., smtp.gmail.com" value={emailSettings.smtpServer} onChange={(e) => setEmailSettings({...emailSettings, smtpServer: e.target.value})} />
-                </div>
+             <div className="grid md:grid-cols-2 gap-6">
                  <div className="space-y-2">
-                  <Label htmlFor="smtpPort">Port</Label>
-                  <Input id="smtpPort" type="number" placeholder="e.g., 587" value={emailSettings.smtpPort} onChange={(e) => setEmailSettings({...emailSettings, smtpPort: Number(e.target.value)})} />
-                </div>
-                 <div className="space-y-2">
-                  <Label htmlFor="smtpUsername">Username</Label>
-                  <Input id="smtpUsername" placeholder="e.g., user@example.com" value={emailSettings.smtpUsername} onChange={(e) => setEmailSettings({...emailSettings, smtpUsername: e.target.value})} />
-                </div>
-                 <div className="space-y-2">
-                  <Label htmlFor="smtpPasscode">App Password / Passcode</Label>
-                  <Input id="smtpPasscode" type="password" value={emailSettings.smtpPasscode} onChange={(e) => setEmailSettings({...emailSettings, smtpPasscode: e.target.value})} />
-                </div>
-            </div>
+                     <Label>Service Type</Label>
+                     <Select value={emailSettings.serviceType} onValueChange={(value) => setEmailSettings({...getEmailSettings(), serviceType: value as any })}>
+                         <SelectTrigger>
+                             <SelectValue placeholder="Select a service type" />
+                         </SelectTrigger>
+                         <SelectContent>
+                            <SelectItem value="app_password">Google / App Passcode</SelectItem>
+                            <SelectItem value="smtp">Custom SMTP</SelectItem>
+                         </SelectContent>
+                     </Select>
+                 </div>
+                 {emailSettings.serviceType === 'app_password' && (
+                     <>
+                        <div className="space-y-2">
+                            <Label htmlFor="email">Email Address</Label>
+                            <Input id="email" placeholder="user@gmail.com" value={emailSettings.email} onChange={(e) => setEmailSettings({...emailSettings, email: e.target.value})} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="passcode">App Passcode</Label>
+                            <Input id="passcode" type="password" value={emailSettings.passcode} onChange={(e) => setEmailSettings({...emailSettings, passcode: e.target.value})} />
+                        </div>
+                     </>
+                 )}
+                  {emailSettings.serviceType === 'smtp' && (
+                     <>
+                        <div className="space-y-2">
+                            <Label htmlFor="smtpServer">SMTP Server</Label>
+                            <Input id="smtpServer" placeholder="e.g., smtp.example.com" value={emailSettings.smtpServer} onChange={(e) => setEmailSettings({...emailSettings, smtpServer: e.target.value})} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="smtpPort">SMTP Port</Label>
+                            <Input id="smtpPort" type="number" placeholder="587" value={emailSettings.smtpPort} onChange={(e) => setEmailSettings({...emailSettings, smtpPort: Number(e.target.value)})} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="smtpUsername">SMTP Username</Label>
+                            <Input id="smtpUsername" placeholder="user@example.com" value={emailSettings.smtpUsername} onChange={(e) => setEmailSettings({...emailSettings, smtpUsername: e.target.value})} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="smtpPassword">SMTP Password</Label>
+                            <Input id="smtpPassword" type="password" value={emailSettings.smtpPassword} onChange={(e) => setEmailSettings({...emailSettings, smtpPassword: e.target.value})} />
+                        </div>
+                     </>
+                 )}
+             </div>
+
+              {emailTestResult && (
+                    <Alert variant={emailTestResult.success ? "default" : "destructive"} className={emailTestResult.success ? "border-green-500 bg-green-50 text-green-900" : ""}>
+                        {emailTestResult.success ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                        <AlertTitle>{emailTestResult.success ? 'Success' : 'Error'}</AlertTitle>
+                        <AlertDescription>
+                        {emailTestResult.message}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
             <div className="flex gap-2">
-                 <Button onClick={handleSaveEmailSettings}>
+                 <Button onClick={handleSaveEmailSettings} disabled={isTestingEmail}>
                     <Save className="mr-2 h-4 w-4" />
                     Save Settings
                 </Button>
-                <Button variant="outline" onClick={handleSendTestEmail}>
-                    <Mail className="mr-2 h-4 w-4" />
-                    Send Test Email
+                <Button variant="outline" onClick={handleSendTestEmail} disabled={isTestingEmail}>
+                    {isTestingEmail ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <Mail className="mr-2 h-4 w-4" />
+                    )}
+                    Test Connection
                 </Button>
             </div>
         </CardContent>

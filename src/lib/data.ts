@@ -1,4 +1,5 @@
 
+
 import type { LucideIcon } from 'lucide-react';
 import { CheckCircle, Clock, FileText, Send, XCircle, UserX, ShieldQuestion } from 'lucide-react';
 
@@ -176,10 +177,14 @@ export interface BrandingSettings {
 }
 
 export interface EmailSettings {
-    smtpServer: string;
-    smtpPort: number;
-    smtpUsername: string;
-    smtpPasscode: string;
+    serviceType: 'app_password' | 'smtp';
+    email: string;
+    passcode?: string;
+    smtpServer?: string;
+    smtpPort?: number;
+    smtpUsername?: string;
+    smtpPassword?: string;
+    encryption?: 'none' | 'ssl' | 'starttls';
 }
 
 

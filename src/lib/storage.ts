@@ -1,5 +1,6 @@
 
 
+
 import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings } from './data';
 import { roleDetails } from '@/components/user-nav';
 
@@ -86,10 +87,12 @@ const setItem = <T>(key: string, value: T) => {
 // === Email Settings Functions ===
 export const getEmailSettings = (): EmailSettings => {
     return getItem<EmailSettings>(EMAIL_SETTINGS_KEY, {
+        serviceType: 'app_password',
+        email: 'your-email@gmail.com',
+        passcode: '',
         smtpServer: 'smtp.gmail.com',
         smtpPort: 587,
-        smtpUsername: 'youremail@gmail.com',
-        smtpPasscode: '',
+        encryption: 'starttls',
     });
 };
 
