@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail, Loader2, CheckCircle, XCircle } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail, Loader2, CheckCircle, XCircle, Link as LinkIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -76,7 +76,9 @@ export default function DeveloperPage() {
   const initialWorkflows: Workflow[] = [
     { id: 'leave', title: "Leave Request Workflow", steps: ['Faculty Advisor', 'Head of Department', 'Admin'], sla: 5 },
     { id: 'medical', title: "Medical Claim Workflow", steps: ['Admin', 'Accounts Department'], sla: 3 },
-    { id: 'on-duty', title: "On-Duty Request Workflow", steps: ['Faculty Advisor', 'HOD'], sla: 2 }
+    { id: 'on-duty', title: "On-Duty Request Workflow", steps: ['Faculty Advisor', 'HOD'], sla: 2 },
+    { id: 'certificate', title: "Certificate Request Workflow", steps: [], sla: 7 },
+    { id: 'other', title: "Other Request Workflow", steps: [], sla: 7 }
   ];
   const [workflows, setWorkflows] = useState<Workflow[]>(initialWorkflows);
 
@@ -288,35 +290,56 @@ export default function DeveloperPage() {
         </CardContent>
       </Card>
 
+      <div className="grid md:grid-cols-2 gap-6">
+        <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Palette className="h-6 w-6" />
+                Branding &amp; Customization
+              </CardTitle>
+              <CardDescription>Configure the look and feel of the application.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="universityName">University Name</Label>
+                      <Input id="universityName" placeholder="e.g., NetLink University" value={branding.name} onChange={(e) => setBranding({...branding, name: e.target.value})} />
+                      <p className="text-sm text-muted-foreground">Used on all official documents.</p>
+                    </div>
+                     <div className="space-y-2">
+                      <Label htmlFor="hotline">Support Hotline</Label>
+                      <Input id="hotline" placeholder="e.g., 1-800-123-4567" value={branding.hotline} onChange={(e) => setBranding({...branding, hotline: e.target.value})} />
+                       <p className="text-sm text-muted-foreground">Shown on the login page.</p>
+                    </div>
+                </div>
+                <Button onClick={handleSaveBranding}>
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Branding Settings
+                </Button>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <GitBranch className="h-6 w-6" />
+                Module &amp; Role Mapping
+              </CardTitle>
+              <CardDescription>Assign special roles like HOD or Dean to staff members.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                    Role and module permissions are assigned in the <strong>User Management</strong> section. You can edit any user to grant them access to modules like HOD, Dean, etc.
+                </p>
+                <Button asChild>
+                    <Link href="/admin/user-management">
+                        <LinkIcon className="mr-2 h-4 w-4" />
+                        Manage User Roles
+                    </Link>
+                </Button>
+            </CardContent>
+        </Card>
+      </div>
 
-       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Palette className="h-6 w-6" />
-            Branding &amp; Customization
-          </CardTitle>
-          <CardDescription>Configure the look and feel of the application.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="universityName">University Name</Label>
-                  <Input id="universityName" placeholder="e.g., NetLink University" value={branding.name} onChange={(e) => setBranding({...branding, name: e.target.value})} />
-                  <p className="text-sm text-muted-foreground">This name will be used on all official documents and headers.</p>
-                </div>
-                 <div className="space-y-2">
-                  <Label htmlFor="hotline">Support Hotline</Label>
-                  <Input id="hotline" placeholder="e.g., 1-800-123-4567" value={branding.hotline} onChange={(e) => setBranding({...branding, hotline: e.target.value})} />
-                   <p className="text-sm text-muted-foreground">This phone number will be shown in the login page header.</p>
-                </div>
-            </div>
-            <Button onClick={handleSaveBranding}>
-              <Save className="mr-2 h-4 w-4" />
-              Save Branding Settings
-            </Button>
-        </CardContent>
-      </Card>
-      
        <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
