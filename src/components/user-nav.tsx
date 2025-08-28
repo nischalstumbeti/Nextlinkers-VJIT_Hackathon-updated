@@ -38,11 +38,6 @@ export const roleDetails = {
     email: "faculty.user@netlink.edu",
     avatar: "F"
   },
-  hod: {
-    name: "HOD User",
-    email: "hod.user@netlink.edu",
-    avatar: "HOD"
-  },
   developer: {
     name: "Developer User",
     email: "developer.user@netlink.edu",
