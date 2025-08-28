@@ -214,7 +214,7 @@ const initializeDefaultUsers = () => {
         let allowedRoles: User['role'][];
         if (isDeveloper) {
              allowedRoles = Object.keys(roleDetails).map(r => r as User['role']
-             ).concat(['hod', 'dean']);
+             ).concat(['hod', 'dean', 'certification_officer']);
         } else {
             allowedRoles = [userRole];
         }
@@ -262,6 +262,23 @@ export const saveUser = (user: User) => {
     }
     setItem(USERS_KEY, users);
 }
+
+// === Login History Functions ===
+
+export const getLoginHistory = (): LoginHistoryEntry[] => {
+    return getItem<LoginHistoryEntry[]>(LOGIN_HISTORY_KEY, []);
+};
+
+export const saveLoginHistory = (entry: Omit<LoginHistoryEntry, 'id'| 'time'>) => {
+    const history = getLoginHistory();
+    const newEntry: LoginHistoryEntry = {
+        ...entry,
+        id: `LOG-${Date.now().toString().slice(-6)}`,
+        time: new Date().toLocaleString(),
+    };
+    history.unshift(newEntry);
+    setItem(LOGIN_HISTORY_KEY, history);
+};
 
 
 // === Request Functions ===
@@ -372,25 +389,6 @@ export const saveStaff = (newStaff: Omit<Staff, 'photoUrl'> & { photoUrl?: strin
   staff.push(newStaff as Staff);
   setItem(STAFF_KEY, staff);
 };
-
-
-// === Login History Functions ===
-
-export const getLoginHistory = (): LoginHistoryEntry[] => {
-    return getItem<LoginHistoryEntry[]>(LOGIN_HISTORY_KEY, []);
-};
-
-export const saveLoginHistory = (entry: Omit<LoginHistoryEntry, 'id'| 'time'>) => {
-    const history = getLoginHistory();
-    const newEntry: LoginHistoryEntry = {
-        ...entry,
-        id: `LOG-${Date.now().toString().slice(-6)}`,
-        time: new Date().toLocaleString(),
-    };
-    history.unshift(newEntry);
-    setItem(LOGIN_HISTORY_KEY, history);
-};
-
 
 // === Faculty Mapping Functions ===
 export interface FacultyMapping {
