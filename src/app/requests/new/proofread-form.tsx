@@ -169,8 +169,8 @@ export function ProofreadForm() {
       updatedAt: new Date().toISOString(),
       attachmentUrl: values.attachment,
       attachmentName: newAttachmentName,
-      ...values,
       dates: dates, // Add the constructed dates object
+      ...values,
     };
     
     saveRequest(requestToSave);
@@ -348,6 +348,7 @@ export function ProofreadForm() {
   
   const BonafideCertificateForm = () => (
       <div className="space-y-8">
+        <UserDetailsDisplay />
         <FormField
             control={form.control}
             name="purpose"
@@ -415,7 +416,7 @@ export function ProofreadForm() {
             name="requestText"
             render={({ field }) => (
                 <FormItem>
-                <FormLabel>Additional Details (Optional)</FormLabel>
+                <FormLabel>Additional Details (if purpose is 'Other')</FormLabel>
                 <FormControl>
                     <Textarea
                     placeholder="Provide any additional details for the certificate..."
@@ -470,6 +471,7 @@ export function ProofreadForm() {
 
     const GeneralRequestForm = () => (
     <>
+      <UserDetailsDisplay />
       <FormField
           control={form.control}
           name="requestText"
@@ -516,16 +518,18 @@ export function ProofreadForm() {
                     field.onChange(value);
                     const currentValues = form.getValues();
                     form.reset({
-                        ...currentValues,
                         requestType: value,
-                        // Reset fields that are not common
+                        // Reset all other fields to default
+                        requestText: "",
                         reason: "",
                         dateFrom: "",
                         dateTo: "",
                         attachment: null,
                         eventName: "",
                         eventPlace: "",
-                        requestText: ""
+                        purpose: "",
+                        parentName: "",
+                        parentRelation: "S/o",
                     });
                     setAttachmentName("");
                     setAiResponse(null);
@@ -609,4 +613,3 @@ export function ProofreadForm() {
   );
 }
 
-    
