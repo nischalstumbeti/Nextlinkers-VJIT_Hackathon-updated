@@ -51,6 +51,11 @@ const formSchema = z.object({
   attachment: z.any().optional(),
   eventName: z.string().optional(),
   eventPlace: z.string().optional(),
+  // Bonafide specific fields
+  purpose: z.string().optional(),
+  parentName: z.string().optional(),
+  parentRelation: z.string().optional(),
+
 }).refine(data => {
     if (['leave', 'medical', 'on-duty'].includes(data.requestType)) {
         return !!data.dateFrom && !!data.dateTo;
@@ -59,6 +64,14 @@ const formSchema = z.object({
 }, {
     message: "Both from and to dates are required.",
     path: ["dateFrom"], // Can point to one of the fields
+}).refine(data => {
+    if (data.requestType === 'bonafide') {
+        return !!data.purpose;
+    }
+    return true;
+}, {
+    message: "Purpose is required for a bonafide certificate.",
+    path: ["purpose"]
 });
 
 export function ProofreadForm() {
@@ -89,6 +102,9 @@ export function ProofreadForm() {
       attachment: null,
       eventName: "",
       eventPlace: "",
+      purpose: "",
+      parentName: "",
+      parentRelation: "S/o",
     },
   });
   
@@ -329,6 +345,91 @@ export function ProofreadForm() {
         </FormDescription>
     </CommonRequestFields>
   )
+  
+  const BonafideCertificateForm = () => (
+      <div className="space-y-8">
+        <FormField
+            control={form.control}
+            name="purpose"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Purpose of Certificate</FormLabel>
+                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select the purpose" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Loan">Education Loan</SelectItem>
+                    <SelectItem value="Passport">Passport Application</SelectItem>
+                    <SelectItem value="Visa">Visa Application</SelectItem>
+                    <SelectItem value="Travel">Travel Concession</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <div className="grid md:grid-cols-2 gap-8">
+              <FormField
+                control={form.control}
+                name="parentName"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Parent/Guardian Name</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., John Doe Sr." {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+              <FormField
+                control={form.control}
+                name="parentRelation"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Relationship</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                                <SelectTrigger>
+                                <SelectValue placeholder="Select relationship" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                <SelectItem value="S/o">Son of (S/o)</SelectItem>
+                                <SelectItem value="D/o">Daughter of (D/o)</SelectItem>
+                                <SelectItem value="M/o">Mother of (M/o)</SelectItem>
+                                <SelectItem value="G/o">Guardian of (G/o)</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+           </div>
+         <FormField
+            control={form.control}
+            name="requestText"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Additional Details (Optional)</FormLabel>
+                <FormControl>
+                    <Textarea
+                    placeholder="Provide any additional details for the certificate..."
+                    className="min-h-[100px]"
+                    {...field}
+                    />
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
+        />
+        <FormSubmitButton />
+    </div>
+  )
 
   const OnDutyRequestForm = () => (
      <CommonRequestFields>
@@ -438,7 +539,7 @@ export function ProofreadForm() {
                     <SelectItem value="leave">Leave Request</SelectItem>
                     <SelectItem value="medical">Medical Claim</SelectItem>
                     <SelectItem value="on-duty">On-Duty Claim</SelectItem>
-                    <SelectItem value="certificate">Certificate Request</SelectItem>
+                    <SelectItem value="bonafide">Bonafide Certificate</SelectItem>
                     <SelectItem value="other">Other Request</SelectItem>
                   </SelectContent>
                 </Select>
@@ -454,7 +555,8 @@ export function ProofreadForm() {
         {requestType === 'leave' && <LeaveRequestForm />}
         {requestType === 'medical' && <MedicalRequestForm />}
         {requestType === 'on-duty' && <OnDutyRequestForm />}
-        {requestType && ['certificate', 'other'].includes(requestType) && <GeneralRequestForm />}
+        {requestType === 'bonafide' && <BonafideCertificateForm />}
+        {requestType && ['other'].includes(requestType) && <GeneralRequestForm />}
 
         {isProofreading && (
             <div className="flex items-center justify-center rounded-lg border border-dashed p-8">

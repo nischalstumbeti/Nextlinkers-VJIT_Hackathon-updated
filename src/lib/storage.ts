@@ -114,8 +114,10 @@ export const deletePublicNotification = (id: string) => {
 const initializeDefaultUsers = (): User[] => {
     const developerRole: Role = 'developer';
     const adminRole: Role = 'admin';
+    const certOfficerRole: Role = 'certification_officer';
     const devDetails = roleDetails[developerRole];
     const adminDetails = roleDetails[adminRole];
+    const certDetails = roleDetails[certOfficerRole];
     
     const defaultUsers: User[] = [
       {
@@ -135,18 +137,27 @@ const initializeDefaultUsers = (): User[] => {
         role: adminRole,
         defaultRole: adminRole,
         allowedRoles: [adminRole, 'student', 'faculty']
+      },
+      {
+        name: certDetails.name,
+        userId: certDetails.email,
+        email: certDetails.email,
+        password: "123",
+        role: certOfficerRole,
+        defaultRole: certOfficerRole,
+        allowedRoles: [certOfficerRole]
       }
     ];
 
     setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v15', 'true');
+    localStorage.setItem('users_initialized_v16', 'true');
     return defaultUsers;
 };
 
 export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
     let users = getItem<User[]>(USERS_KEY, []);
-    if (users.length === 0 && !localStorage.getItem('users_initialized_v15')) {
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v16')) {
         users = initializeDefaultUsers();
     }
     return users;
@@ -333,7 +344,7 @@ export const getAllRequests = (): UserRequest[] => {
 
 export const getCertificateRequests = (): UserRequest[] => {
     const allRequests = getAllRequests();
-    return allRequests.filter(req => req.requestType === 'certificate');
+    return allRequests.filter(req => req.requestType === 'bonafide');
 };
 
 
@@ -448,5 +459,7 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
+
+    
 
     

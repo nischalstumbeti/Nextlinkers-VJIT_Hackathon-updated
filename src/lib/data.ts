@@ -88,6 +88,10 @@ export interface UserRequest {
     dateFrom?: string;
     dateTo?: string;
     rejectionReason?: string;
+    // Bonafide specific fields
+    purpose?: 'Loan' | 'Passport' | 'Visa' | 'Travel' | 'Other';
+    parentName?: string;
+    parentRelation?: 'S/o' | 'D/o' | 'M/o' | 'G/o';
 }
 
 export interface ApprovalItem extends UserRequest {}
@@ -223,5 +227,7 @@ export const getSlaClass = (sla: string) => {
     if (sla.toLowerCase().includes('on time')) return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
     return 'bg-secondary text-secondary-foreground';
 };
+
+    
 
     

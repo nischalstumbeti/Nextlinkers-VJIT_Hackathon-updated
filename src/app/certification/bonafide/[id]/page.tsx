@@ -21,3 +21,5 @@ export default function BonafideDocumentPage() {
 
   return <DocumentViewer request={request} />;
 }
+
+    

@@ -78,8 +78,8 @@ function DeveloperConsole() {
     { id: 'leave', title: "Leave Request Workflow", steps: ['Faculty Advisor', 'Head of Department', 'Admin'], sla: 5 },
     { id: 'medical', title: "Medical Claim Workflow", steps: ['Admin', 'Accounts Department'], sla: 3 },
     { id: 'on-duty', title: "On-Duty Request Workflow", steps: ['Faculty Advisor', 'HOD'], sla: 2 },
-    { id: 'certificate', title: "Certificate Request Workflow", steps: [], sla: 7 },
-    { id: 'other', title: "Other Request Workflow", steps: [], sla: 7 }
+    { id: 'bonafide', title: "Bonafide Certificate Workflow", steps: ['Certification Officer'], sla: 7 },
+    { id: 'other', title: "Other Request Workflow", steps: ['Admin'], sla: 7 }
   ];
   const [workflows, setWorkflows] = useState<Workflow[]>(initialWorkflows);
 
@@ -92,6 +92,8 @@ function DeveloperConsole() {
     const storedWorkflows = JSON.parse(localStorage.getItem("appWorkflows") || "null");
     if (storedWorkflows) {
       setWorkflows(storedWorkflows);
+    } else {
+      localStorage.setItem("appWorkflows", JSON.stringify(initialWorkflows));
     }
   }, []);
 
@@ -599,3 +601,5 @@ export default function DeveloperPage() {
         </div>
     );
 }
+
+    

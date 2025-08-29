@@ -48,6 +48,12 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
     backgroundRepeat: 'repeat',
   };
 
+  const getAcademicYear = (batch: string) => {
+    const startYear = parseInt(batch);
+    const endYear = startYear + 4;
+    return `${startYear}-${endYear}`;
+  }
+
 
   return (
     <div className="space-y-6">
@@ -90,21 +96,21 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
             
             <section className="space-y-6 text-lg leading-relaxed">
                 <div className="flex justify-between">
-                    <span>Ref No: {request.id}</span>
+                    <span>Ref No: KARE/CERT/{request.purpose?.toUpperCase()}/{getAcademicYear(studentDetails.batch)}/{request.id.split('-')[1]}</span>
                     <span>Date: {new Date().toLocaleDateString('en-GB')}</span>
                 </div>
 
                 <p className="pt-6">
-                    This is to certify that <strong className="font-semibold">{studentDetails.username}</strong> (Registration No: <strong className="font-semibold">{studentDetails.regNo}</strong>) is a bonafide student of this university.
+                    This is to certify that <strong className="font-semibold">{studentDetails.username}</strong> (Registration No: <strong className="font-semibold">{studentDetails.regNo}</strong>), {request.parentRelation} <strong className="font-semibold">{request.parentName}</strong>, is a bonafide student of this university.
                 </p>
                 <p>
-                    {studentDetails.gender === 'male' ? 'He' : 'She'} is pursuing a course in <strong className="font-semibold">{studentDetails.department}</strong>, admitted in the academic year <strong className="font-semibold">{studentDetails.batch}</strong>.
+                    {studentDetails.gender === 'male' ? 'He' : 'She'} is pursuing a course in <strong className="font-semibold">{studentDetails.department}</strong>, admitted in the academic year <strong className="font-semibold">{getAcademicYear(studentDetails.batch)}</strong>.
                 </p>
                 <p>
                     As per our records, {studentDetails.gender === 'male' ? 'his' : 'her'} date of birth is <strong className="font-semibold">{new Date(studentDetails.dob).toLocaleDateString('en-GB')}</strong>.
                 </p>
                  <p>
-                    This certificate is issued upon the request of the student for the purpose of "{request.requestText || 'General Use'}".
+                    This certificate is issued upon the request of the student for the purpose of "{request.purpose}".
                 </p>
                  <p className="pt-6">
                     We wish {studentDetails.gender === 'male' ? 'him' : 'her'} all the best in {studentDetails.gender === 'male' ? 'his' : 'her'} future endeavors.
@@ -129,3 +135,5 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
     </div>
   )
 }
+
+    

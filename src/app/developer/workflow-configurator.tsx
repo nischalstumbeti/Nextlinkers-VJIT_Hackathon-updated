@@ -35,6 +35,7 @@ const availableRoles = [
     "Admin", 
     "Accounts Department", 
     "HOD",
+    "Certification Officer",
     ...Object.values(roleDetails).map(r => r.name)
 ];
 // Remove duplicates
@@ -137,3 +138,5 @@ export function WorkflowConfigurator({ workflow, onSave }: WorkflowConfiguratorP
     </div>
   );
 }
+
+    
