@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bot, User, Send, Sparkles, Wand2, Upload } from "lucide-react";
+import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { User as UserType, GrievanceType, GrievanceField } from "@/lib/data";
 import Link from 'next/link';
@@ -73,6 +73,14 @@ interface GrievanceData {
     confidentialType?: 'harassment' | 'posh' | 'ragging' | 'default';
 }
 
+const initialActions = [
+    { id: 'create_request', label: 'Create Service Request', icon: Briefcase, action: () => 'new request' },
+    { id: 'view_requests', label: 'View My Requests', icon: FileText, action: () => 'my requests' },
+    { id: 'check_notifications', label: 'Check Notifications', icon: Bell, action: () => 'my notifications' },
+    { id: 'lodge_grievance', label: 'Lodge a Grievance', icon: AlertOctagon, action: () => 'grievance' },
+    { id: 'file_report', label: 'File a Confidential Report', icon: ShieldQuestion, action: () => 'confidential report' },
+]
+
 
 // A simple markdown to React component converter
 const MarkdownContent = ({ content }: { content: string }) => {
@@ -122,6 +130,10 @@ export function InternalChatbot({ user }: { user: UserType }) {
         setConversationState('IDLE');
         setNewRequestData({});
         setGrievanceData({});
+        // After a small delay, show the initial options again
+        setTimeout(() => {
+            addMessage("How else can I help you?", false);
+        }, 500)
   }
   
   const proceedToConfirmation = (data: NewRequestData) => {
@@ -670,6 +682,10 @@ export function InternalChatbot({ user }: { user: UserType }) {
        }
   };
 
+  const handleActionClick = (action: () => string) => {
+    handleSend(action());
+  }
+
 
   const initializeChat = useCallback(() => {
     if(messages.length === 0) {
@@ -697,13 +713,15 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
   }, [messages, isBotTyping]);
   
-  const handleSend = async () => {
-    if (input.trim() === "") return;
+  const handleSend = async (textOverride?: string) => {
+    const messageToSend = textOverride || input;
+    if (messageToSend.trim() === "") return;
 
-    addMessage(input, true);
+    if (!textOverride) {
+        addMessage(messageToSend, true);
+    }
     
     setIsBotTyping(true);
-    const messageToSend = input;
     setInput("");
 
     // Simulate thinking time
@@ -714,6 +732,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
   };
 
   const isAwaitingAttachment = conversationState.endsWith('_AWAITING_ATTACHMENT') || conversationState === 'CONFIDENTIAL_AWAITING_EVIDENCE';
+  const showInitialActions = conversationState === 'IDLE' && messages.length > 0;
 
   return (
     <>
@@ -776,6 +795,21 @@ export function InternalChatbot({ user }: { user: UserType }) {
                         </div>
                     </div>
                 )}
+                 {showInitialActions && !isBotTyping && (
+                    <div className="space-y-2 animate-in fade-in-50 duration-500">
+                        {initialActions.map((action) => (
+                            <Button 
+                                key={action.id} 
+                                variant="outline" 
+                                className="w-full justify-start h-auto py-2"
+                                onClick={() => handleActionClick(action.action)}
+                            >
+                                <action.icon className="mr-3 h-4 w-4 text-primary/80" />
+                                {action.label}
+                            </Button>
+                        ))}
+                    </div>
+                 )}
               </div>
             </ScrollArea>
              <div className="px-6 py-4 border-t bg-background/70">
@@ -803,7 +837,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                         onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                         placeholder="Ask about your requests..."
                         className="bg-background focus:bg-white"
-                        disabled={isBotTyping}
+                        disabled={isBotTyping || showInitialActions}
                     />
                     <Button onClick={() => handleSend()} size="icon" className="shrink-0" disabled={isBotTyping || !input.trim()}>
                         <Send className="h-4 w-4" />
@@ -817,3 +851,5 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
+
+    
