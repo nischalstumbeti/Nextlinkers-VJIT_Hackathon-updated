@@ -1,6 +1,6 @@
 
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role } from './data';
 import { roleDetails } from '@/components/user-nav';
 
 const REQUESTS_KEY = 'netlink_requests';
@@ -86,7 +86,7 @@ const setItem = <T>(key: string, value: T) => {
 // === User Functions ===
 
 const initializeDefaultUsers = () => {
-    const developerRole = 'developer';
+    const developerRole: Role = 'developer';
     const developerDetails = roleDetails[developerRole];
     
     const defaultUsers: User[] = [
@@ -101,7 +101,7 @@ const initializeDefaultUsers = () => {
     ];
 
     setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v11', 'true'); // Incremented version to ensure re-initialization
+    localStorage.setItem('users_initialized_v11', 'true');
     return defaultUsers;
 };
 
