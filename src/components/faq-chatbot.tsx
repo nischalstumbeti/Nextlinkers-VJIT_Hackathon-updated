@@ -3,12 +3,11 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MessageSquare, Send, Bot, User, Loader2 } from "lucide-react";
-import { askFaq } from "@/ai/flows/faq-flow";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { MessageSquare, Send, Bot, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getBranding } from "@/lib/storage";
 
@@ -17,13 +16,69 @@ interface Message {
   isUser: boolean;
 }
 
+const getBotResponse = (userInput: string, universityName: string): string => {
+    const lowerInput = userInput.toLowerCase();
+
+    // Keywords and their corresponding answers
+    const faqMap: { keywords: string[], answer: string }[] = [
+        {
+            keywords: ["hello", "hi", "hey"],
+            answer: `Hello! I'm the FAQ bot for ${universityName}. How can I assist you today? You can ask me about logging in, submitting requests, or other features.`
+        },
+        {
+            keywords: ["login", "log in", "signin", "sign in"],
+            answer: "On the login page, you can select your user profile from the dropdown list. This is a simplified login for this prototype version of the application. In a real application, you would use a username and password."
+        },
+        {
+            keywords: ["request", "submit", "apply", "leave", "bonafide"],
+            answer: `After logging in, go to "Service Requests" > "New Request". Fill out the form for the type of request you need (like leave, bonafide certificates, etc.). You can even use an AI assistant to help you proofread it before submitting.`
+        },
+        {
+            keywords: ["track", "status"],
+            answer: `You can track the status of your submissions by navigating to "Service Requests" > "My Requests" after you log in.`
+        },
+        {
+            keywords: ["password", "reset"],
+            answer: `You can change your password by logging in and going to the "Profile" page. You'll find a "Change Password" button there.`
+        },
+        {
+            keywords: ["grades", "marks"],
+            answer: "Grades and mark sheets are not available in this portal. Please check the official university website for academic results."
+        },
+        {
+            keywords: ["security", "history"],
+            answer: `You can view your recent login activity on the "Login History" page. If you see a login attempt you don't recognize, you can click the "Investigate" button and then "Report this Log" to create a security incident.`
+        },
+        {
+            keywords: ["calendar", "academic"],
+            answer: "You can find the academic calendar on the university's main website, usually under the 'Academics' section."
+        },
+        {
+            keywords: ["support", "contact", "help"],
+            answer: "For technical support with the NetLink portal, please email support@netlink.edu."
+        },
+        {
+            keywords: ["thank", "thanks"],
+            answer: "You're welcome! Is there anything else I can help you with?"
+        }
+    ];
+
+    for (const item of faqMap) {
+        if (item.keywords.some(keyword => lowerInput.includes(keyword))) {
+            return item.answer;
+        }
+    }
+
+    return "I'm sorry, I don't have information about that. Please try asking a different question, or contact support if you need further assistance.";
+};
+
+
 export function FaqChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { text: "Hello! I'm the NetLink FAQ bot. How can I help you today?", isUser: false }
+    { text: "Hello! I'm a helpful assistant. How can I help you today?", isUser: false }
   ]);
   const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
 
@@ -31,6 +86,14 @@ export function FaqChatbot() {
     if (isOpen) {
         const branding = getBranding();
         setUniversityName(branding.name);
+        // Update the initial message with the correct university name
+        setMessages(prev => {
+            const newMessages = [...prev];
+            if (newMessages.length > 0 && !newMessages[0].isUser) {
+                newMessages[0].text = `Hello! I'm the FAQ bot for ${branding.name}. How can I assist you?`;
+            }
+            return newMessages;
+        });
     }
   }, [isOpen]);
 
@@ -43,25 +106,15 @@ export function FaqChatbot() {
     }
   }, [messages]);
 
-  const handleSend = async () => {
+  const handleSend = () => {
     if (input.trim() === "") return;
 
     const userMessage: Message = { text: input, isUser: true };
-    setMessages(prev => [...prev, userMessage]);
+    const botResponse = getBotResponse(input, universityName);
+    const botMessage: Message = { text: botResponse, isUser: false };
+    
+    setMessages(prev => [...prev, userMessage, botMessage]);
     setInput("");
-    setIsLoading(true);
-
-    try {
-      const response = await askFaq({ question: input, universityName });
-      const botMessage: Message = { text: response.answer, isUser: false };
-      setMessages(prev => [...prev, botMessage]);
-    } catch (error) {
-      console.error("FAQ Bot Error:", error);
-      const errorMessage: Message = { text: "Sorry, I'm having trouble connecting. Please try again later.", isUser: false };
-      setMessages(prev => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   return (
@@ -104,16 +157,6 @@ export function FaqChatbot() {
                     )}
                   </div>
                 ))}
-                {isLoading && (
-                    <div className="flex items-start gap-3">
-                         <Avatar className="h-8 w-8">
-                            <AvatarFallback><Bot size={20}/></AvatarFallback>
-                        </Avatar>
-                         <div className="bg-muted rounded-lg p-3">
-                            <Loader2 className="h-5 w-5 animate-spin" />
-                         </div>
-                    </div>
-                )}
               </div>
             </ScrollArea>
             <div className="flex items-center gap-2">
@@ -122,9 +165,8 @@ export function FaqChatbot() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Type your question..."
-                disabled={isLoading}
               />
-              <Button onClick={handleSend} disabled={isLoading}>
+              <Button onClick={handleSend}>
                 <Send className="h-4 w-4" />
                 <span className="sr-only">Send</span>
               </Button>
