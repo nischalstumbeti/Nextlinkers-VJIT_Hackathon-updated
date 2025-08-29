@@ -9,10 +9,9 @@ import { getAllFeedbackSubmissions, getFeedbackSurveys } from "@/lib/storage";
 import type { FeedbackSubmission, FeedbackSurvey } from "@/lib/data";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Wand2, Loader2, Sparkles, AlertCircle } from "lucide-react";
-import { summarizeFeedback, type SummarizeFeedbackOutput } from "@/ai/flows/summarize-feedback-flow";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { List, Star, MessageSquareText } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
@@ -20,9 +19,6 @@ export default function FeedbackReportsPage() {
     const [submissions, setSubmissions] = useState<FeedbackSubmission[]>([]);
     const [surveys, setSurveys] = useState<FeedbackSurvey[]>([]);
     const [selectedSurveyId, setSelectedSurveyId] = useState<string>('');
-    const [isSummarizing, setIsSummarizing] = useState(false);
-    const [summary, setSummary] = useState<SummarizeFeedbackOutput | null>(null);
-    const [summaryError, setSummaryError] = useState<string | null>(null);
 
     useEffect(() => {
         setSubmissions(getAllFeedbackSubmissions());
@@ -42,41 +38,56 @@ export default function FeedbackReportsPage() {
         return surveys.find(s => s.id === selectedSurveyId);
     }, [selectedSurveyId, surveys]);
 
-    const handleGenerateSummary = async () => {
-        if (!selectedSurvey) return;
+    const automatedReport = useMemo(() => {
+        if (!selectedSurvey || filteredSubmissions.length === 0) return null;
 
-        const textQuestions = selectedSurvey.questions.filter(q => q.type === 'text');
-        if (textQuestions.length === 0) {
-            setSummaryError("This survey has no open-ended questions to summarize.");
-            return;
-        }
+        const report = {
+            ratingQuestions: [] as any[],
+            selectQuestions: [] as any[],
+            textQuestions: [] as any[],
+        };
 
-        setIsSummarizing(true);
-        setSummary(null);
-        setSummaryError(null);
+        selectedSurvey.questions.forEach(question => {
+            const questionAnswers = filteredSubmissions
+                .map(s => s.answers.find(a => a.questionId === question.id)?.answer)
+                .filter(a => a !== undefined && a !== null && a !== '');
 
-        const feedbackData = textQuestions.map(question => {
-            return {
-                question: question.text,
-                answers: filteredSubmissions
-                    .map(s => s.answers.find(a => a.questionId === question.id)?.answer)
-                    .filter((a): a is string => typeof a === 'string' && a.trim() !== '')
-            };
+            if (question.type === 'rating') {
+                const numericAnswers = questionAnswers.map(a => Number(a)).filter(n => !isNaN(n));
+                const average = numericAnswers.reduce((acc, val) => acc + val, 0) / numericAnswers.length;
+                report.ratingQuestions.push({
+                    text: question.text,
+                    average: isNaN(average) ? 'N/A' : average.toFixed(2),
+                    count: numericAnswers.length
+                });
+            } else if (question.type === 'select' && question.options) {
+                const answerCounts = question.options.reduce((acc, option) => ({ ...acc, [option]: 0 }), {} as Record<string, number>);
+                questionAnswers.forEach(ans => {
+                    if (typeof ans === 'string' && answerCounts.hasOwnProperty(ans)) {
+                        answerCounts[ans]++;
+                    }
+                });
+                const totalAnswers = questionAnswers.length;
+                const optionsWithStats = question.options.map(option => ({
+                    name: option,
+                    count: answerCounts[option],
+                    percentage: totalAnswers > 0 ? (answerCounts[option] / totalAnswers) * 100 : 0
+                }));
+
+                report.selectQuestions.push({
+                    text: question.text,
+                    options: optionsWithStats
+                });
+            } else if (question.type === 'text') {
+                 report.textQuestions.push({
+                    text: question.text,
+                    count: questionAnswers.length
+                });
+            }
         });
 
-        try {
-            const result = await summarizeFeedback({
-                surveyTitle: selectedSurvey.title,
-                feedback: feedbackData
-            });
-            setSummary(result);
-        } catch (error) {
-            console.error("AI summarization failed:", error);
-            setSummaryError("An error occurred while generating the summary.");
-        } finally {
-            setIsSummarizing(false);
-        }
-    };
+        return report;
+    }, [selectedSurvey, filteredSubmissions]);
 
 
     const ratingCharts = useMemo(() => {
@@ -138,64 +149,67 @@ export default function FeedbackReportsPage() {
                        {filteredSubmissions.length === 0 ? (
                             <p className="text-muted-foreground text-center py-8">No submissions for this survey yet.</p>
                        ) : (
-                            <Button onClick={handleGenerateSummary} disabled={isSummarizing}>
-                                {isSummarizing ? (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                ) : (
-                                    <Wand2 className="mr-2 h-4 w-4" />
-                                )}
-                                Generate AI Summary
-                            </Button>
+                            <p className="text-sm text-muted-foreground">Automated report and detailed visualizations are available below.</p>
                        )}
                     </CardContent>
                 </Card>
-
-                 {isSummarizing && (
-                    <Card>
-                        <CardContent className="p-6 flex items-center justify-center text-muted-foreground">
-                            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                            <p>Analyzing feedback and generating summary...</p>
-                        </CardContent>
-                    </Card>
-                )}
-
-                 {summaryError && (
-                    <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>Error</AlertTitle>
-                        <AlertDescription>{summaryError}</AlertDescription>
-                    </Alert>
-                )}
-
-                {summary && (
-                    <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+                
+                {automatedReport && (
+                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Sparkles className="text-blue-600" />
-                                AI-Generated Summary
+                                <List className="text-primary" />
+                                Automated Report
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div>
-                                <h3 className="font-semibold">Overall Sentiment</h3>
-                                <Badge variant="outline" className="capitalize">{summary.sentiment}</Badge>
-                            </div>
-                            <div>
-                                <h3 className="font-semibold">Overall Summary</h3>
-                                <p className="text-sm text-muted-foreground">{summary.overallSummary}</p>
-                            </div>
-                             <div className="space-y-2">
-                                <h3 className="font-semibold">Question Summaries</h3>
-                                {summary.questionSummaries.map((qs, index) => (
-                                    <div key={index} className="p-3 border-l-2 border-blue-300 bg-background rounded-r-md">
-                                        <p className="font-medium text-sm">{qs.question}</p>
-                                        <p className="text-sm text-muted-foreground">{qs.summary}</p>
-                                    </div>
-                                ))}
-                            </div>
+                        <CardContent className="space-y-6">
+                            {automatedReport.ratingQuestions.length > 0 && (
+                                <div className="space-y-2">
+                                    <h3 className="font-semibold flex items-center gap-2"><Star className="h-4 w-4"/> Rating Question Averages</h3>
+                                    {automatedReport.ratingQuestions.map((q, i) => (
+                                        <div key={i} className="p-3 border-l-2 bg-background rounded-r-md">
+                                            <p className="font-medium text-sm">{q.text}</p>
+                                            <p className="text-sm text-muted-foreground">Average Rating: <Badge variant="secondary">{q.average} / 5</Badge> ({q.count} responses)</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                             {automatedReport.selectQuestions.length > 0 && (
+                                <div className="space-y-4">
+                                    <h3 className="font-semibold flex items-center gap-2"><List className="h-4 w-4"/> Select Question Distribution</h3>
+                                    {automatedReport.selectQuestions.map((q, i) => (
+                                         <div key={i} className="p-3 border-l-2 bg-background rounded-r-md space-y-3">
+                                            <p className="font-medium text-sm">{q.text}</p>
+                                            <div className="space-y-2">
+                                                {q.options.map((opt: any, j: number) => (
+                                                    <div key={j}>
+                                                        <div className="flex justify-between text-xs text-muted-foreground">
+                                                            <span>{opt.name}</span>
+                                                            <span>{opt.count} responses ({opt.percentage.toFixed(0)}%)</span>
+                                                        </div>
+                                                         <Progress value={opt.percentage} className="h-2" />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                             {automatedReport.textQuestions.length > 0 && (
+                                <div className="space-y-2">
+                                    <h3 className="font-semibold flex items-center gap-2"><MessageSquareText className="h-4 w-4"/> Text Question Responses</h3>
+                                     {automatedReport.textQuestions.map((q, i) => (
+                                        <div key={i} className="p-3 border-l-2 bg-background rounded-r-md">
+                                            <p className="font-medium text-sm">{q.text}</p>
+                                            <p className="text-sm text-muted-foreground">{q.count} responses received. View details below.</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 )}
+
 
                 {ratingCharts && ratingCharts.map(({ question, data }) => (
                     <Card key={question.id}>
