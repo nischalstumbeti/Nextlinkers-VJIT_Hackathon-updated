@@ -106,9 +106,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background/90 antialiased items-center justify-center p-4 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2228%22%20height%3D%2228%22%20viewBox%3D%220%200%2028%2028%22%3E%3Cg%20fill-rule%3D%22evenodd%22%3E%3Cg%20id%3D%22ssquare%22%20fill%3D%22%239C92AC%22%20fill-opacity%3D%220.1%22%3E%3Cpath%20d%3D%22M14%202c6.627%200%2012%205.373%2012%2012s-5.373%2012-12%2012S2%2020.627%202%2014%207.373%202%2014%202zM0%2014c0%207.732%206.268%2014%2014%2014s14-6.268%2014-14S21.732%200%2014%200%200%206.268%200%2014z%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E')] opacity-30"></div>
-        <Card className="w-full max-w-md shadow-2xl z-10 animate-in fade-in-50 zoom-in-95 duration-500">
+    <div className="flex min-h-screen flex-col antialiased items-center justify-center p-4 relative overflow-hidden bg-gradient-animation">
+        <Card className="w-full max-w-md shadow-2xl z-10 animate-in fade-in-50 zoom-in-95 duration-500 bg-background/80 backdrop-blur-sm">
             <CardHeader className="text-center">
                 <div className="flex justify-center items-center gap-2 mx-auto mb-4">
                     <Briefcase className="h-10 w-10 text-primary" />
@@ -190,5 +189,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    
