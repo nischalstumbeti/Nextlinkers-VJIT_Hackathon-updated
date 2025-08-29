@@ -8,19 +8,32 @@ import { MainNav } from '@/components/main-nav';
 import { Briefcase } from 'lucide-react';
 import React, { useState, useEffect } from "react";
 import { FaqChatbot } from "./faq-chatbot";
-import { getBranding } from "@/lib/storage";
+import { getBranding, getUserByEmail } from "@/lib/storage";
+import { OnHoldOverlay } from "./on-hold-overlay";
+import type { User } from "@/lib/data";
 
 export function AppRouterLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const [branding, setBranding] = useState({ name: 'NetLink' });
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
     const isLoginPage = pathname === '/login';
 
     useEffect(() => {
         setBranding(getBranding());
-    }, []);
+        const userEmail = localStorage.getItem("userEmail");
+        if (userEmail) {
+            setCurrentUser(getUserByEmail(userEmail));
+        } else {
+            setCurrentUser(null);
+        }
+    }, [pathname]);
 
     if (isLoginPage) {
         return <>{children}</>;
+    }
+    
+    if (currentUser?.onHold) {
+        return <OnHoldOverlay user={currentUser} />;
     }
 
     return (

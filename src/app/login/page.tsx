@@ -63,16 +63,17 @@ export default function LoginPage() {
   }, []);
 
   const handleLogin = (user: UserType) => {
-    // Check if the user is on hold
-    if (user.onHold) {
-        toast({
-            variant: "destructive",
-            title: "Account On Hold",
-            description: `${user.holdReason || 'Your account is temporarily suspended.'} Please contact your faculty advisor or an admin for more details.`,
-            duration: 10000,
-        });
-        return;
-    }
+    // This check is removed to allow on-hold users to log in
+    // and see the "glass door" overlay.
+    // if (user.onHold) {
+    //     toast({
+    //         variant: "destructive",
+    //         title: "Account On Hold",
+    //         description: `${user.holdReason || 'Your account is temporarily suspended.'} Please contact your faculty advisor or an admin for more details.`,
+    //         duration: 10000,
+    //     });
+    //     return;
+    // }
 
     const logDetails = generateLogDetails();
     
@@ -172,4 +173,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
