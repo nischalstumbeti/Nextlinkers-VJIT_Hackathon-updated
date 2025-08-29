@@ -68,6 +68,7 @@ export default function ProfilePage() {
             <div className="space-y-2">
                 <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
                 <p className="text-muted-foreground">{user.email}</p>
+                <p className="text-muted-foreground">User ID: {user.userId}</p>
                 <p className="text-sm capitalize">Role: {user.role}</p>
             </div>
         </CardContent>

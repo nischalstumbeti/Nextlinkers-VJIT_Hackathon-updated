@@ -4,40 +4,37 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { getUserByEmail, saveUser } from "@/lib/storage";
+import { getUserById, saveUser } from "@/lib/storage";
 import { useRouter } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { User } from "@/lib/data";
 
 export default function ChangePasswordPage() {
     const [oldPassword, setOldPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [email, setEmail] = useState<string | null>(null);
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
     const router = useRouter();
     const { toast } = useToast();
 
     useEffect(() => {
         const userEmail = localStorage.getItem('userEmail');
         if (userEmail) {
-            setEmail(userEmail);
+            // Fetch user by email to get their full data, including userId
+            const user = getUserByEmail(userEmail);
+            setCurrentUser(user);
         } else {
             router.push('/login');
         }
     }, [router]);
 
     const handleChangePassword = () => {
-        if (!email) return;
+        if (!currentUser) return;
 
-        const user = getUserByEmail(email);
-        if (!user) {
-            toast({ variant: "destructive", title: "Error", description: "User not found."});
-            return;
-        }
-
-        if (user.password !== oldPassword) {
+        if (currentUser.password !== oldPassword) {
             toast({ variant: "destructive", title: "Error", description: "Old password does not match."});
             return;
         }
@@ -47,12 +44,12 @@ export default function ChangePasswordPage() {
             return;
         }
 
-        if (newPassword.length < 8) {
-            toast({ variant: "destructive", title: "Error", description: "Password must be at least 8 characters."});
+        if (newPassword.length < 3) {
+            toast({ variant: "destructive", title: "Error", description: "Password must be at least 3 characters."});
             return;
         }
 
-        saveUser({ ...user, password: newPassword });
+        saveUser({ ...currentUser, password: newPassword });
 
         toast({ title: "Success", description: "Your password has been changed successfully." });
         router.push('/profile');

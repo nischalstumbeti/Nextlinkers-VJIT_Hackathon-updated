@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Briefcase, User, KeyRound, LogIn } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { getUserByEmail, saveLoginHistory, getAllUsers, getBranding } from "@/lib/storage";
+import { getUserById, saveLoginHistory, getAllUsers, getBranding } from "@/lib/storage";
 import type { Role } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,7 +52,7 @@ function setCookie(name: string, value: string, days: number) {
 export default function LoginPage() {
   const [isClient, setIsClient] = useState(false);
   const [branding, setBranding] = useState({ name: 'NetLink', hotline: '1-800-123-4567' });
-  const [email, setEmail] = useState("");
+  const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
   const { toast } = useToast();
@@ -64,7 +64,7 @@ export default function LoginPage() {
   }, []);
 
   const handleLogin = () => {
-      const user = getUserByEmail(email);
+      const user = getUserById(userId);
       const logDetails = generateLogDetails();
       
       if (user && user.password === password) {
@@ -78,7 +78,7 @@ export default function LoginPage() {
               status: 'Success',
               activity: `User logged in as ${user.role}.`,
               api: 'POST /api/auth/login',
-              userId: user.role,
+              userId: user.userId,
               userEmail: user.email,
           });
 
@@ -87,15 +87,15 @@ export default function LoginPage() {
            saveLoginHistory({
               ...logDetails,
               status: 'Failed',
-              activity: `Failed login attempt for email: ${email}.`,
+              activity: `Failed login attempt for user ID: ${userId}.`,
               api: 'POST /api/auth/login',
               userId: 'unknown',
-              userEmail: email,
+              userEmail: userId,
           });
           toast({
               variant: "destructive",
               title: "Login Failed",
-              description: "Invalid email or password.",
+              description: "Invalid User ID or password.",
           });
       }
   };
@@ -124,13 +124,13 @@ export default function LoginPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                   <div className="space-y-2">
-                      <Label htmlFor="email"><User className="inline-block mr-2 h-4 w-4" />Email</Label>
+                      <Label htmlFor="userId"><User className="inline-block mr-2 h-4 w-4" />User ID</Label>
                       <Input 
-                        id="email" 
-                        type="email" 
-                        placeholder="user@netlink.edu" 
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        id="userId" 
+                        type="text" 
+                        placeholder="e.g., dev" 
+                        value={userId}
+                        onChange={(e) => setUserId(e.target.value)}
                       />
                   </div>
                    <div className="space-y-2">

@@ -19,6 +19,7 @@ export type Role = 'student' | 'faculty' | 'developer' | 'admin' | 'auditor' | '
 
 export interface User {
     name: string;
+    userId: string; // Changed from email
     email: string;
     role: Role;
     password?: string;

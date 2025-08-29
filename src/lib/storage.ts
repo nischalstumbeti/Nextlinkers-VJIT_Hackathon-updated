@@ -92,8 +92,9 @@ const initializeDefaultUsers = () => {
     const defaultUsers: User[] = [
       {
         name: developerDetails.name,
+        userId: 'dev',
         email: developerDetails.email,
-        password: "123",
+        password: "123dev",
         role: developerRole,
         defaultRole: developerRole,
         allowedRoles: Object.keys(roleDetails).map(r => r as User['role'])
@@ -101,7 +102,7 @@ const initializeDefaultUsers = () => {
     ];
 
     setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v11', 'true');
+    localStorage.setItem('users_initialized_v12', 'true');
     return defaultUsers;
 };
 
@@ -109,10 +110,15 @@ export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
     let users = getItem<User[]>(USERS_KEY, []);
     // This now serves as the central, one-time initialization for the developer user.
-    if (users.length === 0 && !localStorage.getItem('users_initialized_v11')) {
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v12')) {
         return initializeDefaultUsers();
     }
     return users;
+}
+
+export const getUserById = (userId: string): User | null => {
+    const users = getAllUsers();
+    return users.find(u => u.userId.toLowerCase() === userId.toLowerCase()) || null;
 }
 
 export const getUserByEmail = (email: string): User | null => {
