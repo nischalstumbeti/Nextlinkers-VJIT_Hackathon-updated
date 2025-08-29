@@ -298,17 +298,7 @@ export const getAllUsers = (): User[] => {
     if (users.length === 0 && !localStorage.getItem('users_initialized_v16')) {
         users = initializeDefaultUsers();
     }
-    return users.map(u => {
-        // Simple migration for users without versioning
-        if (!u.versions) {
-            const { versions, ...rest } = u;
-            return {
-                ...u,
-                versions: [{ timestamp: new Date().toISOString(), data: rest }]
-            }
-        }
-        return u;
-    });
+    return users;
 };
 
 export const getUserById = (userId: string): User | null => {
@@ -321,34 +311,39 @@ export const getUserByEmail = (email: string): User | null => {
     return users.find(u => u.email.toLowerCase() === email.toLowerCase()) || null;
 };
 
-export const saveUser = (userToSave: Omit<User, 'versions'> & { versions?: any[] }) => {
+export const saveUser = (userToSave: User) => {
     let users = getAllUsers();
     const existingUserIndex = users.findIndex(u => u.email === userToSave.email);
-    const { versions, ...userData } = userToSave;
 
     if (existingUserIndex > -1) {
-        const existingUser = users[existingUserIndex];
+        const existingUser = { ...users[existingUserIndex] };
+        // Create a new version entry from the *current* state before updating
         const newVersion = {
             timestamp: new Date().toISOString(),
-            data: { ...existingUser, ...userData }
+            data: { ...existingUser } // Make a copy of the old data
         };
-        
-        const updatedUser = {
-            ...existingUser,
-            ...userData,
-            versions: [...(existingUser.versions || []), newVersion]
-        };
-        users[existingUserIndex] = updatedUser;
+        // Ensure versions array exists and add the new version
+        const versions = existingUser.versions ? [...existingUser.versions, newVersion] : [newVersion];
 
+        // Only keep the last, for example, 5 versions to prevent storage bloat
+        while (versions.length > 5) {
+            versions.shift();
+        }
+
+        users[existingUserIndex] = { ...existingUser, ...userToSave, versions };
     } else {
-         const newUser: User = {
-            ...userData,
-            versions: [{ timestamp: new Date().toISOString(), data: userData }]
+        // For new users, initialize with one version
+        const { versions, ...rest } = userToSave;
+        const newUser: User = {
+            ...rest,
+            versions: [{ timestamp: new Date().toISOString(), data: rest }]
         };
         users.push(newUser);
     }
+
     setItem(USERS_KEY, users);
 };
+
 
 export const deleteUser = (email: string) => {
     let users = getAllUsers();
@@ -615,12 +610,19 @@ export const saveStudent = (studentToSave: Student) => {
     
     if (existingIndex > -1) {
         const existingStudent = students[existingIndex];
+        // Create a new version entry from the *current* state before updating
         const newVersion = {
             timestamp: new Date().toISOString(),
-            data: existingStudent.current
+            data: { ...existingStudent.current } // Make a copy of the old data
         };
-        studentToSave.versions = [...(existingStudent.versions || []), newVersion];
-        students[existingIndex] = studentToSave;
+        const versions = existingStudent.versions ? [...existingStudent.versions, newVersion] : [newVersion];
+
+        // Only keep the last, for example, 5 versions
+        while (versions.length > 5) {
+            versions.shift();
+        }
+        
+        students[existingIndex] = { ...studentToSave, versions };
     } else {
         students.push(studentToSave);
     }
@@ -642,12 +644,19 @@ export const saveStaff = (staffToSave: Staff) => {
 
     if (existingIndex > -1) {
         const existingStaff = staffList[existingIndex];
+         // Create a new version entry from the *current* state before updating
         const newVersion = {
             timestamp: new Date().toISOString(),
-            data: existingStaff.current
+            data: { ...existingStaff.current } // Make a copy of the old data
         };
-        staffToSave.versions = [...(existingStaff.versions || []), newVersion];
-        staffList[existingIndex] = staffToSave;
+        const versions = existingStaff.versions ? [...existingStaff.versions, newVersion] : [newVersion];
+        
+        // Only keep the last, for example, 5 versions
+        while (versions.length > 5) {
+            versions.shift();
+        }
+
+        staffList[existingIndex] = { ...staffToSave, versions };
     } else {
         staffList.push(staffToSave);
     }
