@@ -67,12 +67,15 @@ export function FaqChatbot() {
     const kb = getFaqKnowledgeBase();
     setUniversityName(branding.name);
     setKnowledgeBase(kb);
-    const initialQuestions = kb.filter(q => !messages.some(m => m.text.toLowerCase() === q.question.toLowerCase()));
-    setAvailableQuestions(initialQuestions);
+    
     if(messages.length === 0) {
         setMessages([
           { id: `bot-${Date.now()}`, text: `Welcome to ${branding.name}! I'm your virtual assistant. How can I help you today?`, isUser: false }
         ]);
+        setAvailableQuestions(kb);
+    } else {
+        const askedQuestions = messages.filter(m => m.isUser).map(m => m.text.toLowerCase());
+        setAvailableQuestions(kb.filter(q => !askedQuestions.includes(q.question.toLowerCase())));
     }
     setShowQuestions(true);
   }, [isClient, messages.length]);
