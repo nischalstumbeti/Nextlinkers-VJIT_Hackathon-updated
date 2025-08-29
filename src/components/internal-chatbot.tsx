@@ -7,11 +7,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion } from "lucide-react";
+import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { User as UserType, GrievanceType, GrievanceField } from "@/lib/data";
 import Link from 'next/link';
-import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail } from "@/lib/storage";
+import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail, getFacultyMappings } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import QRCode from 'qrcode';
 
@@ -79,7 +79,12 @@ const initialActions = [
     { id: 'check_notifications', label: 'Check Notifications', icon: Bell, action: () => 'my notifications' },
     { id: 'lodge_grievance', label: 'Lodge a Grievance', icon: AlertOctagon, action: () => 'grievance' },
     { id: 'file_report', label: 'File a Confidential Report', icon: ShieldQuestion, action: () => 'confidential report' },
-]
+];
+
+const facultyActions = [
+    { id: 'check_approvals', label: 'Check Pending Approvals', icon: CheckCircle, action: () => 'approvals' },
+    { id: 'view_mentees', label: 'View My Mentees', icon: UserCheck, action: () => 'mentees' },
+];
 
 
 // A simple markdown to React component converter
@@ -659,6 +664,39 @@ export function InternalChatbot({ user }: { user: UserType }) {
         return;
     }
 
+    // Faculty-specific commands
+    if(user.role === 'faculty' || user.allowedRoles?.includes('faculty')) {
+        if(lowerMessage.includes('approval')) {
+            const pending = getAllRequests().filter(r => r.status === 'Pending');
+            if(pending.length === 0) {
+                addMessage("There are currently no requests pending approval.", false);
+            } else {
+                const approvalList = pending.map(r => `- **${r.id}** (${r.requestType}) from ${r.studentName}`).join('\n');
+                addMessage(`Here are the requests pending approval:\n${approvalList}\n\nYou can take action on these from the [Approvals page](/approvals).`, false);
+            }
+            return;
+        }
+
+        if(lowerMessage.includes('mentees')) {
+            const mappings = getFacultyMappings();
+            const myMentees = Object.entries(mappings).filter(([, mapping]) => mapping.facultyId === user.email).map(([groupKey]) => groupKey);
+            if(myMentees.length === 0) {
+                addMessage("You are not currently assigned as an advisor to any student groups.", false);
+            } else {
+                const students = getAllStudents();
+                const menteeList = students.filter(s => s.current && myMentees.includes(`${s.current.department.toUpperCase()}-${s.current.section}`));
+                if(menteeList.length === 0) {
+                    addMessage("You are assigned to groups, but no students from those groups are currently onboarded.", false);
+                } else {
+                    const studentNames = menteeList.map(s => `- ${s.current.username} (${s.current.regNo})`).join('\n');
+                    addMessage(`Here are your assigned mentees:\n${studentNames}\n\nYou can see more details on the [My Mentees page](/faculty/my-mentees).`, false);
+                }
+            }
+            return;
+        }
+    }
+
+
     // Greeting
     if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
         addMessage("Hello! How can I assist you with your service requests, notifications, or feedback today?", false);
@@ -773,6 +811,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
 
   const isAwaitingAttachment = conversationState.endsWith('_AWAITING_ATTACHMENT') || conversationState === 'CONFIDENTIAL_AWAITING_EVIDENCE';
   const showInitialActions = conversationState === 'IDLE' && messages.length > 0;
+  const isFaculty = user.role === 'faculty' || user.allowedRoles?.includes('faculty');
 
   return (
     <>
@@ -839,6 +878,17 @@ export function InternalChatbot({ user }: { user: UserType }) {
                     <div className="space-y-2 animate-in fade-in-50 duration-500">
                         {initialActions.map((action) => (
                             <Button 
+                                key={action.id} 
+                                variant="outline" 
+                                className="w-full justify-start h-auto py-2"
+                                onClick={() => handleActionClick(action.action)}
+                            >
+                                <action.icon className="mr-3 h-4 w-4 text-primary/80" />
+                                {action.label}
+                            </Button>
+                        ))}
+                        {isFaculty && facultyActions.map((action) => (
+                             <Button 
                                 key={action.id} 
                                 variant="outline" 
                                 className="w-full justify-start h-auto py-2"
