@@ -204,6 +204,33 @@ export interface EmailSettings {
     encryption?: 'none' | 'ssl' | 'starttls';
 }
 
+export interface GrievanceField {
+    id: string;
+    label: string;
+    type: 'text' | 'textarea' | 'select' | 'service_request_picker';
+    required: boolean;
+    options?: string[];
+}
+
+export interface GrievanceType {
+    id: string;
+    name: string;
+    severity: 'low' | 'medium' | 'high' | 'critical';
+    fields: GrievanceField[];
+}
+
+export interface GrievanceSubmission {
+    id: string;
+    userId: string;
+    userName: string;
+    grievanceTypeId: string;
+    grievanceTypeName: string;
+    severity: GrievanceType['severity'];
+    status: 'Submitted' | 'In-Review' | 'Resolved';
+    submittedAt: string;
+    data: Record<string, any>; // Key-value pairs from the dynamic form
+}
+
 
 export const getStatusClass = (status: UserRequest['status'] | IncidentStatus) => {
     switch (status) {

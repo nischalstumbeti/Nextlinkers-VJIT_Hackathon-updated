@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail, Loader2, CheckCircle, XCircle, Link as LinkIcon, Globe, Monitor, Smartphone, MessageCircle } from "lucide-react";
+import { GitBranch, Wrench, Database, Palette, Users, Save, ShieldAlert, CheckSquare, MessageSquare, Info, RefreshCcw, FileText, History, ClipboardList, PlusCircle, Mail, Loader2, CheckCircle, XCircle, Link as LinkIcon, Globe, Monitor, Smartphone, MessageCircle, AlertOctagon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -43,6 +43,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SurveysListPage from "./surveys/page";
 import FacultyMappingPage from "./faculty-mapping/page";
 import DatabaseViewerPage from "./database/page";
+import GrievanceTypesPage from "./grievances/page";
 
 
 type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted' | 'appealed';
@@ -583,6 +584,7 @@ export default function DeveloperPage() {
                     <TabsTrigger value="console">Console</TabsTrigger>
                     <TabsTrigger value="surveys">Surveys</TabsTrigger>
                     <TabsTrigger value="mapping">Faculty Mapping</TabsTrigger>
+                    <TabsTrigger value="grievances">Grievances</TabsTrigger>
                     <TabsTrigger value="database">Database</TabsTrigger>
                 </TabsList>
                 <TabsContent value="console" className="pt-6">
@@ -593,6 +595,9 @@ export default function DeveloperPage() {
                 </TabsContent>
                 <TabsContent value="mapping" className="pt-6">
                     <FacultyMappingPage key={componentKey} />
+                </TabsContent>
+                 <TabsContent value="grievances" className="pt-6">
+                    <GrievanceTypesPage key={componentKey} />
                 </TabsContent>
                 <TabsContent value="database" className="pt-6">
                     <DatabaseViewerPage key={componentKey} />

@@ -1,6 +1,6 @@
 
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role, PublicNotification } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role, PublicNotification, GrievanceType, GrievanceSubmission } from './data';
 import { roleDetails } from '@/components/user-nav';
 
 const REQUESTS_KEY = 'netlink_requests';
@@ -17,6 +17,9 @@ const FACULTY_MAPPING_KEY = 'netlink_faculty_mapping';
 const BRANDING_KEY = 'netlink_branding';
 const EMAIL_SETTINGS_KEY = 'netlink_email_settings';
 const PUBLIC_NOTIFICATIONS_KEY = 'netlink_public_notifications';
+const GRIEVANCE_TYPES_KEY = 'netlink_grievance_types';
+const GRIEVANCE_SUBMISSIONS_KEY = 'netlink_grievance_submissions';
+
 
 // Super-simple proof-of-concept encryption.
 // In a real application, this would be a major security risk.
@@ -87,6 +90,61 @@ const setItem = <T>(key: string, value: T) => {
         console.error(`Failed to encrypt and set item for key "${key}"`, e);
     }
 };
+
+// === Grievance Functions ===
+const initializeDefaultGrievanceTypes = (): GrievanceType[] => {
+    const defaultTypes: GrievanceType[] = [
+        {
+            id: 'service_request_issue',
+            name: 'Issue with a Service Request',
+            severity: 'medium',
+            fields: [
+                { id: 'service_request_id', label: 'Reference Service Request ID', type: 'service_request_picker', required: true },
+                { id: 'issue_description', label: 'Description of Issue', type: 'textarea', required: true }
+            ]
+        },
+        {
+            id: 'faculty_complaint',
+            name: 'Complaint about a Faculty Member',
+            severity: 'high',
+            fields: [
+                { id: 'faculty_name', label: 'Name of Faculty Member', type: 'text', required: true },
+                { id: 'complaint_details', label: 'Detailed Complaint', type: 'textarea', required: true }
+            ]
+        },
+        {
+            id: 'miscellaneous',
+            name: 'Miscellaneous',
+            severity: 'high',
+            fields: [
+                 { id: 'grievance_details', label: 'Detailed Grievance Description', type: 'textarea', required: true }
+            ]
+        }
+    ];
+    setItem(GRIEVANCE_TYPES_KEY, defaultTypes);
+    localStorage.setItem('grievance_types_initialized', 'true');
+    return defaultTypes;
+}
+
+export const getGrievanceTypes = (): GrievanceType[] => {
+    if (typeof window === 'undefined') return [];
+    let types = getItem<GrievanceType[]>(GRIEVANCE_TYPES_KEY, []);
+    if (types.length === 0 && !localStorage.getItem('grievance_types_initialized')) {
+        return initializeDefaultGrievanceTypes();
+    }
+    return types;
+}
+
+export const saveGrievanceTypes = (types: GrievanceType[]) => {
+    setItem(GRIEVANCE_TYPES_KEY, types);
+};
+
+export const saveGrievance = (submission: GrievanceSubmission) => {
+    const submissions = getItem<GrievanceSubmission[]>(GRIEVANCE_SUBMISSIONS_KEY, []);
+    submissions.push(submission);
+    setItem(GRIEVANCE_SUBMISSIONS_KEY, submissions);
+}
+
 
 // === Public Notification Functions ===
 
@@ -359,7 +417,7 @@ export const getRequestById = (id: string): UserRequest | null => {
 
 export const saveRequest = (newRequest: UserRequest) => {
   const requests = getAllRequests();
-  requests.push(newRequest);
+  requests.unshift(newRequest);
   setItem(REQUESTS_KEY, requests);
 };
 
