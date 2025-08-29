@@ -272,13 +272,14 @@ export function InternalChatbot({ user }: { user: UserType }) {
 
   const handleStatefulResponse = async (rawMessage: string) => {
       let message = rawMessage;
-      const lowerMessage = message.toLowerCase();
 
       // Check if the user entered a number for a selection
       const num = parseInt(message, 10);
       if (!isNaN(num) && num > 0 && num <= lastOptions.length) {
           message = lastOptions[num - 1]; // Use the option text
       }
+      
+      const lowerMessage = message.toLowerCase();
       
       let updatedRequestData = { ...newRequestData };
       let updatedGrievanceData = { ...grievanceData };
