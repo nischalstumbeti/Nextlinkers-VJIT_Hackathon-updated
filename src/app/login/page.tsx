@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getAllUsers, getBranding, saveLoginHistory } from "@/lib/storage";
 import type { Role, User as UserType } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -172,4 +173,3 @@ export default function LoginPage() {
   );
 }
 
-    
