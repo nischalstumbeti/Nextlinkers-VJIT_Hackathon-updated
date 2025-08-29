@@ -55,6 +55,8 @@ const formSchema = z.object({
   purpose: z.string().optional(),
   parentName: z.string().optional(),
   parentRelation: z.string().optional(),
+  // Add a field for the bonafide request body
+  bonafideRequestBody: z.string().optional(),
 
 }).refine(data => {
     if (['leave', 'medical', 'on-duty'].includes(data.requestType)) {
@@ -105,6 +107,7 @@ export function ProofreadForm() {
       purpose: "",
       parentName: "",
       parentRelation: "S/o",
+      bonafideRequestBody: "",
     },
   });
   
@@ -151,26 +154,28 @@ export function ProofreadForm() {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
-    const userRole = localStorage.getItem("userRole") as keyof typeof roleDetails;
-    const currentUser = roleDetails[userRole];
-    const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+    if (!currentUser) {
+        toast({ variant: "destructive", title: "Error", description: "Could not identify current user." });
+        setIsSubmitting(false);
+        return;
+    }
 
-    const fileExtension = attachmentName.split('.').pop();
+    const requestId = `REQ-${Date.now().toString().slice(-6)}`;
     const newAttachmentName = attachmentName ? `${requestId}_${attachmentName.replace(/ /g, '_')}` : "";
-    
     const dates = values.dateFrom && values.dateTo ? { from: new Date(values.dateFrom), to: new Date(values.dateTo) } : undefined;
 
     let requestToSave: any = {
       id: requestId,
-      studentId: currentUser.email,
+      studentId: currentUser.email, // Use email as the consistent ID
       studentName: currentUser.name,
       status: 'Pending',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       attachmentUrl: values.attachment,
       attachmentName: newAttachmentName,
-      dates: dates, // Add the constructed dates object
+      dates: dates,
       ...values,
+      requestText: values.requestType === 'bonafide' ? values.bonafideRequestBody : values.requestText
     };
     
     saveRequest(requestToSave);
@@ -413,7 +418,7 @@ export function ProofreadForm() {
            </div>
          <FormField
             control={form.control}
-            name="requestText"
+            name="bonafideRequestBody"
             render={({ field }) => (
                 <FormItem>
                 <FormLabel>Additional Details (if purpose is 'Other')</FormLabel>
@@ -516,7 +521,6 @@ export function ProofreadForm() {
                 <FormLabel>Request Type</FormLabel>
                 <Select onValueChange={(value) => {
                     field.onChange(value);
-                    const currentValues = form.getValues();
                     form.reset({
                         requestType: value,
                         // Reset all other fields to default
@@ -530,6 +534,7 @@ export function ProofreadForm() {
                         purpose: "",
                         parentName: "",
                         parentRelation: "S/o",
+                        bonafideRequestBody: "",
                     });
                     setAttachmentName("");
                     setAiResponse(null);

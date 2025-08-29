@@ -353,9 +353,9 @@ export const getRequestById = (id: string): UserRequest | null => {
   return requests.find(req => req.id === id) || null;
 };
 
-export const saveRequest = (newRequest: Omit<UserRequest, 'studentId' | 'studentName' | 'status' | 'createdAt' | 'updatedAt'> & { studentId: string; studentName: string; status: 'Pending'; createdAt: string; updatedAt: string; }) => {
+export const saveRequest = (newRequest: UserRequest) => {
   const requests = getAllRequests();
-  requests.push(newRequest as UserRequest);
+  requests.push(newRequest);
   setItem(REQUESTS_KEY, requests);
 };
 
@@ -459,3 +459,4 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
+
