@@ -9,15 +9,27 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bot, User, Send, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { User as UserType, UserRequest } from "@/lib/data";
+import type { User as UserType, UserRequest, NotificationItem } from "@/lib/data";
 import Link from 'next/link';
-import { getAllRequests, getWorkflows } from "@/lib/storage";
+import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys } from "@/lib/storage";
+import { useToast } from "@/hooks/use-toast";
 
 interface Message {
   id: string;
   text: string;
   isUser: boolean;
 }
+
+type ConversationState = 'IDLE' | 'COLLECTING_NEW_REQUEST' | 'AWAITING_REQUEST_TYPE' | 'AWAITING_REQUEST_REASON' | 'AWAITING_REQUEST_FROM_DATE' | 'AWAITING_REQUEST_TO_DATE' | 'AWAITING_REQUEST_CONFIRMATION';
+
+interface NewRequestData {
+    requestType?: string;
+    reason?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    [key: string]: any;
+}
+
 
 // A simple markdown to React component converter
 const MarkdownContent = ({ content }: { content: string }) => {
@@ -36,39 +48,6 @@ const MarkdownContent = ({ content }: { content: string }) => {
     );
 };
 
-const getLocalBotResponse = (message: string, userId: string): string => {
-    const lowerMessage = message.toLowerCase();
-    
-    if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
-        return "Hello! How can I assist you with your service requests or questions about workflows today?";
-    }
-
-    // Check for request status
-    if (lowerMessage.includes('status') || lowerMessage.includes('requests')) {
-        const myRequests = getAllRequests().filter(req => req.studentId === userId);
-        if (myRequests.length === 0) {
-            return "You haven't submitted any requests yet.";
-        }
-        const statusList = myRequests.map(req => `- Your request **${req.id}** (${req.requestType}) is currently **${req.status}**. [View Request](/documents/${req.id})`).join('\n');
-        return `Here is the status of your recent requests:\n${statusList}`;
-    }
-    
-    // Check for workflow questions
-    if (lowerMessage.includes('workflow') || lowerMessage.includes('process') || lowerMessage.includes('approval')) {
-        const workflows = getWorkflows();
-        const requestType = workflows.find(wf => lowerMessage.includes(wf.id));
-
-        if (requestType) {
-            return `The approval workflow for a **${requestType.title}** is: ${requestType.steps.join(' -> ')}. The SLA for this request is ${requestType.sla} days.`;
-        }
-        
-        const workflowList = workflows.map(wf => `- **${wf.title}**: ${wf.steps.join(' -> ')}`).join('\n');
-        return `I can provide details about specific workflows. Which one are you interested in?\nHere are the available workflows:\n${workflowList}`;
-    }
-
-    return "I'm sorry, I can only help with questions about the status of your service requests or the approval workflows. Please try asking something like 'What's the status of my requests?' or 'What is the leave workflow?'";
-}
-
 
 export function InternalChatbot({ user }: { user: UserType }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -77,10 +56,155 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const [isBotTyping, setIsBotTyping] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
+  // -- Conversational State --
+  const [conversationState, setConversationState] = useState<ConversationState>('IDLE');
+  const [newRequestData, setNewRequestData] = useState<NewRequestData>({});
+  const { toast } = useToast();
+  
+
+  const addMessage = (text: string, isUser: boolean) => {
+      const newMessage = { id: `${isUser ? 'user' : 'bot'}-${Date.now()}`, text, isUser };
+      setMessages(prev => [...prev, newMessage]);
+  }
+
+  const handleStatefulResponse = (message: string) => {
+      const lowerMessage = message.toLowerCase();
+      
+      switch(conversationState) {
+          case 'AWAITING_REQUEST_TYPE':
+              const validTypes = getWorkflows().map(w => w.id);
+              if (validTypes.includes(lowerMessage)) {
+                  setNewRequestData({ requestType: lowerMessage });
+                  addMessage("Great. What is the reason for this request?", false);
+                  setConversationState('AWAITING_REQUEST_REASON');
+              } else {
+                  addMessage("I don't recognize that request type. Please choose from: " + validTypes.join(', '), false);
+              }
+              break;
+          case 'AWAITING_REQUEST_REASON':
+              setNewRequestData(prev => ({ ...prev, reason: message }));
+              addMessage("Got it. What's the start date? (YYYY-MM-DD)", false);
+              setConversationState('AWAITING_REQUEST_FROM_DATE');
+              break;
+          case 'AWAITING_REQUEST_FROM_DATE':
+              setNewRequestData(prev => ({ ...prev, dateFrom: message }));
+              addMessage("And the end date? (YYYY-MM-DD)", false);
+              setConversationState('AWAITING_REQUEST_TO_DATE');
+              break;
+          case 'AWAITING_REQUEST_TO_DATE':
+              const finalData = { ...newRequestData, dateTo: message };
+              setNewRequestData(finalData);
+              addMessage(`Please confirm: You want to submit a **${finalData.requestType}** request for **"${finalData.reason}"** from **${finalData.dateFrom}** to **${finalData.dateTo}**. Is this correct? (yes/no)`, false);
+              setConversationState('AWAITING_REQUEST_CONFIRMATION');
+              break;
+          case 'AWAITING_REQUEST_CONFIRMATION':
+               if (lowerMessage === 'yes') {
+                  const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+                  saveRequest({
+                      id: requestId,
+                      studentId: user.email,
+                      studentName: user.name,
+                      status: 'Pending',
+                      createdAt: new Date().toISOString(),
+                      updatedAt: new Date().toISOString(),
+                      requestType: newRequestData.requestType!,
+                      reason: newRequestData.reason!,
+                      dates: { from: new Date(newRequestData.dateFrom!), to: new Date(newRequestData.dateTo!) },
+                      workflow: getWorkflows().find(wf => wf.id === newRequestData.requestType)?.steps.map(step => ({ role: step, status: 'Not Started' })) || [],
+                  });
+                   addMessage(`Your request **${requestId}** has been submitted!`, false);
+                   toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
+              } else {
+                   addMessage("Okay, I've cancelled the request. How can I help you?", false);
+              }
+              setConversationState('IDLE');
+              setNewRequestData({});
+              break;
+
+          case 'IDLE':
+          default:
+              getLocalBotResponse(message, user);
+              break;
+      }
+  }
+
+
+  const getLocalBotResponse = (message: string, user: UserType) => {
+    const lowerMessage = message.toLowerCase();
+    
+    // Check for new request
+    if(lowerMessage.includes('new request') || lowerMessage.includes('submit request')) {
+        const requestTypes = getWorkflows().map(w => w.id).join(', ');
+        addMessage(`Sure, I can help with that. What type of request would you like to submit? (${requestTypes})`, false);
+        setConversationState('AWAITING_REQUEST_TYPE');
+        return;
+    }
+    
+    // Check for notifications
+    if (lowerMessage.includes('notification')) {
+        const notifications = getNotificationsForUser(user.email);
+        const unread = notifications.filter(n => !n.read);
+        if (unread.length === 0) {
+            addMessage("You have no new notifications.", false);
+        } else {
+            const notifList = unread.map(n => `- ${n.message} (from ${n.senderName || 'System'})`).join('\n');
+            addMessage(`You have ${unread.length} new notifications:\n${notifList}`, false);
+        }
+        return;
+    }
+    
+    // Check for feedback
+    if (lowerMessage.includes('feedback')) {
+        const surveys = getFeedbackSurveys();
+        if(surveys.length === 0) {
+            addMessage("There are no active feedback surveys right now.", false);
+            return;
+        }
+        const surveyLinks = surveys.map(s => `- **${s.title}** [Start Survey](/feedback/${s.id})`).join('\n');
+        addMessage(`You can provide feedback by completing one of the available surveys:\n${surveyLinks}`, false);
+        return;
+    }
+
+    // Check for request status
+    if (lowerMessage.includes('status') || lowerMessage.includes('requests')) {
+        const myRequests = getAllRequests().filter(req => req.studentId === user.email);
+        if (myRequests.length === 0) {
+            addMessage("You haven't submitted any requests yet.", false);
+        } else {
+            const statusList = myRequests.map(req => `- Your request **${req.id}** (${req.requestType}) is currently **${req.status}**. [View Request](/documents/${req.id})`).join('\n');
+            addMessage(`Here is the status of your recent requests:\n${statusList}`, false);
+        }
+        return;
+    }
+    
+    // Check for workflow questions
+    if (lowerMessage.includes('workflow') || lowerMessage.includes('process') || lowerMessage.includes('approval')) {
+        const workflows = getWorkflows();
+        const requestType = workflows.find(wf => lowerMessage.includes(wf.id));
+
+        if (requestType) {
+            addMessage(`The approval workflow for a **${requestType.title}** is: ${requestType.steps.join(' -> ')}. The SLA for this request is ${requestType.sla} days.`, false);
+        } else {
+            const workflowList = workflows.map(wf => `- **${wf.title}**: ${wf.steps.join(' -> ')}`).join('\n');
+            addMessage(`I can provide details about specific workflows. Which one are you interested in?\nHere are the available workflows:\n${workflowList}`, false);
+        }
+        return;
+    }
+    
+    // Greeting
+    if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
+        addMessage("Hello! How can I assist you with your service requests, notifications, or feedback today?", false);
+        return;
+    }
+
+    addMessage("I'm sorry, I can only help with submitting requests, checking notifications, or asking about workflows. Please try asking something like 'Submit a new request' or 'Do I have any notifications?'.", false);
+}
+
+
   const initializeChat = useCallback(() => {
     if(messages.length === 0) {
         setMessages([
-          { id: `bot-${Date.now()}`, text: `Hi ${user.name}! I'm your personal assistant. How can I help you today? You can ask me things like "What's the status of my requests?" or "How does the leave approval process work?"`, isUser: false }
+          { id: `bot-${Date.now()}`, text: `Hi ${user.name}! I'm your personal assistant. How can I help you today? You can ask me things like "Submit a new request" or "Check my notifications."`, isUser: false }
         ]);
     }
   }, [messages.length, user.name]);
@@ -106,16 +230,15 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const handleSend = async () => {
     if (input.trim() === "") return;
 
-    const userMessage: Message = { id: `user-${Date.now()}`, text: input, isUser: true };
-    setMessages(prev => [...prev, userMessage]);
+    addMessage(input, true);
     
     setIsBotTyping(true);
+    const messageToSend = input;
     setInput("");
 
     // Simulate thinking time
     setTimeout(() => {
-        const botResponseText = getLocalBotResponse(input, user.email);
-        setMessages(prev => [...prev, { id: `bot-${Date.now()}`, text: botResponseText, isUser: false }]);
+        handleStatefulResponse(messageToSend);
         setIsBotTyping(false);
     }, 500);
   };
