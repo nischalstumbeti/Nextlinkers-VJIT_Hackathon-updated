@@ -34,7 +34,7 @@ const baseSchema = z.object({
   role: z.enum(roles, { required_error: "Please select a role." }),
   name: z.string().min(3, "Name must be at least 3 characters."),
   email: z.string().email("Please enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  password: z.string().min(3, "Password must be at least 3 characters."),
   photoUrl: z.string().url("Please enter a valid URL.").optional().or(z.literal('')),
   phone: z.string().min(10, "Phone number is required."),
   dob: z.string().min(1, "Date of birth is required."),
@@ -92,6 +92,7 @@ export function CreateUserForm() {
     saveUser({
       name: values.name,
       email: values.email,
+      userId: values.email, // Use email as the unique userId
       password: values.password,
       role: values.role,
       defaultRole: values.role,
@@ -288,3 +289,5 @@ export function CreateUserForm() {
     </Form>
   )
 }
+
+    

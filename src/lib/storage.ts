@@ -92,9 +92,9 @@ const initializeDefaultUsers = () => {
     const defaultUsers: User[] = [
       {
         name: developerDetails.name,
-        userId: 'dev',
+        userId: developerDetails.email, // Use email as the initial user ID
         email: developerDetails.email,
-        password: "123dev",
+        password: "123", // Simplified password
         role: developerRole,
         defaultRole: developerRole,
         allowedRoles: Object.keys(roleDetails).map(r => r as User['role'])
@@ -102,7 +102,7 @@ const initializeDefaultUsers = () => {
     ];
 
     setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v12', 'true');
+    localStorage.setItem('users_initialized_v13', 'true');
     return defaultUsers;
 };
 
@@ -110,7 +110,7 @@ export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
     let users = getItem<User[]>(USERS_KEY, []);
     // This now serves as the central, one-time initialization for the developer user.
-    if (users.length === 0 && !localStorage.getItem('users_initialized_v12')) {
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v13')) {
         return initializeDefaultUsers();
     }
     return users;
@@ -118,8 +118,9 @@ export const getAllUsers = (): User[] => {
 
 export const getUserById = (userId: string): User | null => {
     const users = getAllUsers();
-    return users.find(u => u.userId.toLowerCase() === userId.toLowerCase()) || null;
+    return users.find(u => u && u.userId && u.userId.toLowerCase() === userId.toLowerCase()) || null;
 }
+
 
 export const getUserByEmail = (email: string): User | null => {
     const users = getAllUsers();
@@ -397,3 +398,5 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
+
+    

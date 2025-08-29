@@ -128,7 +128,7 @@ export default function LoginPage() {
                       <Input 
                         id="userId" 
                         type="text" 
-                        placeholder="e.g., dev" 
+                        placeholder="e.g., developer.user@netlink.edu" 
                         value={userId}
                         onChange={(e) => setUserId(e.target.value)}
                       />
@@ -162,3 +162,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
