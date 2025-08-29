@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -252,18 +253,18 @@ export default function MyMenteesPage() {
     }, []);
 
     const handleSendMessage = (menteeEmail: string, message: string) => {
-        const fullMessage = `A message from your Faculty Advisor, ${advisor?.name || 'Faculty Advisor'}: ${message}`;
         saveNotification({
-            message: fullMessage,
-            targetUser: menteeEmail
+            message: message,
+            targetUser: menteeEmail,
+            senderName: advisor?.name || 'Faculty Advisor',
         });
     };
 
     const handleSendAll = (message: string) => {
-        const fullMessage = `A message from your Faculty Advisor, ${advisor?.name || 'Faculty Advisor'}: ${message}`;
         const notificationsToSend = mentees.map(mentee => ({
-            message: fullMessage,
-            targetUser: mentee.email
+            message: message,
+            targetUser: mentee.email,
+            senderName: advisor?.name || 'Faculty Advisor',
         }));
         saveNotifications(notificationsToSend);
     }

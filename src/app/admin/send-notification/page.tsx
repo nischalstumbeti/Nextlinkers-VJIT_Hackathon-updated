@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useForm, Controller } from "react-hook-form";
@@ -86,7 +87,10 @@ export default function SendNotificationPage() {
         return;
     }
     
-    let notification: any = { message: values.message };
+    let notification: any = { 
+        message: values.message,
+        senderName: 'Admin',
+    };
 
     switch(values.targetType) {
         case 'role':

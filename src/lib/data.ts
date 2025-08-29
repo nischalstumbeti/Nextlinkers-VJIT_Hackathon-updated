@@ -112,6 +112,7 @@ export interface NotificationItem {
     timestamp: string;
     read: boolean;
     type: NotificationType;
+    senderName?: string;
     // Targeting properties
     targetRole?: User['role'];
     targetBatch?: string;

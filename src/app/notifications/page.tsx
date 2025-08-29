@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -72,8 +73,11 @@ export default function NotificationsPage() {
                     >
                       <Icon className={cn("h-5 w-5 mt-1 flex-shrink-0", notification.read ? "text-muted-foreground" : "text-primary")} />
                       <div className="flex-1">
-                        <p className={cn("font-medium", notification.read ? "" : "text-foreground")}>{notification.message}</p>
-                        <p className="text-sm text-muted-foreground">{new Date(notification.timestamp).toLocaleString()}</p>
+                        {notification.senderName && (
+                            <p className="text-sm font-semibold text-foreground">{notification.senderName}</p>
+                        )}
+                        <p className={cn("text-sm", notification.read ? "text-muted-foreground" : "text-foreground")}>{notification.message}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{new Date(notification.timestamp).toLocaleString()}</p>
                       </div>
                     </div>
                   )

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -157,8 +158,9 @@ function DeveloperConsole() {
       
       // Save the message as a notification for the user
       saveNotification({
-          message: `A message from the security team regarding incident ${incident.incidentId}: Please be assured we are looking into the reported activity.`,
+          message: `Please be assured we are looking into the reported activity.`,
           targetUser: reporterDetails.email, // Target the specific user
+          senderName: 'Security Team'
       });
       
       // Also save a record of the message for audit (simulated via toast here)
@@ -544,7 +546,7 @@ function DeveloperConsole() {
             </DialogHeader>
             {selectedWorkflow && (
                 <WorkflowConfigurator
-                    workflow={workflow}
+                    workflow={selectedWorkflow}
                     onSave={handleSaveWorkflow}
                 />
             )}

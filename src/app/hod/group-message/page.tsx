@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -32,8 +33,9 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Send, Upload } from "lucide-react";
-import { saveNotification } from "@/lib/storage";
-import { useState } from "react";
+import { getUserByEmail, saveNotification } from "@/lib/storage";
+import { useState, useEffect } from "react";
+import type { User } from "@/lib/data";
 
 const messageSchema = z.object({
   message: z.string().min(10, "Message must be at least 10 characters long."),
@@ -53,6 +55,15 @@ const messageSchema = z.object({
 export default function GroupMessagePage() {
   const { toast } = useToast();
   const [attachmentName, setAttachmentName] = useState("");
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  useEffect(() => {
+      const email = localStorage.getItem('userEmail');
+      if(email) {
+          setCurrentUser(getUserByEmail(email));
+      }
+  }, [])
+
   const form = useForm<z.infer<typeof messageSchema>>({
     resolver: zodResolver(messageSchema),
     defaultValues: {
@@ -72,6 +83,7 @@ export default function GroupMessagePage() {
     let notification: any = { 
         message: values.message,
         targetDepartment: department,
+        senderName: currentUser?.name || 'Head of Department'
     };
 
     switch(values.targetType) {

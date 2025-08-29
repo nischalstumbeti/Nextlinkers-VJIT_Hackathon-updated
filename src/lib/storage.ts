@@ -99,8 +99,8 @@ const initializeDefaultGrievanceTypes = (): GrievanceType[] => {
             name: 'Issue with a Service Request',
             severity: 'medium',
             fields: [
-                { id: 'service_request_id', label: 'Reference Service Request ID', type: 'service_request_picker', required: true },
-                { id: 'issue_description', label: 'Description of Issue', type: 'textarea', required: true }
+                { id: 'service_request_id', label: 'Reference Service Request ID', type: 'service_request_picker', required: true, options: [] },
+                { id: 'issue_description', label: 'Description of Issue', type: 'textarea', required: true, options: [] }
             ]
         },
         {
@@ -108,8 +108,8 @@ const initializeDefaultGrievanceTypes = (): GrievanceType[] => {
             name: 'Complaint about a Faculty Member',
             severity: 'high',
             fields: [
-                { id: 'faculty_name', label: 'Name of Faculty Member', type: 'text', required: true },
-                { id: 'complaint_details', label: 'Detailed Complaint', type: 'textarea', required: true }
+                { id: 'faculty_name', label: 'Name of Faculty Member', type: 'text', required: true, options: [] },
+                { id: 'complaint_details', label: 'Detailed Complaint', type: 'textarea', required: true, options: [] }
             ]
         },
         {
@@ -117,7 +117,7 @@ const initializeDefaultGrievanceTypes = (): GrievanceType[] => {
             name: 'Miscellaneous',
             severity: 'high',
             fields: [
-                 { id: 'grievance_details', label: 'Detailed Grievance Description', type: 'textarea', required: true }
+                 { id: 'grievance_details', label: 'Detailed Grievance Description', type: 'textarea', required: true, options: [] }
             ]
         }
     ];
