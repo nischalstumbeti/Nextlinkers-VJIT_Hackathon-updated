@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 const generateLogDetails = () => {
-    const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
-    const locations = ['New York, USA', 'London, UK', 'Tokyo, Japan', 'Sydney, Australia', 'Berlin, Germany'];
+    const ips = ['103.58.12.19', '49.36.128.45', '157.32.98.101', '203.0.113.45', '198.51.100.1'];
+    const locations = ['Mumbai, India', 'Delhi, India', 'Bengaluru, India', 'Chennai, India', 'Kolkata, India'];
     const randomIndex = Math.floor(Math.random() * ips.length);
 
     let browser = "Unknown";
