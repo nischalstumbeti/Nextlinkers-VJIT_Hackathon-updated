@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getAllStaff, getAllStudents, getFacultyMappings, saveFacultyMappings, getAllUsers } from "@/lib/storage";
-import type { Staff, Student, FacultyMapping, User } from "@/lib/data";
+import type { Staff, Student, FacultyMapping, User, StaffProfile } from "@/lib/data";
 import { Save, UserPlus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function FacultyMappingPage() {
-    const [staff, setStaff] = useState<Staff[]>([]);
+    const [staff, setStaff] = useState<StaffProfile[]>([]);
     const [students, setStudents] = useState<Student[]>([]);
     const [mappings, setMappings] = useState<FacultyMapping>({});
     const { toast } = useToast();
@@ -24,7 +24,10 @@ export default function FacultyMappingPage() {
         const facultyUsers = allUsers.filter(u => u.role === 'faculty' || u.allowedRoles?.includes('faculty'));
         const facultyEmails = new Set(facultyUsers.map(u => u.email));
 
-        const filteredStaff = allStaff.filter(s => facultyEmails.has(s.email));
+        // We only need the current profile for the dropdown, not the whole versioned object
+        const filteredStaff = allStaff
+            .filter(s => facultyEmails.has(s.email))
+            .map(s => s.current);
         
         setStaff(filteredStaff);
         setStudents(getAllStudents());
@@ -53,7 +56,8 @@ export default function FacultyMappingPage() {
     };
 
     const studentGroups = students.reduce((acc, student) => {
-        const key = `${student.department.toUpperCase()}-${student.section}`;
+        // Corrected: Access properties from student.current
+        const key = `${student.current.department.toUpperCase()}-${student.current.section}`;
         if (!acc[key]) {
             acc[key] = [];
         }
