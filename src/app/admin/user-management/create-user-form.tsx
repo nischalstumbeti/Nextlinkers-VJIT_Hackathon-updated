@@ -25,7 +25,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useToast } from "@/hooks/use-toast"
 import { UserPlus } from "lucide-react"
 import { saveUser, saveStudent, saveStaff } from "@/lib/storage"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { roleDetails } from "@/components/user-nav"
 
@@ -90,38 +89,34 @@ export function CreateUserForm() {
     
     // Save the detailed profile based on role
     if (values.role === 'student') {
-        if (values.regNo && values.department && values.section && values.batch && values.residence && values.address && values.phone && values.dob && values.gender) {
-            saveStudent({
-                username: values.name,
-                email: values.email,
-                photoUrl: values.photoUrl,
-                phone: values.phone,
-                dob: values.dob,
-                gender: values.gender,
-                regNo: values.regNo,
-                section: values.section,
-                department: values.department,
-                batch: values.batch,
-                residence: values.residence,
-                address: values.address,
-            });
-        }
-    } else if (['faculty', 'hod', 'dean'].includes(values.role)) {
-        if (values.empCode && values.designation && values.department && values.school && values.accommodation && values.phone && values.dob && values.gender) {
-            saveStaff({
-                name: values.name,
-                email: values.email,
-                photoUrl: values.photoUrl,
-                phone: values.phone,
-                dob: values.dob,
-                gender: values.gender,
-                empCode: values.empCode,
-                designation: values.designation,
-                department: values.department,
-                school: values.school,
-                accommodation: values.accommodation,
-            });
-        }
+        saveStudent({
+            username: values.name,
+            email: values.email,
+            photoUrl: values.photoUrl,
+            phone: values.phone || "",
+            dob: values.dob || "",
+            gender: values.gender || "male",
+            regNo: values.regNo || "",
+            section: values.section || "",
+            department: values.department || "",
+            batch: values.batch || "",
+            residence: values.residence || "hosteler",
+            address: values.address || "",
+        });
+    } else if (['faculty', 'hod', 'dean', 'admin', 'auditor', 'certification_officer'].includes(values.role)) {
+        saveStaff({
+            name: values.name,
+            email: values.email,
+            photoUrl: values.photoUrl,
+            phone: values.phone || "",
+            dob: values.dob || "",
+            gender: values.gender || "male",
+            empCode: values.empCode || "",
+            designation: values.designation || "N/A",
+            department: values.department || "N/A",
+            school: values.school || "N/A",
+            accommodation: values.accommodation || "outside",
+        });
     }
 
     toast({
@@ -213,24 +208,28 @@ export function CreateUserForm() {
         {role === 'student' && (
             <div className="grid md:grid-cols-2 gap-6 pt-4 border-t mt-6">
                  <FormField control={form.control} name="regNo" render={({ field }) => ( <FormItem> <FormLabel>Registration No.</FormLabel> <FormControl> <Input placeholder="e.g., 21BCE0001" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-                 <FormField control={form.control} name="department" render={({ field }) => ( 
-                    <FormItem> 
-                        <FormLabel>Department</FormLabel> 
-                        <Select onValueChange={field.onChange} defaultValue={field.value}> 
-                            <FormControl>
-                                <SelectTrigger> 
-                                    <SelectValue placeholder="Select Department" /> 
-                                </SelectTrigger>
-                            </FormControl> 
-                            <SelectContent> 
-                                <SelectItem value="cse">Computer Science</SelectItem> 
-                                <SelectItem value="ece">Electronics</SelectItem> 
-                                <SelectItem value="mech">Mechanical</SelectItem> 
-                            </SelectContent> 
-                        </Select> 
-                        <FormMessage /> 
-                    </FormItem> 
-                 )}/>
+                 <FormField 
+                    control={form.control} 
+                    name="department" 
+                    render={({ field }) => ( 
+                        <FormItem> 
+                            <FormLabel>Department</FormLabel> 
+                            <Select onValueChange={field.onChange} defaultValue={field.value}> 
+                                <FormControl>
+                                    <SelectTrigger> 
+                                        <SelectValue placeholder="Select Department" /> 
+                                    </SelectTrigger>
+                                </FormControl> 
+                                <SelectContent> 
+                                    <SelectItem value="cse">Computer Science</SelectItem> 
+                                    <SelectItem value="ece">Electronics</SelectItem> 
+                                    <SelectItem value="mech">Mechanical</SelectItem> 
+                                </SelectContent> 
+                            </Select> 
+                            <FormMessage /> 
+                        </FormItem> 
+                    )}
+                 />
                  <FormField control={form.control} name="section" render={({ field }) => ( <FormItem> <FormLabel>Section</FormLabel> <FormControl> <Input placeholder="e.g., A1" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="batch" render={({ field }) => ( <FormItem> <FormLabel>Batch (Year)</FormLabel> <FormControl> <Input placeholder="e.g., 2021" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="address" render={({ field }) => ( <FormItem> <FormLabel>Address</FormLabel> <FormControl> <Input placeholder="123, Main St, City" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
@@ -329,3 +328,5 @@ export function CreateUserForm() {
     </Form>
   )
 }
+
+    
