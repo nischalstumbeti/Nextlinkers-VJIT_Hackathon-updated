@@ -8,44 +8,37 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs"
-import { CreateUserForm } from "./create-user-form"
 import { ViewUsers } from "./view-users";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { UserPlus } from "lucide-react";
 
 export default function UserManagementPage() {
   return (
     <div className="space-y-6">
-       <div>
-        <h1 className="text-3xl font-bold font-headline">User Management</h1>
-        <p className="text-muted-foreground">Create, view, and manage user accounts.</p>
+       <div className="flex justify-between items-center">
+        <div>
+            <h1 className="text-3xl font-bold font-headline">User Management</h1>
+            <p className="text-muted-foreground">View, and manage user accounts.</p>
+        </div>
+        <Button asChild>
+            <Link href="/admin/user-management/create">
+                <UserPlus className="mr-2 h-4 w-4" />
+                Create New User
+            </Link>
+        </Button>
       </div>
-      <Tabs defaultValue="viewUsers" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="viewUsers">View Users</TabsTrigger>
-          <TabsTrigger value="createUser">Create User</TabsTrigger>
-        </TabsList>
-        <TabsContent value="viewUsers">
+       <Card>
+        <CardHeader>
+            <CardTitle>Registered Users</CardTitle>
+            <CardDescription>
+            A list of all users, onboarded students, and staff members in the system.
+            </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
             <ViewUsers />
-        </TabsContent>
-        <TabsContent value="createUser">
-          <Card>
-            <CardHeader>
-              <CardTitle>Create New User Account</CardTitle>
-              <CardDescription>
-                Select a role to display the required fields for onboarding.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <CreateUserForm />
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+        </CardContent>
+        </Card>
     </div>
   )
 }

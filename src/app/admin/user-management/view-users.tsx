@@ -317,45 +317,33 @@ export function ViewUsers() {
     }, []);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Registered Users</CardTitle>
-        <CardDescription>
-          A list of all users, onboarded students, and staff members in the system.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2">
-         <Tabs defaultValue="allUsers">
-            <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="allUsers">All Users</TabsTrigger>
-                <TabsTrigger value="students">Students</TabsTrigger>
-                <TabsTrigger value="staff">Staff</TabsTrigger>
-            </TabsList>
-             <TabsContent value="allUsers">
-                <Card className="mt-2">
-                    <CardContent className="p-0">
-                       <GenericUsersTable users={users} onUserUpdate={setUsers} />
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            <TabsContent value="students">
-                <Card className="mt-2">
-                    <CardContent className="p-0">
-                       <StudentsTable students={students} />
-                    </CardContent>
-                </Card>
-            </TabsContent>
-             <TabsContent value="staff">
-                <Card className="mt-2">
-                    <CardContent className="p-0">
-                       <StaffTable staff={staff} />
-                    </CardContent>
-                </Card>
-            </TabsContent>
-         </Tabs>
-      </CardContent>
-    </Card>
+    <Tabs defaultValue="allUsers">
+    <TabsList className="grid w-full grid-cols-3">
+        <TabsTrigger value="allUsers">All Users</TabsTrigger>
+        <TabsTrigger value="students">Students</TabsTrigger>
+        <TabsTrigger value="staff">Staff</TabsTrigger>
+    </TabsList>
+        <TabsContent value="allUsers">
+        <Card className="mt-2">
+            <CardContent className="p-0">
+                <GenericUsersTable users={users} onUserUpdate={setUsers} />
+            </CardContent>
+        </Card>
+    </TabsContent>
+    <TabsContent value="students">
+        <Card className="mt-2">
+            <CardContent className="p-0">
+                <StudentsTable students={students} />
+            </CardContent>
+        </Card>
+    </TabsContent>
+        <TabsContent value="staff">
+        <Card className="mt-2">
+            <CardContent className="p-0">
+                <StaffTable staff={staff} />
+            </CardContent>
+        </Card>
+    </TabsContent>
+    </Tabs>
   )
 }
-
-    
