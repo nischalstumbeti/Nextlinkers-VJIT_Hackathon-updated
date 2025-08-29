@@ -6,8 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getAllStaff, getAllStudents, getFacultyMappings, saveFacultyMappings } from "@/lib/storage";
-import type { Staff, Student, FacultyMapping } from "@/lib/data";
+import { getAllStaff, getAllStudents, getFacultyMappings, saveFacultyMappings, getAllUsers } from "@/lib/storage";
+import type { Staff, Student, FacultyMapping, User } from "@/lib/data";
 import { Save, UserPlus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -18,7 +18,15 @@ export default function FacultyMappingPage() {
     const { toast } = useToast();
 
     useEffect(() => {
-        setStaff(getAllStaff().filter(s => s.designation.toLowerCase().includes('advisor') || s.designation.toLowerCase().includes('professor')));
+        const allStaff = getAllStaff();
+        const allUsers = getAllUsers();
+
+        const facultyUsers = allUsers.filter(u => u.role === 'faculty' || u.allowedRoles?.includes('faculty'));
+        const facultyEmails = new Set(facultyUsers.map(u => u.email));
+
+        const filteredStaff = allStaff.filter(s => facultyEmails.has(s.email));
+        
+        setStaff(filteredStaff);
         setStudents(getAllStudents());
         setMappings(getFacultyMappings());
     }, []);
@@ -124,5 +132,3 @@ export default function FacultyMappingPage() {
         </div>
     );
 }
-
-    
