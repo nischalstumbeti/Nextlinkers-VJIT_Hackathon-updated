@@ -21,6 +21,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
       setUniversityName(name);
     }
     if (request) {
+        // Correctly fetch student details using the studentId from the request, which is their email.
         setStudentDetails(getStudentByEmail(request.studentId));
     }
   }, [request]);
@@ -135,5 +136,3 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
     </div>
   )
 }
-
-    

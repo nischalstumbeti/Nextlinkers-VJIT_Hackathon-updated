@@ -72,7 +72,7 @@ export function CreateStaffForm() {
     // 1. Create the core user account for login
     saveUser({
       name: values.name,
-      userId: values.email,
+      userId: values.email, // Using email as the consistent userId
       email: values.email,
       password: values.password,
       role: values.role,
