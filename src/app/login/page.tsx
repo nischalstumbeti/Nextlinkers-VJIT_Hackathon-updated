@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -106,30 +107,46 @@ export default function LoginPage() {
     return null;
   }
 
+  const NotificationMarquee = ({ notifications }: { notifications: PublicNotification[] }) => {
+    if (notifications.length === 0) {
+      return <p className="text-sm text-muted-foreground">No recent announcements.</p>;
+    }
+    const marqueeDuration = notifications.length * 5; // 5s per item
+    const duplicatedNotifications = [...notifications, ...notifications];
+
+    return (
+        <div className="relative h-64 w-full overflow-hidden rounded-lg bg-background/60 p-4 border">
+            <div 
+                className="absolute inset-0 animate-[marquee-up_var(--marquee-duration)_linear_infinite] will-change-transform"
+                style={{ '--marquee-duration': `${marqueeDuration}s` } as React.CSSProperties}
+            >
+                {duplicatedNotifications.map((notif, index) => (
+                    <div key={`${notif.id}-${index}`} className="flex items-start gap-3 mb-4">
+                        <Info className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                        <div>
+                            <h3 className="text-sm font-semibold">{notif.title}</h3>
+                            <p className="text-xs text-muted-foreground">{notif.message}</p>
+                            <p className="text-xs text-muted-foreground/80 mt-1">{new Date(notif.createdAt).toLocaleDateString()}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+  };
+
+
   return (
     <div className="grid lg:grid-cols-2 min-h-screen antialiased">
-        <div className="relative hidden lg:flex flex-col items-center justify-center p-12 bg-muted/50 border-r">
+        <div className="relative hidden lg:flex flex-col items-center justify-center p-12 bg-muted/50 border-r animate-in fade-in-50 duration-500">
             <div className="flex items-center gap-3 absolute top-8 left-8">
                 <Briefcase className="h-8 w-8 text-primary" />
                 <h1 className="text-2xl font-bold font-headline">{branding.name}</h1>
             </div>
             
-            <div className="max-w-md w-full space-y-6">
-                <h2 className="text-3xl font-bold font-headline flex items-center gap-3"><Bell /> Latest Updates</h2>
-                <div className="space-y-4">
-                    {notifications.length > 0 ? notifications.map((notif, index) => (
-                         <div key={index} className="flex items-start gap-4 p-4 border bg-background/60 rounded-lg">
-                            <Info className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
-                            <div>
-                                <h3 className="font-semibold">{notif.title}</h3>
-                                <p className="text-sm text-muted-foreground">{notif.message}</p>
-                                <p className="text-xs text-muted-foreground mt-2">{new Date(notif.createdAt).toLocaleDateString()}</p>
-                            </div>
-                        </div>
-                    )) : (
-                        <p className="text-muted-foreground">No recent announcements.</p>
-                    )}
-                </div>
+            <div className="max-w-md w-full space-y-4">
+                <h2 className="text-2xl font-bold font-headline flex items-center gap-3"><Bell /> Latest Updates</h2>
+                <NotificationMarquee notifications={notifications} />
             </div>
 
             <footer className="absolute bottom-8 text-center text-sm text-muted-foreground">
