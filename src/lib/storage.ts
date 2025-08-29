@@ -94,7 +94,7 @@ const initializeDefaultUsers = () => {
         name: developerDetails.name,
         userId: developerDetails.email, // Use email as the initial user ID
         email: developerDetails.email,
-        password: "123", // Simplified password
+        password: "123456789Dev", // Simplified password
         role: developerRole,
         defaultRole: developerRole,
         allowedRoles: Object.keys(roleDetails).map(r => r as User['role'])
@@ -399,4 +399,3 @@ export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
 
-    
