@@ -11,13 +11,15 @@ import { Bot, User, Send, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { User as UserType } from "@/lib/data";
 import Link from 'next/link';
-import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys } from "@/lib/storage";
+import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import QRCode from 'qrcode';
 
 interface Message {
   id: string;
   text: string;
   isUser: boolean;
+  qrCodeDataUrl?: string;
 }
 
 type ConversationState = 
@@ -83,8 +85,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const { toast } = useToast();
   
 
-  const addMessage = (text: string, isUser: boolean) => {
-      const newMessage = { id: `${isUser ? 'user' : 'bot'}-${Date.now()}`, text, isUser };
+  const addMessage = (text: string, isUser: boolean, qrCodeDataUrl?: string) => {
+      const newMessage = { id: `${isUser ? 'user' : 'bot'}-${Date.now()}`, text, isUser, qrCodeDataUrl };
       setMessages(prev => [...prev, newMessage]);
   }
   
@@ -93,9 +95,29 @@ export function InternalChatbot({ user }: { user: UserType }) {
         setNewRequestData({});
   }
 
-  const handleStatefulResponse = (message: string) => {
+  const handleStatefulResponse = async (message: string) => {
       const lowerMessage = message.toLowerCase();
       let updatedData = { ...newRequestData };
+      
+      // Check for QR code request at any state
+      if (message.toUpperCase().startsWith("REQ-")) {
+            const request = getRequestById(message.toUpperCase());
+            if (request && request.status === 'Approved' && request.signatureId) {
+                const qrData = JSON.stringify({
+                    requestId: request.id,
+                    approverName: request.approverName,
+                    approvalTimestamp: request.approvalTimestamp,
+                    signatureId: request.signatureId,
+                });
+                const dataUrl = await QRCode.toDataURL(qrData);
+                addMessage(`Here is the QR code for your approved request **${request.id}**:`, false, dataUrl);
+            } else if (request) {
+                addMessage(`Sorry, a QR code is not available for request **${request.id}** because its status is **${request.status}**.`, false);
+            } else {
+                addMessage(`Sorry, I could not find a request with the ID **${message.toUpperCase()}**.`, false);
+            }
+            return;
+      }
       
       switch(conversationState) {
           case 'AWAITING_REQUEST_TYPE':
@@ -314,8 +336,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
         if (myRequests.length === 0) {
             addMessage("You haven't submitted any requests yet.", false);
         } else {
-            const statusList = myRequests.map(req => `- Your request **${req.id}** (${req.requestType}) is currently **${req.status}**. [View Request](/documents/${req.id})`).join('\n');
-            addMessage(`Here is the status of your recent requests:\n${statusList}`, false);
+            const statusList = myRequests.map(req => `- Your request **${req.id}** (${req.requestType}) is currently **${req.status}**.`).join('\n');
+            addMessage(`Here is the status of your recent requests:\n${statusList}\n\nTo get the QR code for an approved request, please type its ID (e.g., REQ-123456).`, false);
         }
         return;
     }
@@ -429,6 +451,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                         )}
                     >
                       <MarkdownContent content={message.text} />
+                       {message.qrCodeDataUrl && <img src={message.qrCodeDataUrl} alt="QR Code" className="mt-2 rounded-lg bg-white p-1" />}
                     </div>
                   </div>
                 ))}
