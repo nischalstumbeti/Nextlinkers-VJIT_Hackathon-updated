@@ -63,10 +63,10 @@ export function FaqChatbot() {
   }, [isClient]);
   
   useEffect(() => {
-    if (isOpen && isClient) {
+    if (isOpen) {
         initializeChat();
     }
-  }, [isOpen, isClient, initializeChat]);
+  }, [isOpen, initializeChat]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -106,15 +106,15 @@ export function FaqChatbot() {
   return (
     <>
       <Button
-        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 animate-pulse bg-gradient-to-tr from-primary to-accent hover:scale-110 transition-transform duration-300"
+        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 hover:scale-110 transition-transform duration-300"
         size="icon"
         onClick={() => setIsOpen(true)}
       >
-        <Sparkles className="h-8 w-8" />
+        <HelpCircle className="h-8 w-8" />
         <span className="sr-only">Open FAQ Chatbot</span>
       </Button>
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent className="flex flex-col w-full sm:max-w-md bg-gradient-to-br from-indigo-50/50 via-sky-50/50 to-purple-50/50 dark:from-indigo-950/80 dark:via-sky-950/80 dark:to-purple-950/80 backdrop-blur-xl">
+        <SheetContent className="flex flex-col w-full sm:max-w-md bg-background/95 backdrop-blur-sm">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-3 text-xl">
                 <div className="p-2 bg-primary/20 rounded-full">
@@ -151,7 +151,7 @@ export function FaqChatbot() {
                 ))}
               </div>
             </ScrollArea>
-             <div className="space-y-3 pt-4">
+             <div className="space-y-3 pt-4 border-t">
                 <p className="text-sm font-semibold text-center text-muted-foreground">Common Questions</p>
                 <div className="flex flex-col gap-2">
                     {predefinedQuestions.map((q, i) => (
@@ -169,7 +169,7 @@ export function FaqChatbot() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Ask a question..."
-                className="bg-background/80 focus:bg-background"
+                className="bg-background focus:bg-white"
               />
               <Button onClick={handleSend} size="icon" className="shrink-0">
                 <Send className="h-4 w-4" />
