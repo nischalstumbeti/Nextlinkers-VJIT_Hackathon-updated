@@ -31,34 +31,6 @@ import { roleDetails } from "@/components/user-nav"
 
 const roles = Object.keys(roleDetails) as (keyof typeof roleDetails)[];
 
-const baseSchema = z.object({
-  role: z.enum(roles, { required_error: "Please select a role." }),
-  name: z.string().min(3, "Name must be at least 3 characters."),
-  email: z.string().email("Please enter a valid email address."),
-  password: z.string().min(3, "Password must be at least 3 characters."),
-  photoUrl: z.string().url("Please enter a valid URL.").optional().or(z.literal('')),
-  phone: z.string().min(10, "Phone number is required."),
-  dob: z.string().min(1, "Date of birth is required."),
-  gender: z.enum(["male", "female", "other"], { required_error: "Please select a gender." }),
-});
-
-const studentSchema = baseSchema.extend({
-  regNo: z.string().min(1, "Registration number is required."),
-  section: z.string().min(1, "Section is required."),
-  department: z.string().min(1, "Department is required."),
-  batch: z.string().min(4, "Batch year must be 4 digits.").max(4),
-  residence: z.enum(["hosteler", "dayscholar"], { required_error: "Select a residence type." }),
-  address: z.string().min(10, "Address is required."),
-});
-
-const staffSchema = baseSchema.extend({
-  empCode: z.string().min(1, "Employee code is required."),
-  designation: z.string().min(1, "Designation is required."),
-  department: z.string().min(1, "Department is required."),
-  school: z.string().min(1, "School is required (or '--' if not applicable)."),
-  accommodation: z.enum(["quaters", "outside"], { required_error: "Select accommodation type." }),
-});
-
 // A Zod schema that can handle all roles by making detailed fields optional
 const formSchema = z.object({
   role: z.enum(roles, { required_error: "Please select a role." }),
@@ -117,35 +89,39 @@ export function CreateUserForm() {
     });
     
     // Save the detailed profile based on role
-    if (values.role === 'student' && values.regNo && values.department && values.section && values.batch && values.residence && values.address && values.phone && values.dob && values.gender) {
-        saveStudent({
-            username: values.name,
-            email: values.email,
-            photoUrl: values.photoUrl,
-            phone: values.phone,
-            dob: values.dob,
-            gender: values.gender,
-            regNo: values.regNo,
-            section: values.section,
-            department: values.department,
-            batch: values.batch,
-            residence: values.residence,
-            address: values.address,
-        });
-    } else if ((values.role === 'faculty' || values.role === 'hod' || values.role === 'dean') && values.empCode && values.designation && values.department && values.school && values.accommodation && values.phone && values.dob && values.gender) {
-        saveStaff({
-            name: values.name,
-            email: values.email,
-            photoUrl: values.photoUrl,
-            phone: values.phone,
-            dob: values.dob,
-            gender: values.gender,
-            empCode: values.empCode,
-            designation: values.designation,
-            department: values.department,
-            school: values.school,
-            accommodation: values.accommodation,
-        });
+    if (values.role === 'student') {
+        if (values.regNo && values.department && values.section && values.batch && values.residence && values.address && values.phone && values.dob && values.gender) {
+            saveStudent({
+                username: values.name,
+                email: values.email,
+                photoUrl: values.photoUrl,
+                phone: values.phone,
+                dob: values.dob,
+                gender: values.gender,
+                regNo: values.regNo,
+                section: values.section,
+                department: values.department,
+                batch: values.batch,
+                residence: values.residence,
+                address: values.address,
+            });
+        }
+    } else if (['faculty', 'hod', 'dean'].includes(values.role)) {
+        if (values.empCode && values.designation && values.department && values.school && values.accommodation && values.phone && values.dob && values.gender) {
+            saveStaff({
+                name: values.name,
+                email: values.email,
+                photoUrl: values.photoUrl,
+                phone: values.phone,
+                dob: values.dob,
+                gender: values.gender,
+                empCode: values.empCode,
+                designation: values.designation,
+                department: values.department,
+                school: values.school,
+                accommodation: values.accommodation,
+            });
+        }
     }
 
     toast({
@@ -241,10 +217,10 @@ export function CreateUserForm() {
                     <FormItem> 
                         <FormLabel>Department</FormLabel> 
                         <Select onValueChange={field.onChange} defaultValue={field.value}> 
-                            <FormControl> 
+                            <FormControl>
                                 <SelectTrigger> 
                                     <SelectValue placeholder="Select Department" /> 
-                                </SelectTrigger> 
+                                </SelectTrigger>
                             </FormControl> 
                             <SelectContent> 
                                 <SelectItem value="cse">Computer Science</SelectItem> 
@@ -299,10 +275,10 @@ export function CreateUserForm() {
                         <FormItem> 
                             <FormLabel>Department</FormLabel> 
                             <Select onValueChange={field.onChange} defaultValue={field.value}> 
-                                <FormControl> 
+                                <FormControl>
                                     <SelectTrigger> 
                                         <SelectValue placeholder="Select Department" /> 
-                                    </SelectTrigger> 
+                                    </SelectTrigger>
                                 </FormControl> 
                                 <SelectContent> 
                                     <SelectItem value="cse">Computer Science</SelectItem> 
