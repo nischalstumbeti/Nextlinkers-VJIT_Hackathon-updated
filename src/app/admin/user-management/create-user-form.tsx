@@ -237,7 +237,24 @@ export function CreateUserForm() {
         {role === 'student' && (
             <div className="grid md:grid-cols-2 gap-6 pt-4 border-t mt-6">
                  <FormField control={form.control} name="regNo" render={({ field }) => ( <FormItem> <FormLabel>Registration No.</FormLabel> <FormControl> <Input placeholder="e.g., 21BCE0001" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-                 <FormField control={form.control} name="department" render={({ field }) => ( <FormItem> <FormLabel>Department</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger> <SelectValue placeholder="Select Department" /> </SelectTrigger> </FormControl> <SelectContent> <SelectItem value="cse">Computer Science</SelectItem> <SelectItem value="ece">Electronics</SelectItem> <SelectItem value="mech">Mechanical</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )}/>
+                 <FormField control={form.control} name="department" render={({ field }) => ( 
+                    <FormItem> 
+                        <FormLabel>Department</FormLabel> 
+                        <Select onValueChange={field.onChange} defaultValue={field.value}> 
+                            <FormControl> 
+                                <SelectTrigger> 
+                                    <SelectValue placeholder="Select Department" /> 
+                                </SelectTrigger> 
+                            </FormControl> 
+                            <SelectContent> 
+                                <SelectItem value="cse">Computer Science</SelectItem> 
+                                <SelectItem value="ece">Electronics</SelectItem> 
+                                <SelectItem value="mech">Mechanical</SelectItem> 
+                            </SelectContent> 
+                        </Select> 
+                        <FormMessage /> 
+                    </FormItem> 
+                 )}/>
                  <FormField control={form.control} name="section" render={({ field }) => ( <FormItem> <FormLabel>Section</FormLabel> <FormControl> <Input placeholder="e.g., A1" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="batch" render={({ field }) => ( <FormItem> <FormLabel>Batch (Year)</FormLabel> <FormControl> <Input placeholder="e.g., 2021" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="address" render={({ field }) => ( <FormItem> <FormLabel>Address</FormLabel> <FormControl> <Input placeholder="123, Main St, City" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
