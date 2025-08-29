@@ -13,6 +13,7 @@ import type { UserRequest } from "@/lib/data";
 import { format } from "date-fns";
 
 interface SignatureData {
+  requestId: string;
   approverName: string;
   approvalTimestamp: string;
   signatureId: string;
@@ -43,6 +44,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
 
     if (request?.status === 'Approved' && request.signatureId && qrCodeRef.current) {
         const signatureData: SignatureData = {
+            requestId: request.id,
             approverName: request.approverName!,
             approvalTimestamp: request.approvalTimestamp!,
             signatureId: request.signatureId!,
@@ -104,7 +106,7 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
               }
                .noprint {
                 display: none;
-              }
+               }
             }
           `}</style>
           <div 

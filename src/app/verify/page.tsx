@@ -15,6 +15,7 @@ import { roleDetails } from '@/components/user-nav';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface SignatureData {
+  requestId: string;
   approverName: string;
   approvalTimestamp: string;
   signatureId: string;
@@ -36,7 +37,7 @@ export default function VerifyPage() {
   const processScanResult = (result: any) => {
       try {
         const data = JSON.parse(result.text);
-        if (data.signatureId && data.approverName && data.approvalTimestamp) {
+        if (data.signatureId && data.approverName && data.approvalTimestamp && data.requestId) {
           setScanResult(data);
           setError(null);
           
@@ -45,7 +46,7 @@ export default function VerifyPage() {
 
           const newLog: VerificationLog = {
             id: `VLOG-${Date.now()}`,
-            documentId: data.signatureId.split('-')[1], // Extract request ID
+            documentId: data.requestId, // Use requestId from QR code
             scannerId: currentUser.email,
             scannerName: currentUser.name,
             scanTimestamp: new Date().toISOString(),
@@ -60,7 +61,7 @@ export default function VerifyPage() {
           });
 
         } else {
-          handleError("Invalid QR code format.");
+          handleError("Invalid QR code format. Missing required data.");
         }
       } catch (e) {
         handleError("Not a valid signature QR code.");
@@ -157,6 +158,7 @@ export default function VerifyPage() {
                         <ShieldCheck className="h-4 w-4 text-green-600" />
                         <AlertTitle>Document Verified</AlertTitle>
                         <AlertDescription>
+                            <p><strong>Request ID:</strong> {scanResult.requestId}</p>
                             <p><strong>Signature ID:</strong> <span className="font-mono text-xs">{scanResult.signatureId}</span></p>
                             <p><strong>Approved By:</strong> {scanResult.approverName}</p>
                             <p><strong>Approved On:</strong> {new Date(scanResult.approvalTimestamp).toLocaleString()}</p>
