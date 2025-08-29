@@ -19,7 +19,6 @@ interface Message {
 const getBotResponse = (userInput: string, universityName: string): string => {
     const lowerInput = userInput.toLowerCase();
 
-    // Keywords and their corresponding answers
     const faqMap: { keywords: string[], answer: string }[] = [
         {
             keywords: ["hello", "hi", "hey"],
@@ -183,7 +182,8 @@ export function FaqChatbot() {
                     ))}
                 </div>
             </div>
-            <div className="flex items-center gap-2">
+          </div>
+           <div className="flex items-center gap-2 mt-auto border-t pt-4">
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -195,7 +195,6 @@ export function FaqChatbot() {
                 <span className="sr-only">Send</span>
               </Button>
             </div>
-          </div>
         </SheetContent>
       </Sheet>
     </>
