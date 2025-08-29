@@ -35,7 +35,8 @@ import {
   Award,
   Info,
   GraduationCap,
-  FileBarChart
+  FileBarChart,
+  ShieldQuestion,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/data";
@@ -113,11 +114,18 @@ const allMenuItems: MenuItem[] = [
     label: "Grievance", 
     icon: AlertOctagon, 
     roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'],
+    isSubMenu: false
+  },
+   { 
+    href: "/report", 
+    label: "Confidential Report", 
+    icon: ShieldQuestion, 
+    roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'],
     isSubMenu: true,
     subMenuItems: [
-        { href: "/grievance", label: "General Grievance", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'] },
         { href: "/grievance/report?type=harassment", label: "Report Harassment", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'] },
         { href: "/grievance/report?type=posh", label: "Report POSH", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'] },
+        { href: "/grievance/report?type=ragging", label: "Report Ragging", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'] },
     ]
   },
   { 
@@ -232,7 +240,7 @@ export function MainNav() {
           ) : (
             <SidebarMenuButton
               asChild
-              isActive={pathname.startsWith(item.href)}
+              isActive={pathname.startsWith(item.href) && item.href !== '/'}
               tooltip={item.label}
             >
               <Link href={item.href}>

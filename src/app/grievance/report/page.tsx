@@ -40,6 +40,12 @@ const reportTypes = {
         severity: 'critical' as const,
         grievanceTypeName: 'POSH Report',
     },
+     ragging: {
+        title: "Report Ragging",
+        description: "Submit a confidential report regarding a ragging incident.",
+        severity: 'critical' as const,
+        grievanceTypeName: 'Ragging Report',
+    },
     default: {
          title: "Lodge a Confidential Report",
         description: "Submit a confidential report. Your identity can be kept anonymous.",
