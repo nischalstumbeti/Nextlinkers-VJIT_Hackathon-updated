@@ -61,6 +61,10 @@ const getItem = <T>(key: string, defaultValue: T): T => {
     
     try {
         const decryptedValue = decrypt(storedValue);
+        // Added check to prevent parsing "undefined" or null
+        if (decryptedValue === "undefined" || decryptedValue === null) {
+            return defaultValue;
+        }
         return JSON.parse(decryptedValue);
     } catch (e) {
         try {
@@ -459,4 +463,5 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
+
 
