@@ -70,7 +70,7 @@ export function IncidentViewer({ incident }: { incident: Incident | null }) {
               }
                .noprint {
                 display: none;
-              }
+               }
             }
           `}</style>
           <div 
