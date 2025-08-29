@@ -62,6 +62,17 @@ export default function LoginPage() {
   }, []);
 
   const handleLogin = (user: UserType) => {
+    // Check if the user is on hold
+    if (user.onHold) {
+        toast({
+            variant: "destructive",
+            title: "Account On Hold",
+            description: `${user.holdReason || 'Your account is temporarily suspended.'} Please contact your faculty advisor or an admin for more details.`,
+            duration: 10000,
+        });
+        return;
+    }
+
     const logDetails = generateLogDetails();
     
     localStorage.setItem("userRole", user.role);
@@ -125,7 +136,7 @@ export default function LoginPage() {
                             const avatarFallback = user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
                             return (
                                 <button key={user.email} onClick={() => handleLogin(user)} className="text-left w-full p-0 m-0">
-                                    <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors flex items-center gap-3 w-full h-full">
+                                    <div className={`p-4 border rounded-lg hover:bg-muted/50 transition-colors flex items-center gap-3 w-full h-full ${user.onHold ? 'bg-yellow-50 dark:bg-yellow-900/20 opacity-60' : ''}`}>
                                         <Avatar>
                                             <AvatarImage src={`https://placehold.co/40x40.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
                                             <AvatarFallback>{avatarFallback}</AvatarFallback>
@@ -133,6 +144,7 @@ export default function LoginPage() {
                                         <div>
                                             <p className="font-semibold">{user.name}</p>
                                             <p className="text-xs text-muted-foreground">{user.email}</p>
+                                            {user.onHold && <Badge variant="destructive" className="mt-1">On Hold</Badge>}
                                         </div>
                                     </div>
                                 </button>
@@ -159,3 +171,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    

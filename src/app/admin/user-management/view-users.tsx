@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { getAllStudents, getAllStaff, getAllUsers, saveUser, deleteUser } from "@/lib/storage"
 import type { Student, Staff, User, Role } from "@/lib/data"
 import { Button } from "@/components/ui/button"
-import { Edit, Trash2 } from "lucide-react"
+import { Edit, Trash2, ShieldOff } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -43,8 +43,67 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 
 const roles: Role[] = ["student", "faculty", "developer", "admin", "auditor", "hod", "dean", "certification_officer"];
+
+function HoldUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) => void }) {
+    const [isOnHold, setIsOnHold] = useState(user.onHold || false);
+    const [holdReason, setHoldReason] = useState(user.holdReason || "");
+    const { toast } = useToast();
+
+    const handleSave = () => {
+        const updatedUser = {
+            ...user,
+            onHold: isOnHold,
+            holdReason: isOnHold ? holdReason : "",
+        };
+        saveUser(updatedUser);
+        onUpdate(updatedUser);
+        toast({
+            title: "User Hold Status Updated",
+            description: `${user.name} is now ${isOnHold ? 'on hold' : 'active'}.`,
+        });
+    };
+
+    return (
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Update Hold Status for: {user.name}</DialogTitle>
+                <DialogDescription>
+                    Place a user on hold to temporarily prevent them from logging in.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                 <div className="flex items-center space-x-2">
+                    <Switch
+                        id="onHoldSwitch"
+                        checked={isOnHold}
+                        onCheckedChange={setIsOnHold}
+                    />
+                    <Label htmlFor="onHoldSwitch">Place user on hold</Label>
+                </div>
+                {isOnHold && (
+                    <div className="space-y-2">
+                        <Label htmlFor="holdReason">Reason for Hold</Label>
+                        <Textarea
+                            id="holdReason"
+                            placeholder="e.g., Pending fee payment, document verification required."
+                            value={holdReason}
+                            onChange={(e) => setHoldReason(e.target.value)}
+                        />
+                    </div>
+                )}
+            </div>
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button type="button" onClick={handleSave}>Save Changes</Button>
+                </DialogClose>
+            </DialogFooter>
+        </DialogContent>
+    );
+}
 
 function EditUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) => void }) {
     const [editedUser, setEditedUser] = useState(user);
@@ -157,7 +216,7 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                     const avatarFallback = user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
                     const isDeletable = user.role !== 'developer'; // Prevent developer from being deleted
                     return (
-                        <TableRow key={user.email}>
+                        <TableRow key={user.email} className={user.onHold ? 'bg-yellow-50 dark:bg-yellow-900/20' : ''}>
                             <TableCell>
                                 <div className="flex items-center gap-3">
                                     <Avatar>
@@ -167,6 +226,7 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                     <div>
                                         <p className="font-medium">{user.name}</p>
                                         <p className="text-xs text-muted-foreground">{user.email}</p>
+                                        {user.onHold && <Badge variant="destructive" className="mt-1">On Hold</Badge>}
                                     </div>
                                 </div>
                             </TableCell>
@@ -177,6 +237,15 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                 </div>
                             </TableCell>
                             <TableCell className="text-right space-x-1">
+                                 <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="ghost" size="icon">
+                                            <ShieldOff className="h-4 w-4" />
+                                        </Button>
+                                    </DialogTrigger>
+                                    <HoldUserModal user={user} onUpdate={handleUpdate} />
+                                </Dialog>
+
                                 <Dialog>
                                     <DialogTrigger asChild>
                                         <Button variant="ghost" size="icon">
@@ -347,3 +416,5 @@ export function ViewUsers() {
     </Tabs>
   )
 }
+
+    
