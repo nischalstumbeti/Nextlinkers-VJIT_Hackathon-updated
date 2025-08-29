@@ -22,18 +22,27 @@ interface Message {
 const getBotResponse = (userInput: string, knowledgeBase: FaqItem[], universityName: string): string => {
     const lowerInput = userInput.toLowerCase().trim();
 
+    // 1. Check for greetings
+    const greetings = ['hello', 'hi', 'hey', 'good morning', 'good afternoon'];
+    if (greetings.some(greeting => lowerInput.startsWith(greeting))) {
+        return `Hello! How can I assist you with ${universityName} services today?`;
+    }
+
+    // 2. Check for an exact question match (case-insensitive)
     const exactMatch = knowledgeBase.find(item => item.question.toLowerCase() === lowerInput);
     if (exactMatch) {
         return exactMatch.answer.replace('{universityName}', universityName);
     }
     
+    // 3. Check for keyword matches
     for (const item of knowledgeBase) {
         if (item.keywords.some(keyword => lowerInput.includes(keyword.toLowerCase()))) {
             return item.answer.replace('{universityName}', universityName);
         }
     }
 
-    return "I'm sorry, I don't have information about that. Please try asking a different question, or contact support if you need further assistance.";
+    // 4. Default response
+    return "I'm sorry, I don't have information about that. Please try asking a different question, or select one of the options below.";
 };
 
 export function FaqChatbot() {
@@ -41,6 +50,7 @@ export function FaqChatbot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isBotTyping, setIsBotTyping] = useState(false);
+  const [showQuestions, setShowQuestions] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
   const [knowledgeBase, setKnowledgeBase] = useState<FaqItem[]>([]);
@@ -57,11 +67,15 @@ export function FaqChatbot() {
     const kb = getFaqKnowledgeBase();
     setUniversityName(branding.name);
     setKnowledgeBase(kb);
-    setAvailableQuestions(kb);
-    setMessages([
-      { id: `bot-${Date.now()}`, text: `Welcome to ${branding.name}! I'm your virtual assistant. How can I help you today?`, isUser: false }
-    ]);
-  }, [isClient]);
+    const initialQuestions = kb.filter(q => !messages.some(m => m.text.toLowerCase() === q.question.toLowerCase()));
+    setAvailableQuestions(initialQuestions);
+    if(messages.length === 0) {
+        setMessages([
+          { id: `bot-${Date.now()}`, text: `Welcome to ${branding.name}! I'm your virtual assistant. How can I help you today?`, isUser: false }
+        ]);
+    }
+    setShowQuestions(true);
+  }, [isClient, messages.length]);
 
   useEffect(() => {
     if (isOpen) {
@@ -89,13 +103,13 @@ export function FaqChatbot() {
         setMessages(prev => [...prev, userMessage]);
     }
     
+    setShowQuestions(false);
     setIsBotTyping(true);
 
     const botResponseText = getBotResponse(text, knowledgeBase, universityName);
     const botMessageId = `bot-${Date.now()}`;
     
     setTimeout(() => {
-        // Add an empty message for the bot first to show the avatar
         setMessages(prev => [...prev, { id: botMessageId, text: "", isUser: false }]);
 
         let charIndex = 0;
@@ -108,9 +122,12 @@ export function FaqChatbot() {
             } else {
                 clearInterval(typingInterval);
                 setIsBotTyping(false);
+                // After bot finishes, update available questions and show them
+                setAvailableQuestions(prev => prev.filter(q => q.question.toLowerCase() !== text.toLowerCase()));
+                setShowQuestions(true);
             }
-        }, 20); // Typing speed in ms
-    }, 500); // Small delay before bot starts "typing"
+        }, 20);
+    }, 500);
   }
 
   const handleSend = () => {
@@ -119,14 +136,8 @@ export function FaqChatbot() {
   };
 
   const handlePredefinedQuestionClick = (question: FaqItem) => {
-      // Add user's question to chat
       const userMessage: Message = { id: `user-${Date.now()}`, text: question.question, isUser: true };
       setMessages(prev => [...prev, userMessage]);
-      
-      // Remove from available questions for next time
-      setAvailableQuestions(prev => prev.filter(q => q.id !== question.id));
-      
-      // Get bot response
       sendMessage(question.question, false);
   }
 
@@ -137,7 +148,7 @@ export function FaqChatbot() {
   return (
     <>
       <Button
-        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 transition-all duration-300 hover:scale-110 active:scale-100"
+        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 transition-all duration-300 hover:scale-105 active:scale-100"
         size="icon"
         onClick={() => setIsOpen(true)}
       >
@@ -145,8 +156,8 @@ export function FaqChatbot() {
         <span className="sr-only">Open FAQ Chatbot</span>
       </Button>
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent className="flex flex-col w-full sm:max-w-md bg-background/80 backdrop-blur-sm p-0">
-          <SheetHeader className="p-6 pb-4">
+        <SheetContent className="flex flex-col w-full sm:max-w-md bg-background/95 backdrop-blur-sm p-0">
+          <SheetHeader className="p-6 pb-4 border-b">
             <SheetTitle className="flex items-center gap-3 text-xl">
                 <div className="p-2 bg-primary/20 rounded-full">
                     <Bot className="text-primary" />
@@ -157,8 +168,8 @@ export function FaqChatbot() {
               Your friendly guide to {universityName}.
             </SheetDescription>
           </SheetHeader>
-          <ScrollArea className="flex-1 px-6" ref={scrollAreaRef}>
-              <div className="space-y-6">
+          <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
+              <div className="space-y-6 py-6">
                 {messages.map((message, index) => (
                   <div key={message.id} 
                     className={cn(
@@ -173,11 +184,11 @@ export function FaqChatbot() {
                     <div 
                         className={cn(
                             "rounded-2xl p-3 text-sm shadow-md", 
-                             message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground"
+                             message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
                         )}
                     >
                       {message.text}
-                       {isBotTyping && index === messages.length - 1 && (
+                       {isBotTyping && !message.isUser && index === messages.length - 1 && (
                         <span className="inline-block w-1 h-4 bg-foreground/70 ml-1 animate-pulse" />
                       )}
                     </div>
@@ -186,8 +197,8 @@ export function FaqChatbot() {
               </div>
             </ScrollArea>
              <div className="px-6 py-4 border-t bg-background/70">
-                {!isBotTyping && availableQuestions.length > 0 && (
-                    <div className="space-y-3 animate-in fade-in duration-500">
+                {showQuestions && availableQuestions.length > 0 && (
+                    <div className="space-y-3 animate-in fade-in duration-500 mb-4">
                         <p className="text-sm font-semibold text-center text-muted-foreground">Or ask a common question</p>
                         <ScrollArea className="h-[150px] pr-3">
                         <div className="flex flex-col gap-2">
@@ -201,7 +212,7 @@ export function FaqChatbot() {
                         </ScrollArea>
                     </div>
                 )}
-                <div className="flex items-center gap-2 mt-4">
+                <div className="flex items-center gap-2">
                   <Input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
