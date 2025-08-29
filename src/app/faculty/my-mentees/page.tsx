@@ -230,10 +230,15 @@ export default function MyMenteesPage() {
             }
         });
         
-        const myMenteesData = allStudents.filter(student => {
+        const myMenteesList = allStudents.filter(student => {
             const groupKey = `${student.department.toUpperCase()}-${student.section}`;
             return myStudentGroups.has(groupKey);
-        }).map(student => {
+        });
+        
+        // Ensure uniqueness based on registration number
+        const uniqueMentees = Array.from(new Map(myMenteesList.map(item => [item.regNo, item])).values());
+
+        const myMenteesData = uniqueMentees.map(student => {
             const studentRequests = allRequests.filter(req => req.studentId === student.email);
             const studentGrievances = allGrievances.filter(g => g.userId === student.email && !g.isAnonymous);
             return { ...student, requests: studentRequests, grievances: studentGrievances };
