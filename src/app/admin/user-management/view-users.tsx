@@ -1,8 +1,7 @@
 
 "use client"
 
-import { useEffect, useState } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useEffect, useState, useMemo } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -178,27 +177,51 @@ function EditUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) 
     );
 }
 
-function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdate: (updatedUsers: User[]) => void }) {
+// A new combined User type for the unified table
+type CombinedUser = User & {
+    studentProfile?: Student;
+    staffProfile?: Staff;
+};
+
+export function ViewUsers() {
+    const [users, setUsers] = useState<User[]>([]);
+    const [students, setStudents] = useState<Student[]>([]);
+    const [staff, setStaff] = useState<Staff[]>([]);
     const { toast } = useToast();
-    
-    if (users.length === 0) {
-        return <p className="text-sm text-muted-foreground p-4 text-center">No generic user accounts found.</p>
-    }
-    
-    const handleUpdate = (updatedUser: User) => {
-        const newUsers = users.map(u => u.email === updatedUser.email ? updatedUser : u);
-        onUserUpdate(newUsers);
-    }
-    
-    const handleDelete = (userToDelete: User) => {
+
+    useEffect(() => {
+        setUsers(getAllUsers());
+        setStudents(getAllStudents());
+        setStaff(getAllStaff());
+    }, []);
+
+    const combinedUsers: CombinedUser[] = useMemo(() => {
+        const studentMap = new Map(students.map(s => [s.email, s]));
+        const staffMap = new Map(staff.map(s => [s.email, s]));
+
+        return users.map(user => ({
+            ...user,
+            studentProfile: studentMap.get(user.email),
+            staffProfile: staffMap.get(user.email),
+        }));
+    }, [users, students, staff]);
+
+    const handleUserUpdate = (updatedUser: User) => {
+        setUsers(prevUsers => prevUsers.map(u => u.email === updatedUser.email ? updatedUser : u));
+    };
+
+    const handleUserDelete = (userToDelete: User) => {
         deleteUser(userToDelete.email);
-        const newUsers = users.filter(u => u.email !== userToDelete.email);
-        onUserUpdate(newUsers);
+        setUsers(prevUsers => prevUsers.filter(u => u.email !== userToDelete.email));
         toast({
             title: "User Deleted",
             description: `The user ${userToDelete.name} has been removed.`,
             variant: "destructive"
         });
+    };
+
+    if (users.length === 0) {
+        return <p className="text-sm text-muted-foreground p-4 text-center">No user accounts found.</p>;
     }
 
     return (
@@ -206,13 +229,14 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
             <TableHeader>
                 <TableRow>
                     <TableHead>User</TableHead>
+                    <TableHead>Role-Specific ID</TableHead>
                     <TableHead>Default Role</TableHead>
                     <TableHead>Allowed Roles</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {users.map(user => {
+                {combinedUsers.map(user => {
                     const avatarFallback = user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
                     const isDeletable = user.role !== 'developer'; // Prevent developer from being deleted
                     return (
@@ -230,6 +254,11 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                     </div>
                                 </div>
                             </TableCell>
+                            <TableCell>
+                                {user.studentProfile && <span className="font-mono text-xs">{user.studentProfile.regNo}</span>}
+                                {user.staffProfile && <span className="font-mono text-xs">{user.staffProfile.empCode}</span>}
+                                {!user.studentProfile && !user.staffProfile && <span className="text-xs text-muted-foreground">N/A</span>}
+                            </TableCell>
                             <TableCell className="capitalize">{user.defaultRole?.replace(/_/g, ' ')}</TableCell>
                             <TableCell>
                                 <div className="flex flex-wrap gap-1">
@@ -237,13 +266,13 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                 </div>
                             </TableCell>
                             <TableCell className="text-right space-x-1">
-                                 <Dialog>
+                                <Dialog>
                                     <DialogTrigger asChild>
                                         <Button variant="ghost" size="icon">
                                             <ShieldOff className="h-4 w-4" />
                                         </Button>
                                     </DialogTrigger>
-                                    <HoldUserModal user={user} onUpdate={handleUpdate} />
+                                    <HoldUserModal user={user} onUpdate={handleUserUpdate} />
                                 </Dialog>
 
                                 <Dialog>
@@ -252,7 +281,7 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                             <Edit className="h-4 w-4" />
                                         </Button>
                                     </DialogTrigger>
-                                    <EditUserModal user={user} onUpdate={handleUpdate} />
+                                    <EditUserModal user={user} onUpdate={handleUserUpdate} />
                                 </Dialog>
 
                                 <AlertDialog>
@@ -270,7 +299,7 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleDelete(user)} className="bg-destructive hover:bg-destructive/90">Delete User</AlertDialogAction>
+                                            <AlertDialogAction onClick={() => handleUserDelete(user)} className="bg-destructive hover:bg-destructive/90">Delete User</AlertDialogAction>
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
                                 </AlertDialog>
@@ -280,141 +309,5 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                 })}
             </TableBody>
         </Table>
-    )
+    );
 }
-
-function StudentsTable({ students }: { students: Student[] }) {
-    if (students.length === 0) {
-        return <p className="text-sm text-muted-foreground p-4 text-center">No student data found.</p>
-    }
-    return (
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>Student</TableHead>
-                    <TableHead>Reg. No</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Batch</TableHead>
-                    <TableHead>Section</TableHead>
-                    <TableHead>Residence</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {students.map(student => {
-                    const avatarFallback = student.username.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
-                    return (
-                        <TableRow key={student.regNo}>
-                            <TableCell>
-                                <div className="flex items-center gap-3">
-                                    <Avatar>
-                                        <AvatarImage src={student.photoUrl || `https://placehold.co/40x40.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
-                                        <AvatarFallback>{avatarFallback}</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <p className="font-medium">{student.username}</p>
-                                        <p className="text-xs text-muted-foreground">{student.email}</p>
-                                    </div>
-                                </div>
-                            </TableCell>
-                            <TableCell>{student.regNo}</TableCell>
-                            <TableCell>{student.department.toUpperCase()}</TableCell>
-                            <TableCell>{student.batch}</TableCell>
-                            <TableCell>{student.section}</TableCell>
-                            <TableCell className="capitalize">{student.residence}</TableCell>
-                        </TableRow>
-                    )
-                })}
-            </TableBody>
-        </Table>
-    )
-}
-
-function StaffTable({ staff }: { staff: Staff[] }) {
-    if (staff.length === 0) {
-        return <p className="text-sm text-muted-foreground p-4 text-center">No staff data found.</p>
-    }
-    return (
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>Staff Member</TableHead>
-                    <TableHead>Emp. Code</TableHead>
-                    <TableHead>Designation</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>School</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {staff.map(member => {
-                     const avatarFallback = member.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
-                    return (
-                        <TableRow key={member.empCode}>
-                           <TableCell>
-                                <div className="flex items-center gap-3">
-                                    <Avatar>
-                                        <AvatarImage src={member.photoUrl || `https://placehold.co/40x40.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
-                                        <AvatarFallback>{avatarFallback}</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <p className="font-medium">{member.name}</p>
-                                        <p className="text-xs text-muted-foreground">{member.email}</p>
-                                    </div>
-                                </div>
-                            </TableCell>
-                            <TableCell>{member.empCode}</TableCell>
-                            <TableCell>{member.designation}</TableCell>
-                            <TableCell>{member.department.toUpperCase()}</TableCell>
-                            <TableCell>{member.school}</TableCell>
-                        </TableRow>
-                    )
-                })}
-            </TableBody>
-        </Table>
-    )
-}
-
-
-export function ViewUsers() {
-    const [users, setUsers] = useState<User[]>([]);
-    const [students, setStudents] = useState<Student[]>([]);
-    const [staff, setStaff] = useState<Staff[]>([]);
-
-    useEffect(() => {
-        setUsers(getAllUsers());
-        setStudents(getAllStudents());
-        setStaff(getAllStaff());
-    }, []);
-
-  return (
-    <Tabs defaultValue="allUsers">
-    <TabsList className="grid w-full grid-cols-3">
-        <TabsTrigger value="allUsers">All Users</TabsTrigger>
-        <TabsTrigger value="students">Students</TabsTrigger>
-        <TabsTrigger value="staff">Staff</TabsTrigger>
-    </TabsList>
-        <TabsContent value="allUsers">
-        <Card className="mt-2">
-            <CardContent className="p-0">
-                <GenericUsersTable users={users} onUserUpdate={setUsers} />
-            </CardContent>
-        </Card>
-    </TabsContent>
-    <TabsContent value="students">
-        <Card className="mt-2">
-            <CardContent className="p-0">
-                <StudentsTable students={students} />
-            </CardContent>
-        </Card>
-    </TabsContent>
-        <TabsContent value="staff">
-        <Card className="mt-2">
-            <CardContent className="p-0">
-                <StaffTable staff={staff} />
-            </CardContent>
-        </Card>
-    </TabsContent>
-    </Tabs>
-  )
-}
-
-    
