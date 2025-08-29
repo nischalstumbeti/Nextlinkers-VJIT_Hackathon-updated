@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Avatar,
   AvatarFallback,
@@ -81,6 +81,7 @@ function deleteCookie(name: string) {
 export function UserNav() {
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const email = localStorage.getItem("userEmail");
@@ -91,9 +92,13 @@ export function UserNav() {
             ...user,
             avatar: user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U'
         });
+      } else {
+         router.push("/login");
       }
+    } else {
+        router.push("/login");
     }
-  }, []);
+  }, [pathname, router]);
 
   const handleLogout = () => {
     if (currentUser) {
