@@ -3,6 +3,26 @@
 
 import { useEffect, useState } from "react";
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
   Table,
   TableBody,
   TableCell,
@@ -10,32 +30,123 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Eye, Search, Calendar as CalendarIcon } from "lucide-react"
-import Link from "next/link"
-import type { UserRequest, User } from "@/lib/data";
-import { getAllRequests, getUserByEmail, getAllStudents } from "@/lib/storage";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { getAllStudents, getAllRequests, getUserByEmail } from "@/lib/storage";
+import type { Student, UserRequest, GrievanceSubmission, StudentProfile, User } from "@/lib/data";
 import { getStatusClass } from "@/lib/data";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { DateRange } from "react-day-picker";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { ChevronRight, User as UserIcon } from "lucide-react";
+
+interface DepartmentStudent extends StudentProfile {
+    requests: UserRequest[];
+    grievances: GrievanceSubmission[];
+}
+
+function StudentDetailsDialog({ student }: { student: DepartmentStudent }) {
+    const avatarFallback = student.username.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
+
+    return (
+         <DialogContent className="max-w-3xl">
+            <DialogHeader>
+                 <div className="flex items-start gap-4">
+                    <Avatar className="h-20 w-20">
+                        <AvatarImage src={student.photoUrl || `https://placehold.co/80x80.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
+                        <AvatarFallback>{avatarFallback}</AvatarFallback>
+                    </Avatar>
+                    <div className="pt-2">
+                        <DialogTitle className="text-2xl">{student.username}</DialogTitle>
+                        <p className="text-muted-foreground">
+                            {student.regNo} | {student.department.toUpperCase()}-{student.section} | Batch {student.batch}
+                        </p>
+                    </div>
+                 </div>
+            </DialogHeader>
+            <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                <Accordion type="multiple" defaultValue={['profile']}>
+                    <AccordionItem value="profile">
+                        <AccordionTrigger>Full Profile</AccordionTrigger>
+                        <AccordionContent>
+                            <div className="grid grid-cols-2 gap-4 text-sm p-2">
+                                <p><strong>Email:</strong> {student.email}</p>
+                                <p><strong>Phone:</strong> {student.phone}</p>
+                                <p><strong>D.O.B:</strong> {new Date(student.dob).toLocaleDateString()}</p>
+                                <p><strong>Gender:</strong> <span className="capitalize">{student.gender}</span></p>
+                                <p><strong>Residence:</strong> <span className="capitalize">{student.residence}</span></p>
+                                <p><strong>Address:</strong> {student.address}</p>
+                            </div>
+                        </AccordionContent>
+                    </AccordionItem>
+                    <AccordionItem value="requests">
+                        <AccordionTrigger>Service Requests ({student.requests.length})</AccordionTrigger>
+                        <AccordionContent>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>ID</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead>Date</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {student.requests.length > 0 ? student.requests.map(req => (
+                                        <TableRow key={req.id}>
+                                            <TableCell>{req.id}</TableCell>
+                                            <TableCell>{req.requestType}</TableCell>
+                                            <TableCell><Badge variant="outline" className={getStatusClass(req.status)}>{req.status}</Badge></TableCell>
+                                            <TableCell>{new Date(req.createdAt).toLocaleDateString()}</TableCell>
+                                        </TableRow>
+                                    )) : (
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="text-center">No service requests found.</TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </AccordionContent>
+                    </AccordionItem>
+                     <AccordionItem value="grievances">
+                        <AccordionTrigger>Grievances ({student.grievances.length})</AccordionTrigger>
+                        <AccordionContent>
+                             <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>ID</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead>Severity</TableHead>
+                                        <TableHead>Status</TableHead>
+                                         <TableHead>Date</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {student.grievances.length > 0 ? student.grievances.map(g => (
+                                        <TableRow key={g.id}>
+                                            <TableCell>{g.id}</TableCell>
+                                            <TableCell>{g.grievanceTypeName}</TableCell>
+                                            <TableCell><Badge variant="outline">{g.severity}</Badge></TableCell>
+                                            <TableCell><Badge variant="outline" className={getStatusClass(g.status as any)}>{g.status}</Badge></TableCell>
+                                            <TableCell>{new Date(g.submittedAt).toLocaleDateString()}</TableCell>
+                                        </TableRow>
+                                    )) : (
+                                        <TableRow>
+                                            <TableCell colSpan={5} className="text-center">No grievances found.</TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </AccordionContent>
+                    </AccordionItem>
+                </Accordion>
+            </div>
+         </DialogContent>
+    );
+}
 
 export default function HodMonitoringPage() {
-  const [allRequests, setAllRequests] = useState<UserRequest[]>([]);
-  const [filteredRequests, setFilteredRequests] = useState<UserRequest[]>([]);
+  const [departmentStudents, setDepartmentStudents] = useState<DepartmentStudent[]>([]);
   const [hod, setHod] = useState<User | null>(null);
-
-  // Filter states
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState<DateRange | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const userEmail = localStorage.getItem("userEmail");
@@ -47,192 +158,79 @@ export default function HodMonitoringPage() {
 
   useEffect(() => {
     if (!hod || !hod.department) {
-      setAllRequests([]);
-      setFilteredRequests([]);
+      setIsLoading(false);
       return;
     };
     
     const allStudents = getAllStudents();
-    const studentsInDept = allStudents
-      .filter(s => s.current.department === hod.department)
-      .map(s => s.email);
+    const allRequests = getAllRequests();
+    const allGrievances: GrievanceSubmission[] = JSON.parse(localStorage.getItem('netlink_grievance_submissions') || '[]');
     
-    const studentEmailSet = new Set(studentsInDept);
+    const studentsInDept = allStudents
+      .filter(s => s.current.department === hod.department);
+    
+    const studentData = studentsInDept.map(student => {
+        const studentRequests = allRequests.filter(req => req.studentId === student.email);
+        const studentGrievances = allGrievances.filter(g => g.userId === student.email && !g.isAnonymous);
+        return { ...student.current, requests: studentRequests, grievances: studentGrievances };
+    });
 
-    const allDocs = getAllRequests();
-    const departmentDocs = allDocs.filter(doc => studentEmailSet.has(doc.studentId));
-
-    setAllRequests(departmentDocs);
+    setDepartmentStudents(studentData);
+    setIsLoading(false);
   }, [hod]);
 
-  useEffect(() => {
-    let results = allRequests;
 
-    if (searchTerm) {
-      results = results.filter(req => 
-        req.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        req.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        req.requestType.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+   if (isLoading) {
+        return <div>Loading department data...</div>
     }
-
-    if (statusFilter !== 'all') {
-      results = results.filter(req => req.status === statusFilter);
-    }
-    
-    if (typeFilter !== 'all') {
-      results = results.filter(req => req.requestType === typeFilter);
-    }
-    
-    if (dateFilter?.from) {
-        results = results.filter(req => {
-            const reqDate = new Date(req.createdAt);
-            if (dateFilter.to) {
-                return reqDate >= dateFilter.from! && reqDate <= dateFilter.to;
-            }
-            return reqDate.getTime() >= dateFilter.from.getTime() && reqDate.getTime() < dateFilter.from.getTime() + 86400000;
-        });
-    }
-
-    setFilteredRequests(results);
-  }, [searchTerm, statusFilter, typeFilter, dateFilter, allRequests]);
-
-  const requestTypes = [...new Set(allRequests.map(r => r.requestType))];
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold font-headline">Student Monitoring</h1>
-        <p className="text-muted-foreground">View and track service requests for your department ({hod?.department?.toUpperCase()}).</p>
+        <p className="text-muted-foreground">Detailed overview of all students in the {hod?.department?.toUpperCase()} department.</p>
       </div>
-
-       <Card>
-        <CardHeader>
-            <CardTitle>Filter & Search Requests</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="relative lg:col-span-2">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                    <Input 
-                        placeholder="Search by student, ID, type..." 
-                        className="pl-10"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Filter by status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Statuses</SelectItem>
-                        <SelectItem value="Pending">Pending</SelectItem>
-                        <SelectItem value="Approved">Approved</SelectItem>
-                        <SelectItem value="Rejected">Rejected</SelectItem>
-                    </SelectContent>
-                </Select>
-                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Filter by type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Types</SelectItem>
-                        {requestTypes.map(type => (
-                            <SelectItem key={type} value={type}>{type}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                 <Popover>
-                    <PopoverTrigger asChild>
-                    <Button
-                        variant={"outline"}
-                        className={cn(
-                        "w-full justify-start text-left font-normal lg:col-span-2",
-                        !dateFilter && "text-muted-foreground"
-                        )}
-                    >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {dateFilter?.from ? (
-                        dateFilter.to ? (
-                            <>
-                            {format(dateFilter.from, "LLL dd, y")} -{" "}
-                            {format(dateFilter.to, "LLL dd, y")}
-                            </>
-                        ) : (
-                            format(dateFilter.from, "LLL dd, y")
-                        )
-                        ) : (
-                        <span>Pick a date range</span>
-                        )}
-                    </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                        initialFocus
-                        mode="range"
-                        defaultMonth={dateFilter?.from}
-                        selected={dateFilter}
-                        onSelect={setDateFilter}
-                        numberOfMonths={2}
-                    />
-                    </PopoverContent>
-                </Popover>
-            </div>
-        </CardContent>
-      </Card>
-
-
+      
       <Card>
-        <CardHeader>
-          <CardTitle>Department Requests</CardTitle>
-           <CardDescription>
-            {filteredRequests.length > 0
-              ? `Found ${filteredRequests.length} requests matching your criteria.`
-              : "No requests match your current filters."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Request ID</TableHead>
-                <TableHead>Student</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRequests.length > 0 ? filteredRequests.map((doc) => (
-                <TableRow key={doc.id}>
-                  <TableCell className="font-medium">
-                    {doc.id}
-                  </TableCell>
-                  <TableCell>{doc.studentName}</TableCell>
-                  <TableCell>{doc.requestType}</TableCell>
-                  <TableCell>{new Date(doc.createdAt).toLocaleDateString()}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={getStatusClass(doc.status)}>{doc.status}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" asChild>
-                      <Link href={`/documents/${doc.id}`}>
-                        <Eye className="h-4 w-4" />
-                        <span className="sr-only">View Document</span>
-                      </Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              )) : (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center h-24">No requests found.</TableCell>
-                </TableRow>
+          <CardHeader>
+              <CardTitle>Department Students</CardTitle>
+              <CardDescription>
+                  {departmentStudents.length > 0 
+                      ? `Found ${departmentStudents.length} students in your department. Click on a student to view their details.`
+                      : "There are no students enrolled in your department yet."}
+              </CardDescription>
+          </CardHeader>
+          <CardContent>
+              {departmentStudents.length > 0 ? (
+              <div className="border rounded-md">
+                  {departmentStudents.map(student => {
+                      const avatarFallback = student.username.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
+                      return (
+                          <Dialog key={student.regNo}>
+                              <DialogTrigger asChild>
+                                  <div className="flex items-center p-3 hover:bg-muted/50 cursor-pointer border-b last:border-b-0">
+                                      <Avatar className="h-10 w-10 mr-4">
+                                          <AvatarImage src={student.photoUrl || `https://placehold.co/40x40.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
+                                          <AvatarFallback>{avatarFallback}</AvatarFallback>
+                                      </Avatar>
+                                      <div className="flex-1">
+                                          <p className="font-semibold">{student.username}</p>
+                                          <p className="text-sm text-muted-foreground">{student.regNo} - Section {student.section}</p>
+                                      </div>
+                                      <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                                  </div>
+                              </DialogTrigger>
+                              <StudentDetailsDialog student={student} />
+                          </Dialog>
+                      );
+                  })}
+              </div>
+              ) : (
+                <div className="p-12 text-center text-muted-foreground">
+                  No students found in your department.
+              </div>
               )}
-            </TableBody>
-          </Table>
-        </CardContent>
+          </CardContent>
       </Card>
     </div>
   )
