@@ -35,6 +35,7 @@ import {
   Award,
   Info,
   GraduationCap,
+  FileBarChart
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/data";
@@ -123,13 +124,14 @@ const allMenuItems: MenuItem[] = [
     href: "/admin", 
     label: "Admin", 
     icon: Users, 
-    roles: ['admin', 'developer'],
+    roles: ['admin', 'developer', 'auditor'],
     isSubMenu: true,
     subMenuItems: [
         { href: "/admin/user-management", label: "User Management", roles: ['admin', 'developer'] },
         { href: "/documents", label: "Document Repository", roles: ['admin', 'developer'] },
         { href: "/admin/send-notification", label: "Send Notification", roles: ['admin', 'developer'] },
-        { href: "/admin/feedback-reports", label: "Feedback Reports", roles: ['admin'] },
+        { href: "/admin/feedback-reports", label: "Feedback Reports", roles: ['admin', 'auditor'] },
+        { href: "/admin/grievance-reports", label: "Grievance Reports", roles: ['admin', 'auditor'] },
         { href: "/admin/public-announcements", label: "Public Announcements", roles: ['admin', 'developer'] },
     ]
   },

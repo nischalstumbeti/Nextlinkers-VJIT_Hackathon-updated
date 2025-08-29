@@ -5,3 +5,5 @@ config();
 import '@/ai/flows/proofread-request.ts';
 import '@/ai/flows/faq-flow.ts';
 import '@/ai/flows/test-email-flow.ts';
+import '@/ai/flows/summarize-feedback-flow.ts';
+import '@/ai/flows/moderate-text-flow.ts';

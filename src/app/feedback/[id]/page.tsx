@@ -16,7 +16,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { getSurveyById, saveFeedbackSubmission, getUserByEmail } from "@/lib/storage";
 import type { FeedbackSurvey, User } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
-import { Send, Star, Loader2 } from "lucide-react";
+import { Send, Star, Loader2, AlertCircle } from "lucide-react";
+import { moderateText } from "@/ai/flows/moderate-text-flow";
 
 export default function FeedbackSurveyPage() {
     const params = useParams();
@@ -49,9 +50,28 @@ export default function FeedbackSurveyPage() {
         resolver: zodResolver(formSchema),
     });
 
-    const onSubmit = (values: z.infer<typeof formSchema>) => {
+    const onSubmit = async (values: z.infer<typeof formSchema>) => {
         if (!survey || !currentUser) return;
         setIsLoading(true);
+
+        // Moderation for text-based answers
+        const textAnswers = survey.questions
+            .filter(q => q.type === 'text')
+            .map(q => values[q.id])
+            .join(' ');
+
+        if (textAnswers.trim()) {
+            const moderationResult = await moderateText({ text: textAnswers });
+            if (!moderationResult.isAllowed) {
+                toast({
+                    variant: "destructive",
+                    title: "Inappropriate Language Detected",
+                    description: `Please remove the following words: ${moderationResult.blockedWords?.join(', ')}`,
+                });
+                setIsLoading(false);
+                return;
+            }
+        }
 
         const submission = {
             id: `sub-${Date.now()}`,
