@@ -1,6 +1,6 @@
 
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role, PublicNotification, GrievanceType, GrievanceSubmission, Versioned, StudentProfile, StaffProfile } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role, PublicNotification, GrievanceType, GrievanceSubmission, Versioned, StudentProfile, StaffProfile, FaqItem } from './data';
 import type { Workflow } from '@/app/developer/workflow-configurator';
 import { roleDetails } from '@/components/user-nav';
 
@@ -21,6 +21,7 @@ const PUBLIC_NOTIFICATIONS_KEY = 'netlink_public_notifications';
 const GRIEVANCE_TYPES_KEY = 'netlink_grievance_types';
 const GRIEVANCE_SUBMISSIONS_KEY = 'netlink_grievance_submissions';
 const WORKFLOWS_KEY = 'appWorkflows';
+const FAQ_KB_KEY = 'netlink_faq_kb';
 
 
 // Super-simple proof-of-concept encryption.
@@ -92,6 +93,65 @@ const setItem = <T>(key: string, value: T) => {
         console.error(`Failed to encrypt and set item for key "${key}"`, e);
     }
 };
+
+// === FAQ Knowledge Base Functions ===
+const initializeDefaultFaq = (): FaqItem[] => {
+    const defaultFaq: FaqItem[] = [
+        {
+            id: 'faq-1',
+            question: "How do I log in?",
+            keywords: ["login", "log in", "signin", "sign in"],
+            answer: "On the login page, you can select your user profile from the dropdown list. This is a simplified login for this prototype version of the application. In a real application, you would use a username and password."
+        },
+        {
+            id: 'faq-2',
+            question: "How do I submit a service request?",
+            keywords: ["request", "submit", "apply", "leave", "bonafide"],
+            answer: "After logging in, go to 'Service Requests' > 'New Request'. Fill out the form for the type of request you need (like leave, bonafide certificates, etc.). You can even use an AI assistant to help you proofread it before submitting."
+        },
+        {
+            id: 'faq-3',
+            question: "How can I track my request status?",
+            keywords: ["track", "status"],
+            answer: "You can track the status of your submissions by navigating to 'Service Requests' > 'My Requests' after you log in."
+        },
+        {
+            id: 'faq-4',
+            question: "How can I report a security incident?",
+            keywords: ["security", "history", "unauthorized", "incident"],
+            answer: "You can view your recent login activity on the 'Login History' page. If you see a login attempt you don't recognize, you can click the 'Investigate' button and then 'Report this Log' to create a security incident."
+        },
+        {
+            id: 'faq-5',
+            question: "Where can I change my password?",
+            keywords: ["password", "reset"],
+            answer: "You can change your password by logging in and going to the 'Profile' page. You'll find a 'Change Password' button there."
+        },
+        {
+            id: 'faq-6',
+            question: "Who do I contact for help?",
+            keywords: ["support", "contact", "help"],
+            answer: "For technical support with the NetLink portal, please email support@netlink.edu."
+        }
+    ];
+    setItem(FAQ_KB_KEY, defaultFaq);
+    localStorage.setItem('faq_initialized', 'true');
+    return defaultFaq;
+};
+
+export const getFaqKnowledgeBase = (): FaqItem[] => {
+    if (typeof window === 'undefined') return [];
+    let faq = getItem<FaqItem[]>(FAQ_KB_KEY, []);
+    if (faq.length === 0 && !localStorage.getItem('faq_initialized')) {
+        return initializeDefaultFaq();
+    }
+    return faq;
+};
+
+export const saveFaqKnowledgeBase = (faq: FaqItem[]) => {
+    setItem(FAQ_KB_KEY, faq);
+};
+
 
 // === Workflow Functions ===
 export const getWorkflows = (): Workflow[] => {

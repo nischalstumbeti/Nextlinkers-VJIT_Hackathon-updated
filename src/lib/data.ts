@@ -265,6 +265,13 @@ export interface GrievanceSubmission {
     isAnonymous: boolean;
 }
 
+export interface FaqItem {
+    id: string;
+    question: string;
+    answer: string;
+    keywords: string[];
+}
+
 
 export const getStatusClass = (status: UserRequest['status'] | IncidentStatus | WorkflowStep['status']) => {
     switch (status) {
