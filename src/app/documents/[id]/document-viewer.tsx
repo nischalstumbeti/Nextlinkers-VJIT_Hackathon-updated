@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from "next/image";
@@ -11,6 +12,7 @@ import jsbarcode from "jsbarcode";
 import QRCode from "qrcode";
 import type { UserRequest } from "@/lib/data";
 import { format } from "date-fns";
+import { WorkflowStatus } from "@/components/workflow-status";
 
 interface SignatureData {
   requestId: string;
@@ -212,46 +214,21 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
 
             <Separator />
             <div>
-              <h3 className="font-semibold text-sm text-muted-foreground">APPROVALS</h3>
-              <div className="grid md:grid-cols-3 gap-4 mt-2">
-                  <div className="border rounded-lg p-4 text-center">
-                      <h4 className="font-semibold">FA Approval</h4>
-                      {isApproved ? (
-                          <>
+              <h3 className="font-semibold text-sm text-muted-foreground mb-4">APPROVAL WORKFLOW</h3>
+               <WorkflowStatus request={request} />
+
+               {isApproved && (
+                 <div className="mt-6 flex justify-end">
+                      <div className="text-center">
                             <div className="relative w-28 h-28 mx-auto my-2 p-2">
                                   <canvas ref={qrCodeRef} className="w-full h-full"></canvas>
                             </div>
                             <p className="font-bold text-green-600 flex items-center justify-center gap-1"><ShieldCheck className="h-4 w-4" /> E-Signed & Approved</p>
                             <p className="text-xs text-muted-foreground">{request.approverName}</p>
                             <p className="text-xs text-muted-foreground">{new Date(request.approvalTimestamp!).toLocaleString()}</p>
-                          </>
-                      ) : request.status === 'Rejected' ? (
-                          <>
-                            <div className="w-24 h-24 mx-auto my-2 rounded-full bg-muted flex items-center justify-center">
-                                  <XCircle className="h-8 w-8 text-destructive" />
-                            </div>
-                            <p className="font-bold text-red-600">Rejected</p>
-                            <p className="text-xs text-muted-foreground">{request.approverName}</p>
-                            <p className="text-xs text-muted-foreground">{new Date(request.approvalTimestamp!).toLocaleString()}</p>
-                          </>
-                      ) : (
-                          <>
-                            <div className="w-24 h-24 mx-auto my-2 rounded-full bg-muted flex items-center justify-center">
-                                <Clock className="h-8 w-8 text-muted-foreground" />
-                            </div>
-                            <p className="font-bold text-yellow-600">Pending</p>
-                            <p className="text-xs text-muted-foreground">-</p>
-                            <p className="text-xs text-muted-foreground">-</p>
-                          </>
-                      )}
-                  </div>
-              </div>
-              {request.status === 'Rejected' && request.rejectionReason && (
-                    <div className="mt-4">
-                        <h4 className="font-semibold text-destructive">Reason for Rejection:</h4>
-                        <p className="text-sm text-muted-foreground p-2 border-l-2 border-destructive bg-destructive/10">{request.rejectionReason}</p>
-                    </div>
-                )}
+                      </div>
+                 </div>
+               )}
             </div>
             <Separator />
             {printedOnTimestamp && (

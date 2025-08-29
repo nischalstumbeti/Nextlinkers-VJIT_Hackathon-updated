@@ -77,6 +77,21 @@ export type Student = Versioned<StudentProfile>;
 export type Staff = Versioned<StaffProfile>;
 
 
+export interface WorkflowStep {
+    role: string;
+    status: 'Pending' | 'Approved' | 'Rejected' | 'Not Started';
+    approverId?: string;
+    approverName?: string;
+    timestamp?: string;
+    rejectionReason?: string;
+}
+
+export interface WorkflowHistoryLog {
+    timestamp: string;
+    changedBy: string; // User's name or role
+    changeDescription: string; // e.g., "Added HOD to workflow", "Removed Dean"
+}
+
 // These interfaces are now primarily for type-checking and are no longer the source of data.
 export interface UserRequest {
     id: string;
@@ -105,6 +120,8 @@ export interface UserRequest {
     purpose?: 'Loan' | 'Passport' | 'Visa' | 'Travel' | 'Other';
     parentName?: string;
     parentRelation?: 'S/o' | 'D/o' | 'M/o' | 'G/o';
+    workflow?: WorkflowStep[];
+    workflowHistory?: WorkflowHistoryLog[];
 }
 
 export interface ApprovalItem extends UserRequest {}
@@ -247,7 +264,7 @@ export interface GrievanceSubmission {
 }
 
 
-export const getStatusClass = (status: UserRequest['status'] | IncidentStatus) => {
+export const getStatusClass = (status: UserRequest['status'] | IncidentStatus | WorkflowStep['status']) => {
     switch (status) {
       case 'Approved': return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
       case 'Pending': return 'text-yellow-700 bg-yellow-50 border-yellow-200 dark:text-yellow-300 dark:bg-yellow-900/20 dark:border-yellow-800';
@@ -256,6 +273,7 @@ export const getStatusClass = (status: UserRequest['status'] | IncidentStatus) =
       case 'resolved': return 'text-blue-700 bg-blue-50 border-blue-200 dark:text-blue-300 dark:bg-blue-900/20 dark:border-blue-800';
       case 'appealed': return 'text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-900/20 dark:border-red-800';
       case 'feedback_submitted': return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
+      case 'Not Started': return 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700';
       default: return 'bg-secondary text-secondary-foreground';
     }
 };

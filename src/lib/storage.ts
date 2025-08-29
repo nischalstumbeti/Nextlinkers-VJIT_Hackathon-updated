@@ -1,6 +1,7 @@
 
 
 import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role, PublicNotification, GrievanceType, GrievanceSubmission, Versioned, StudentProfile, StaffProfile } from './data';
+import type { Workflow } from '@/app/developer/workflow-configurator';
 import { roleDetails } from '@/components/user-nav';
 
 const REQUESTS_KEY = 'netlink_requests';
@@ -19,6 +20,7 @@ const EMAIL_SETTINGS_KEY = 'netlink_email_settings';
 const PUBLIC_NOTIFICATIONS_KEY = 'netlink_public_notifications';
 const GRIEVANCE_TYPES_KEY = 'netlink_grievance_types';
 const GRIEVANCE_SUBMISSIONS_KEY = 'netlink_grievance_submissions';
+const WORKFLOWS_KEY = 'appWorkflows';
 
 
 // Super-simple proof-of-concept encryption.
@@ -90,6 +92,20 @@ const setItem = <T>(key: string, value: T) => {
         console.error(`Failed to encrypt and set item for key "${key}"`, e);
     }
 };
+
+// === Workflow Functions ===
+export const getWorkflows = (): Workflow[] => {
+    const initialWorkflows: Workflow[] = [
+        { id: 'leave', title: "Leave Request Workflow", steps: ['Faculty Advisor', 'Head of Department', 'Admin'], sla: 5 },
+        { id: 'medical', title: "Medical Claim Workflow", steps: ['Admin', 'Accounts Department'], sla: 3 },
+        { id: 'on-duty', title: "On-Duty Request Workflow", steps: ['Faculty Advisor', 'HOD'], sla: 2 },
+        { id: 'bonafide', title: "Bonafide Certificate Workflow", steps: ['Certification Officer'], sla: 7 },
+        { id: 'grievance', title: "Grievance Redressal Workflow", steps: ['Faculty Advisor', 'HOD', 'Dean'], sla: 14 },
+        { id: 'other', title: "Other Request Workflow", steps: ['Admin'], sla: 7 }
+    ];
+    return getItem<Workflow[]>(WORKFLOWS_KEY, initialWorkflows);
+};
+
 
 // === Grievance Functions ===
 const initializeDefaultGrievanceTypes = (): GrievanceType[] => {

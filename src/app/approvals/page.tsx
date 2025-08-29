@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -13,9 +14,9 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
+import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText, ZoomIn, ZoomOut, RotateCcw, GitBranch } from "lucide-react"
 import type { ApprovalItem, UserRequest } from "@/lib/data";
-import { getAllRequests, updateRequest } from "@/lib/storage";
+import { getAllRequests, updateRequest, getWorkflows } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -41,6 +42,9 @@ import { getStatusClass } from "@/lib/data";
 import Image from "next/image";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { WorkflowStatus } from "@/components/workflow-status";
+import { WorkflowConfigurator, type Workflow } from "@/app/developer/workflow-configurator";
+
 
 function DocumentViewerModal({ request }: { request: UserRequest }) {
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -114,6 +118,8 @@ export default function ApprovalsPage() {
   const [userRole, setUserRole] = useState<keyof typeof roleDetails | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const { toast } = useToast();
+  const [isWorkflowDialogOpen, setIsWorkflowDialogOpen] = useState(false);
+  const [selectedRequestForWorkflow, setSelectedRequestForWorkflow] = useState<UserRequest | null>(null);
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState("");
@@ -191,6 +197,34 @@ export default function ApprovalsPage() {
     if (action === 'Rejected') {
       setRejectionReason(""); // Reset reason after submission
     }
+  };
+
+   const handleSaveWorkflow = (workflow: Workflow) => {
+    if (!selectedRequestForWorkflow) return;
+    const approver = userRole ? roleDetails[userRole] : { name: "System" };
+    
+    const updatedRequest = { ...selectedRequestForWorkflow };
+    updatedRequest.workflow = workflow.steps.map(step => ({ role: step, status: 'Not Started' }));
+    
+    // Add history log
+    if (!updatedRequest.workflowHistory) {
+      updatedRequest.workflowHistory = [];
+    }
+    updatedRequest.workflowHistory.push({
+      timestamp: new Date().toISOString(),
+      changedBy: approver.name,
+      changeDescription: `Workflow updated to: ${workflow.steps.join(' -> ')}`
+    });
+    
+    updateRequest(updatedRequest);
+    setAllRequests(prev => prev.map(r => r.id === updatedRequest.id ? updatedRequest : r));
+    
+    toast({
+        title: "Workflow Updated",
+        description: `The approval workflow for request ${updatedRequest.id} has been modified.`
+    });
+    setIsWorkflowDialogOpen(false);
+    setSelectedRequestForWorkflow(null);
   };
   
   return (
@@ -310,10 +344,10 @@ export default function ApprovalsPage() {
                                 <DialogHeader>
                                     <DialogTitle>Request Details: {request.id}</DialogTitle>
                                     <DialogDescription>
-                                       A complete overview of the submitted request.
+                                       A complete overview of the submitted request and its workflow.
                                     </DialogDescription>
                                 </DialogHeader>
-                               <div className="space-y-4 py-4 text-sm">
+                               <div className="space-y-4 py-4 text-sm max-h-[60vh] overflow-y-auto pr-4">
                                     <p><strong>Student:</strong> {request.studentName} ({request.studentId})</p>
                                     {request.purpose && <p><strong>Purpose:</strong> {request.purpose}</p>}
                                     {request.reason && <p><strong>Reason:</strong> {request.reason}</p>}
@@ -326,7 +360,17 @@ export default function ApprovalsPage() {
                                             <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{request.attachmentName}</a>
                                         </p>
                                     )}
+                                    <WorkflowStatus request={request} />
                                </div>
+                                <DialogFooter>
+                                    <Button variant="outline" onClick={() => {
+                                        setSelectedRequestForWorkflow(request);
+                                        setIsWorkflowDialogOpen(true);
+                                    }}>
+                                        <GitBranch className="mr-2 h-4 w-4" />
+                                        Modify Workflow
+                                    </Button>
+                                </DialogFooter>
                             </DialogContent>
                         </Dialog>
                     </TableCell>
@@ -404,6 +448,27 @@ export default function ApprovalsPage() {
           )}
         </CardContent>
       </Card>
+      <Dialog open={isWorkflowDialogOpen} onOpenChange={setIsWorkflowDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>Configure Workflow for {selectedRequestForWorkflow?.id}</DialogTitle>
+                <DialogDescription>
+                    Modify the approval sequence for this specific request. This change will be logged.
+                </DialogDescription>
+            </DialogHeader>
+            {selectedRequestForWorkflow && (
+                <WorkflowConfigurator
+                    workflow={{
+                        id: selectedRequestForWorkflow.requestType,
+                        title: selectedRequestForWorkflow.requestType,
+                        steps: selectedRequestForWorkflow.workflow?.map(s => s.role) || [],
+                        sla: getWorkflows().find(w => w.id === selectedRequestForWorkflow.requestType)?.sla || 7,
+                    }}
+                    onSave={handleSaveWorkflow}
+                />
+            )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

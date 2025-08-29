@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -20,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleProofread } from "./actions";
 import type { ProofreadRequestOutput } from "@/ai/flows/proofread-request";
-import { Loader2, Sparkles, Wand2, Check, AlertTriangle, User, File as FileIcon, Upload } from "lucide-react";
+import { Loader2, Sparkles, Wand2, Check, AlertTriangle, User, File as FileIcon, Upload, GitBranch } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
@@ -36,10 +37,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useRouter } from "next/navigation";
-import { saveRequest } from "@/lib/storage";
+import { saveRequest, getWorkflows } from "@/lib/storage";
 import { roleDetails } from "@/components/user-nav";
 import type { User as UserType } from "@/lib/data";
 import { getUserByEmail } from "@/lib/storage";
+import type { Workflow } from "@/app/developer/workflow-configurator";
 
 
 const formSchema = z.object({
@@ -84,6 +86,7 @@ export function ProofreadForm() {
   const { toast } = useToast();
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<UserType | null>(null);
+  const [workflows, setWorkflows] = useState<Workflow[]>([]);
 
   useEffect(() => {
       const email = localStorage.getItem("userEmail");
@@ -91,6 +94,7 @@ export function ProofreadForm() {
           const user = getUserByEmail(email);
           setCurrentUser(user);
       }
+      setWorkflows(getWorkflows());
   }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -112,6 +116,12 @@ export function ProofreadForm() {
   });
   
   const requestType = form.watch("requestType");
+
+  const currentWorkflow = useMemo(() => {
+    if (!requestType) return null;
+    return workflows.find(wf => wf.id === requestType);
+  }, [requestType, workflows]);
+
 
   async function onProofread() {
     const { requestType, requestText } = form.getValues();
@@ -163,6 +173,8 @@ export function ProofreadForm() {
     const requestId = `REQ-${Date.now().toString().slice(-6)}`;
     const newAttachmentName = attachmentName ? `${requestId}_${attachmentName.replace(/ /g, '_')}` : "";
     const dates = values.dateFrom && values.dateTo ? { from: new Date(values.dateFrom), to: new Date(values.dateTo) } : undefined;
+    
+    const workflow = workflows.find(wf => wf.id === values.requestType);
 
     let requestToSave: any = {
       id: requestId,
@@ -175,7 +187,9 @@ export function ProofreadForm() {
       attachmentName: newAttachmentName,
       dates: dates,
       ...values,
-      requestText: values.requestType === 'bonafide' ? values.bonafideRequestBody : values.requestText
+      requestText: values.requestType === 'bonafide' ? values.bonafideRequestBody : values.requestText,
+      workflow: workflow ? workflow.steps.map(step => ({ role: step, status: 'Not Started' })) : [],
+      workflowHistory: [],
     };
     
     saveRequest(requestToSave);
@@ -552,13 +566,23 @@ export function ProofreadForm() {
                     <SelectItem value="other">Other Request</SelectItem>
                   </SelectContent>
                 </Select>
-                <FormDescription>
-                  This helps categorize your request and apply the correct policy.
-                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
+           {currentWorkflow && (
+            <Card className="col-span-1">
+                <CardHeader className="p-4">
+                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                        <GitBranch className="h-5 w-5" />
+                        Approval Workflow
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
+                    Your request will be routed for approval to: <span className="font-medium text-foreground">{currentWorkflow.steps.join(' → ')}</span>
+                </CardContent>
+            </Card>
+          )}
         </div>
         
         {requestType === 'leave' && <LeaveRequestForm />}
@@ -617,4 +641,5 @@ export function ProofreadForm() {
     </Form>
   );
 }
+
 
