@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -86,19 +86,19 @@ export function FaqChatbot() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
 
-  const initializeChat = () => {
+  const initializeChat = useCallback(() => {
     const branding = getBranding();
     setUniversityName(branding.name);
     setMessages([
       { text: `Hello! I'm the FAQ bot for ${branding.name}. How can I help? You can ask a question or choose from the options below.`, isUser: false }
     ]);
-  };
+  }, []);
   
   useEffect(() => {
     if (isOpen) {
         initializeChat();
     }
-  }, [isOpen]);
+  }, [isOpen, initializeChat]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
