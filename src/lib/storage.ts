@@ -316,29 +316,22 @@ export const saveUser = (userToSave: User) => {
     const existingUserIndex = users.findIndex(u => u.email === userToSave.email);
 
     if (existingUserIndex > -1) {
-        const existingUser = { ...users[existingUserIndex] };
-        // Create a new version entry from the *current* state before updating
+        const existingUser = users[existingUserIndex];
+        // Omit the 'versions' array from the data being saved into the new version
+        const { versions: _versions, ...dataToVersion } = existingUser;
+
         const newVersion = {
             timestamp: new Date().toISOString(),
-            data: { ...existingUser } // Make a copy of the old data
+            data: dataToVersion,
         };
-        // Ensure versions array exists and add the new version
-        const versions = existingUser.versions ? [...existingUser.versions, newVersion] : [newVersion];
 
-        // Only keep the last, for example, 5 versions to prevent storage bloat
-        while (versions.length > 5) {
-            versions.shift();
-        }
-
-        users[existingUserIndex] = { ...existingUser, ...userToSave, versions };
+        // Ensure versions array exists and add the new version, keeping only the most recent one
+        const updatedVersions = [newVersion];
+        
+        users[existingUserIndex] = { ...userToSave, versions: updatedVersions };
     } else {
-        // For new users, initialize with one version
-        const { versions, ...rest } = userToSave;
-        const newUser: User = {
-            ...rest,
-            versions: [{ timestamp: new Date().toISOString(), data: rest }]
-        };
-        users.push(newUser);
+        // For new users, there are no previous versions
+        users.push({ ...userToSave, versions: [] });
     }
 
     setItem(USERS_KEY, users);
@@ -613,16 +606,12 @@ export const saveStudent = (studentToSave: Student) => {
         // Create a new version entry from the *current* state before updating
         const newVersion = {
             timestamp: new Date().toISOString(),
-            data: { ...existingStudent.current } // Make a copy of the old data
+            data: { ...existingStudent.current }
         };
-        const versions = existingStudent.versions ? [...existingStudent.versions, newVersion] : [newVersion];
-
-        // Only keep the last, for example, 5 versions
-        while (versions.length > 5) {
-            versions.shift();
-        }
+        // Ensure versions array exists and add the new version, keeping only the most recent one
+        const updatedVersions = [newVersion];
         
-        students[existingIndex] = { ...studentToSave, versions };
+        students[existingIndex] = { ...studentToSave, versions: updatedVersions };
     } else {
         students.push(studentToSave);
     }
@@ -647,16 +636,12 @@ export const saveStaff = (staffToSave: Staff) => {
          // Create a new version entry from the *current* state before updating
         const newVersion = {
             timestamp: new Date().toISOString(),
-            data: { ...existingStaff.current } // Make a copy of the old data
+            data: { ...existingStaff.current }
         };
-        const versions = existingStaff.versions ? [...existingStaff.versions, newVersion] : [newVersion];
+        // Ensure versions array exists and add the new version, keeping only the most recent one
+        const updatedVersions = [newVersion];
         
-        // Only keep the last, for example, 5 versions
-        while (versions.length > 5) {
-            versions.shift();
-        }
-
-        staffList[existingIndex] = { ...staffToSave, versions };
+        staffList[existingIndex] = { ...staffToSave, versions: updatedVersions };
     } else {
         staffList.push(staffToSave);
     }
