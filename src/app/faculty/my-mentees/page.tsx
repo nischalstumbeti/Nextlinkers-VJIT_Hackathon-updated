@@ -235,7 +235,6 @@ export default function MyMenteesPage() {
         });
         
         const myMenteesList = allStudents.filter(student => {
-            // Defensive check to prevent crash if student.current is somehow undefined
             if (!student.current) {
                 return false;
             }
@@ -258,7 +257,7 @@ export default function MyMenteesPage() {
     const handleSendMessage = (menteeEmail: string, message: string) => {
         saveNotification({
             message: message,
-            senderName: advisor?.current.name || 'Faculty Advisor',
+            senderName: advisor?.current?.name || 'Faculty Advisor',
             targetUser: menteeEmail,
         });
     };
@@ -266,7 +265,7 @@ export default function MyMenteesPage() {
     const handleSendAll = (message: string) => {
         const notificationsToSend = mentees.map(mentee => ({
             message: message,
-            senderName: advisor?.current.name || 'Faculty Advisor',
+            senderName: advisor?.current?.name || 'Faculty Advisor',
             targetUser: mentee.email,
         }));
         saveNotifications(notificationsToSend);

@@ -26,7 +26,7 @@ export default function FacultyMappingPage() {
 
         // We only need the current profile for the dropdown, not the whole versioned object
         const filteredStaff = allStaff
-            .filter(s => facultyEmails.has(s.email))
+            .filter(s => facultyEmails.has(s.email) && s.current)
             .map(s => s.current);
         
         setStaff(filteredStaff);
@@ -56,7 +56,7 @@ export default function FacultyMappingPage() {
     };
 
     const studentGroups = students.reduce((acc, student) => {
-        // Corrected: Access properties from student.current
+        if (!student.current) return acc;
         const key = `${student.current.department.toUpperCase()}-${student.current.section}`;
         if (!acc[key]) {
             acc[key] = [];

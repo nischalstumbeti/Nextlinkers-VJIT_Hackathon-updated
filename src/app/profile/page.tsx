@@ -9,11 +9,11 @@ import { useRouter } from "next/navigation";
 import { getStudentByEmail, getStaffByEmail, getFacultyMappings, getUserByEmail } from "@/lib/storage";
 import { KeyRound } from "lucide-react";
 import Link from "next/link";
-import type { User, Student, Staff } from "@/lib/data";
+import type { User, Student, Staff, StudentProfile } from "@/lib/data";
 
 export default function ProfilePage() {
   const [user, setUser] = useState<User | null>(null);
-  const [studentProfile, setStudentProfile] = useState<Student | null>(null);
+  const [studentProfile, setStudentProfile] = useState<StudentProfile | null>(null);
   const [staffProfile, setStaffProfile] = useState<Staff | null>(null);
   const [facultyAdvisor, setFacultyAdvisor] = useState<Staff | null>(null);
   const router = useRouter();
@@ -26,10 +26,10 @@ export default function ProfilePage() {
         setUser(fetchedUser);
         if (fetchedUser.role === 'student') {
             const student = getStudentByEmail(userEmail);
-            setStudentProfile(student);
-            if (student) {
+            if (student && student.current) {
+                setStudentProfile(student.current);
                 const mappings = getFacultyMappings();
-                const groupKey = `${student.department.toUpperCase()}-${student.section}`;
+                const groupKey = `${student.current.department.toUpperCase()}-${student.current.section}`;
                 const advisorMapping = mappings[groupKey];
                 if (advisorMapping) {
                     const advisor = getStaffByEmail(advisorMapping.facultyId);
@@ -38,7 +38,9 @@ export default function ProfilePage() {
             }
         } else {
             const staff = getStaffByEmail(userEmail);
-            setStaffProfile(staff);
+            if(staff && staff.current) {
+               setStaffProfile(staff);
+            }
         }
       } else {
         router.push('/login');
@@ -81,7 +83,7 @@ export default function ProfilePage() {
         <CardContent>
             <div className="flex flex-col md:flex-row items-start gap-6">
                  <Avatar className="h-24 w-24">
-                    <AvatarImage src={studentProfile?.photoUrl || staffProfile?.photoUrl || `https://placehold.co/100x100.png?text=${avatarFallback}`} alt={user.name} data-ai-hint="person portrait" />
+                    <AvatarImage src={studentProfile?.photoUrl || staffProfile?.current.photoUrl || `https://placehold.co/100x100.png?text=${avatarFallback}`} alt={user.name} data-ai-hint="person portrait" />
                     <AvatarFallback>{avatarFallback}</AvatarFallback>
                 </Avatar>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 flex-1 text-sm">
@@ -99,17 +101,17 @@ export default function ProfilePage() {
                             <div><span className="font-semibold text-muted-foreground block">Phone</span> {studentProfile.phone}</div>
                              <div>
                                 <span className="font-semibold text-muted-foreground block">Faculty Advisor</span> 
-                                {facultyAdvisor ? `${facultyAdvisor.name} (${facultyAdvisor.email})` : 'Not Assigned'}
+                                {facultyAdvisor ? `${facultyAdvisor.current.name} (${facultyAdvisor.current.email})` : 'Not Assigned'}
                             </div>
                         </>
                     )}
-                    {staffProfile && (
+                    {staffProfile && staffProfile.current && (
                          <>
-                            <div><span className="font-semibold text-muted-foreground block">Employee Code</span> {staffProfile.empCode}</div>
-                            <div><span className="font-semibold text-muted-foreground block">Department</span> <span className="capitalize">{staffProfile.department}</span></div>
-                            <div><span className="font-semibold text-muted-foreground block">School / Office</span> {staffProfile.school}</div>
-                            <div><span className="font-semibold text-muted-foreground block">Designation</span> {staffProfile.designation}</div>
-                             <div><span className="font-semibold text-muted-foreground block">Phone</span> {staffProfile.phone}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Employee Code</span> {staffProfile.current.empCode}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Department</span> <span className="capitalize">{staffProfile.current.department}</span></div>
+                            <div><span className="font-semibold text-muted-foreground block">School / Office</span> {staffProfile.current.school}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Designation</span> {staffProfile.current.designation}</div>
+                             <div><span className="font-semibold text-muted-foreground block">Phone</span> {staffProfile.current.phone}</div>
                         </>
                     )}
                 </div>

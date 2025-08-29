@@ -7,13 +7,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Printer } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
-import type { UserRequest, Student } from "@/lib/data";
+import type { UserRequest, Student, StudentProfile } from "@/lib/data";
 import { getStudentByEmail } from "@/lib/storage";
 
 export function DocumentViewer({ request }: { request: UserRequest | null }) {
   const [printedOnTimestamp, setPrintedOnTimestamp] = useState("");
   const [universityName, setUniversityName] = useState("NetLink University");
-  const [studentDetails, setStudentDetails] = useState<Student | null>(null);
+  const [studentDetails, setStudentDetails] = useState<StudentProfile | null>(null);
 
   useEffect(() => {
     const name = localStorage.getItem("universityName");
@@ -23,7 +23,9 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
     if (request) {
         // Correctly fetch student details using the studentId from the request, which is their email.
         const student = getStudentByEmail(request.studentId);
-        setStudentDetails(student);
+        if (student && student.current) {
+          setStudentDetails(student.current);
+        }
     }
   }, [request]);
 

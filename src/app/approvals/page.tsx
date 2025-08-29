@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText, ZoomIn, ZoomOut, RotateCcw, GitBranch, Phone, Mail, User } from "lucide-react"
-import type { ApprovalItem, UserRequest, Student } from "@/lib/data";
+import type { ApprovalItem, UserRequest, Student, StudentProfile } from "@/lib/data";
 import { getAllRequests, updateRequest, getWorkflows, getStudentByEmail } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -113,15 +113,18 @@ function DocumentViewerModal({ request }: { request: UserRequest }) {
 }
 
 function RequestDetailsDialog({ request, children }: { request: UserRequest, children: React.ReactNode }) {
-    const [student, setStudent] = useState<Student | null>(null);
+    const [student, setStudent] = useState<StudentProfile | null>(null);
 
     useEffect(() => {
         if(request.studentId) {
-            setStudent(getStudentByEmail(request.studentId));
+            const studentData = getStudentByEmail(request.studentId);
+            if (studentData && studentData.current) {
+                setStudent(studentData.current);
+            }
         }
     }, [request]);
 
-    const avatarFallback = student?.current.username.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
+    const avatarFallback = student?.username.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
 
     return (
         <Dialog>
@@ -146,18 +149,18 @@ function RequestDetailsDialog({ request, children }: { request: UserRequest, chi
                                     <>
                                         <div className="flex items-center gap-3">
                                             <Avatar className="h-12 w-12">
-                                                <AvatarImage src={student.current.photoUrl} alt={student.current.username} data-ai-hint="person portrait" />
+                                                <AvatarImage src={student.photoUrl} alt={student.username} data-ai-hint="person portrait" />
                                                 <AvatarFallback>{avatarFallback}</AvatarFallback>
                                             </Avatar>
                                             <div>
-                                                <p className="font-semibold">{student.current.username}</p>
-                                                <p className="text-muted-foreground">{student.current.regNo}</p>
+                                                <p className="font-semibold">{student.username}</p>
+                                                <p className="text-muted-foreground">{student.regNo}</p>
                                             </div>
                                         </div>
-                                        <p><strong>Batch:</strong> {student.current.batch}</p>
-                                        <p><strong>Dept:</strong> {student.current.department.toUpperCase()}-{student.current.section}</p>
-                                        <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {student.current.email}</p>
-                                        <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {student.current.phone}</p>
+                                        <p><strong>Batch:</strong> {student.batch}</p>
+                                        <p><strong>Dept:</strong> {student.department.toUpperCase()}-{student.section}</p>
+                                        <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {student.email}</p>
+                                        <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {student.phone}</p>
                                     </>
                                 )}
                             </CardContent>

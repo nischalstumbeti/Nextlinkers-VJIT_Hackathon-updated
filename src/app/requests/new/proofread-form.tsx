@@ -96,7 +96,7 @@ export function ProofreadForm() {
           if (user?.role === 'student') {
               const student = getStudentByEmail(email);
               setStudentProfile(student);
-              if (student) {
+              if (student && student.current) {
                   const mappings = getFacultyMappings();
                   const groupKey = `${student.current.department.toUpperCase()}-${student.current.section}`;
                   const advisorMapping = mappings[groupKey];
@@ -256,7 +256,7 @@ export function ProofreadForm() {
             <CardContent className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <p><strong>Name:</strong> {currentUser.name}</p>
                 <p><strong>Email:</strong> {currentUser.email}</p>
-                 {studentProfile && (
+                 {studentProfile && studentProfile.current && (
                     <>
                         <p><strong>Reg. No:</strong> {studentProfile.current.regNo}</p>
                         <p><strong>Faculty Advisor:</strong> {facultyAdvisor?.current.name || 'Not Assigned'}</p>
@@ -653,6 +653,4 @@ export function ProofreadForm() {
     </Form>
   );
 }
-
-
 

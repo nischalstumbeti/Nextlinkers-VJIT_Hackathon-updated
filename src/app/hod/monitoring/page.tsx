@@ -167,7 +167,7 @@ export default function HodMonitoringPage() {
     const allGrievances: GrievanceSubmission[] = JSON.parse(localStorage.getItem('netlink_grievance_submissions') || '[]');
     
     const studentsInDept = allStudents
-      .filter(s => s.current.department === hod.department);
+      .filter(s => s.current && s.current.department === hod.department);
     
     const studentData = studentsInDept.map(student => {
         const studentRequests = allRequests.filter(req => req.studentId === student.email);
