@@ -87,39 +87,49 @@ const setItem = <T>(key: string, value: T) => {
 
 const initializeDefaultUsers = (): User[] => {
     const developerRole: Role = 'developer';
-    const developerDetails = roleDetails[developerRole];
+    const adminRole: Role = 'admin';
+    const devDetails = roleDetails[developerRole];
+    const adminDetails = roleDetails[adminRole];
     
     const defaultUsers: User[] = [
       {
-        name: developerDetails.name,
-        userId: developerDetails.email, // Use email as the initial user ID
-        email: developerDetails.email,
-        password: "123456789Dev",
+        name: devDetails.name,
+        userId: devDetails.email,
+        email: devDetails.email,
+        password: "123",
         role: developerRole,
         defaultRole: developerRole,
-        allowedRoles: Object.keys(roleDetails).map(r => r as User['role'])
+        allowedRoles: Object.keys(roleDetails) as Role[]
+      },
+       {
+        name: adminDetails.name,
+        userId: adminDetails.email,
+        email: adminDetails.email,
+        password: "123",
+        role: adminRole,
+        defaultRole: adminRole,
+        allowedRoles: [adminRole]
       }
     ];
 
     setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v13', 'true');
+    localStorage.setItem('users_initialized_v14', 'true');
     return defaultUsers;
 };
 
 export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
-    const users = getItem<User[]>(USERS_KEY, []);
-    if (users.length === 0 && !localStorage.getItem('users_initialized_v13')) {
-        return initializeDefaultUsers();
+    let users = getItem<User[]>(USERS_KEY, []);
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v14')) {
+        users = initializeDefaultUsers();
     }
     return users;
 };
 
 export const getUserById = (userId: string): User | null => {
     const users = getAllUsers();
-    // Added a check to ensure user object and userId property exist before calling toLowerCase()
     return users.find(u => u && u.userId && u.userId.toLowerCase() === userId.toLowerCase()) || null;
-};
+}
 
 export const getUserByEmail = (email: string): User | null => {
     const users = getAllUsers();

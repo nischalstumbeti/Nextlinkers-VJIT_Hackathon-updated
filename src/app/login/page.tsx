@@ -4,13 +4,15 @@
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, User, KeyRound, LogIn } from "lucide-react";
+import { Briefcase, User, KeyRound, LogIn, UserCog, ShieldCheck } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { getUserById, saveLoginHistory, getAllUsers, getBranding } from "@/lib/storage";
-import type { Role } from "@/lib/data";
+import { getAllUsers, getBranding, saveLoginHistory, getUserByEmail } from "@/lib/storage";
+import type { Role, User as UserType } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { roleDetails } from "@/components/user-nav";
+
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -52,10 +54,7 @@ function setCookie(name: string, value: string, days: number) {
 export default function LoginPage() {
   const [isClient, setIsClient] = useState(false);
   const [branding, setBranding] = useState({ name: 'NetLink', hotline: '1-800-123-4567' });
-  const [userId, setUserId] = useState("");
-  const [password, setPassword] = useState("");
   const router = useRouter();
-  const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
@@ -63,11 +62,11 @@ export default function LoginPage() {
     setBranding(getBranding());
   }, []);
 
-  const handleLogin = () => {
-      const user = getUserById(userId);
+  const handleLogin = (role: Role) => {
+      const user = getUserByEmail(roleDetails[role].email);
       const logDetails = generateLogDetails();
       
-      if (user && user.password === password) {
+      if (user) {
           localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
           setCookie("userEmail", user.email, 7);
@@ -87,15 +86,10 @@ export default function LoginPage() {
            saveLoginHistory({
               ...logDetails,
               status: 'Failed',
-              activity: `Failed login attempt for user ID: ${userId}.`,
+              activity: `Failed login attempt for role: ${role}.`,
               api: 'POST /api/auth/login',
               userId: 'unknown',
-              userEmail: userId,
-          });
-          toast({
-              variant: "destructive",
-              title: "Login Failed",
-              description: "Invalid User ID or password.",
+              userEmail: roleDetails[role].email,
           });
       }
   };
@@ -119,37 +113,21 @@ export default function LoginPage() {
         <div className="w-full max-w-sm space-y-6">
             <Card className="animate-in fade-in-50 duration-500">
               <CardHeader className="text-center">
-                <CardTitle className="text-3xl font-headline">Welcome Back</CardTitle>
-                <CardDescription>Enter your credentials to sign in.</CardDescription>
+                <CardTitle className="text-3xl font-headline">Select a Role</CardTitle>
+                <CardDescription>Choose a user role to log in and test the application.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                      <Label htmlFor="userId"><User className="inline-block mr-2 h-4 w-4" />User ID</Label>
-                      <Input 
-                        id="userId" 
-                        type="text" 
-                        placeholder="e.g., developer.user@netlink.edu" 
-                        value={userId}
-                        onChange={(e) => setUserId(e.target.value)}
-                      />
-                  </div>
-                   <div className="space-y-2">
-                      <Label htmlFor="password"><KeyRound className="inline-block mr-2 h-4 w-4" />Password</Label>
-                      <Input 
-                        id="password" 
-                        type="password" 
-                        placeholder="********"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
-                      />
-                  </div>
+              <CardContent className="space-y-3">
+                <Button className="w-full justify-start" onClick={() => handleLogin('developer')}>
+                    <UserCog className="mr-2 h-5 w-5" />
+                    Login as Developer
+                </Button>
+                <Button className="w-full justify-start" onClick={() => handleLogin('admin')} variant="secondary">
+                    <ShieldCheck className="mr-2 h-5 w-5" />
+                    Login as Admin
+                </Button>
               </CardContent>
               <CardFooter>
-                  <Button className="w-full" onClick={handleLogin}>
-                    <LogIn className="mr-2 h-4 w-4" />
-                    Sign In
-                  </Button>
+                 <p className="text-xs text-muted-foreground">Admins and Developers can create other user roles from the User Management panel.</p>
               </CardFooter>
             </Card>
         </div>
@@ -162,5 +140,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    

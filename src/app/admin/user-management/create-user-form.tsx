@@ -27,8 +27,9 @@ import { UserPlus } from "lucide-react"
 import { saveUser, saveStudent, saveStaff } from "@/lib/storage"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { roleDetails } from "@/components/user-nav"
 
-const roles = ["student", "faculty", "developer", "admin", "auditor"] as const;
+const roles = Object.keys(roleDetails) as (keyof typeof roleDetails)[];
 
 const baseSchema = z.object({
   role: z.enum(roles, { required_error: "Please select a role." }),
@@ -58,13 +59,29 @@ const staffSchema = baseSchema.extend({
   accommodation: z.enum(["quaters", "outside"], { required_error: "Select accommodation type." }),
 });
 
-const formSchema = z.discriminatedUnion("role", [
-    baseSchema.extend({ role: z.literal("admin") }),
-    baseSchema.extend({ role: z.literal("developer") }),
-    baseSchema.extend({ role: z.literal("auditor") }),
-    studentSchema.extend({ role: z.literal("student") }),
-    staffSchema.extend({ role: z.literal("faculty") })
-]);
+// A Zod schema that can handle all roles by making detailed fields optional
+const formSchema = z.object({
+  role: z.enum(roles, { required_error: "Please select a role." }),
+  name: z.string().min(3, "Name must be at least 3 characters."),
+  email: z.string().email("Please enter a valid email address."),
+  password: z.string().min(3, "Password must be at least 3 characters."),
+  photoUrl: z.string().url("Please enter a valid URL.").optional().or(z.literal('')),
+  phone: z.string().optional(),
+  dob: z.string().optional(),
+  gender: z.enum(["male", "female", "other"]).optional(),
+  // Student specific
+  regNo: z.string().optional(),
+  section: z.string().optional(),
+  department: z.string().optional(),
+  batch: z.string().optional(),
+  residence: z.enum(["hosteler", "dayscholar"]).optional(),
+  address: z.string().optional(),
+  // Staff specific
+  empCode: z.string().optional(),
+  designation: z.string().optional(),
+  school: z.string().optional(),
+  accommodation: z.enum(["quaters", "outside"]).optional(),
+})
 
 
 export function CreateUserForm() {
@@ -91,8 +108,8 @@ export function CreateUserForm() {
     // Save the core user account first
     saveUser({
       name: values.name,
-      email: values.email,
       userId: values.email, // Use email as the unique userId
+      email: values.email,
       password: values.password,
       role: values.role,
       defaultRole: values.role,
@@ -100,7 +117,7 @@ export function CreateUserForm() {
     });
     
     // Save the detailed profile based on role
-    if (values.role === 'student') {
+    if (values.role === 'student' && values.regNo && values.department && values.section && values.batch && values.residence && values.address && values.phone && values.dob && values.gender) {
         saveStudent({
             username: values.name,
             email: values.email,
@@ -115,7 +132,7 @@ export function CreateUserForm() {
             residence: values.residence,
             address: values.address,
         });
-    } else if (values.role === 'faculty') {
+    } else if ((values.role === 'faculty' || values.role === 'hod' || values.role === 'dean') && values.empCode && values.designation && values.department && values.school && values.accommodation && values.phone && values.dob && values.gender) {
         saveStaff({
             name: values.name,
             email: values.email,
@@ -138,6 +155,8 @@ export function CreateUserForm() {
     form.reset();
   }
 
+  const isDetailedRole = role === 'student' || role === 'faculty' || role === 'hod' || role === 'dean';
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -159,7 +178,7 @@ export function CreateUserForm() {
                     </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                        {roles.map(r => <SelectItem key={r} value={r} className="capitalize">{r}</SelectItem>)}
+                        {roles.map(r => <SelectItem key={r} value={r} className="capitalize">{r.replace(/_/g, ' ')}</SelectItem>)}
                     </SelectContent>
                 </Select>
                 <FormMessage />
@@ -172,40 +191,47 @@ export function CreateUserForm() {
           <FormField control={form.control} name="email" render={({ field }) => ( <FormItem> <FormLabel>Email</FormLabel> <FormControl> <Input placeholder="user@netlink.edu" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
           <FormField control={form.control} name="password" render={({ field }) => ( <FormItem> <FormLabel>Password</FormLabel> <FormControl> <Input type="password" placeholder="********" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
           <FormField control={form.control} name="photoUrl" render={({ field }) => ( <FormItem> <FormLabel>Photo URL</FormLabel> <FormControl> <Input placeholder="https://..." {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-          <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Phone Number</FormLabel> <FormControl> <Input placeholder="+91 1234567890" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-          <FormField control={form.control} name="dob" render={({ field }) => ( <FormItem className="flex flex-col"> <FormLabel>Date of Birth</FormLabel> <FormControl> <Input type="date" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
         </div>
+
+        {isDetailedRole && (
+            <>
+            <div className="grid md:grid-cols-2 gap-6 pt-4 border-t mt-6">
+                <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Phone Number</FormLabel> <FormControl> <Input placeholder="+91 1234567890" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
+                <FormField control={form.control} name="dob" render={({ field }) => ( <FormItem className="flex flex-col"> <FormLabel>Date of Birth</FormLabel> <FormControl> <Input type="date" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
+             </div>
+             <FormField
+              control={form.control}
+              name="gender"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>Gender</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex items-center space-x-4"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="male" id="gender-male"/>
+                        <Label htmlFor="gender-male" className="font-normal">Male</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="female" id="gender-female" />
+                        <Label htmlFor="gender-female" className="font-normal">Female</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="other" id="gender-other"/>
+                        <Label htmlFor="gender-other" className="font-normal">Other</Label>
+                      </div>
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            </>
+        )}
         
-        <FormField
-          control={form.control}
-          name="gender"
-          render={({ field }) => (
-            <FormItem className="space-y-3">
-              <FormLabel>Gender</FormLabel>
-              <FormControl>
-                <RadioGroup
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  className="flex items-center space-x-4"
-                >
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="male" id="gender-male"/>
-                    <Label htmlFor="gender-male" className="font-normal">Male</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="female" id="gender-female" />
-                    <Label htmlFor="gender-female" className="font-normal">Female</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="other" id="gender-other"/>
-                    <Label htmlFor="gender-other" className="font-normal">Other</Label>
-                  </div>
-                </RadioGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
 
         {/* Student Fields */}
         {role === 'student' && (
@@ -244,8 +270,8 @@ export function CreateUserForm() {
             </div>
         )}
         
-        {/* Faculty/Staff Fields */}
-        {role === 'faculty' && (
+        {/* Faculty/Staff/HOD/Dean Fields */}
+        {(role === 'faculty' || role === 'hod' || role === 'dean') && (
             <div className="grid md:grid-cols-2 gap-6 pt-4 border-t mt-6">
                  <FormField control={form.control} name="empCode" render={({ field }) => ( <FormItem> <FormLabel>Employee Code</FormLabel> <FormControl> <Input placeholder="e.g., F0123" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="designation" render={({ field }) => ( <FormItem> <FormLabel>Designation</FormLabel> <FormControl> <Input placeholder="e.g., Professor" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
@@ -289,5 +315,3 @@ export function CreateUserForm() {
     </Form>
   )
 }
-
-    
