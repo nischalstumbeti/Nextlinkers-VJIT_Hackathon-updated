@@ -36,7 +36,7 @@ const staffFormSchema = z.object({
   photoUrl: z.string().url("Please enter a valid URL.").optional().or(z.literal('')),
   empCode: z.string().min(1, "Employee code is required."),
   designation: z.string().min(1, "Designation is required."),
-  department: z.string().min(1, "Department is required."),
+  department: z.string({ required_error: "Please select a department." }).min(1, "Department is required."),
   school: z.string().min(1, "School is required."),
   accommodation: z.enum(["quaters", "outside"]),
   dob: z.string().min(1, "Date of birth is required."),
@@ -59,7 +59,6 @@ export function CreateStaffForm() {
       photoUrl: "",
       empCode: "",
       designation: "",
-      department: "cse",
       school: "School of Engineering",
       accommodation: "outside",
       dob: "",
@@ -77,7 +76,8 @@ export function CreateStaffForm() {
       password: values.password,
       role: values.role,
       defaultRole: values.role,
-      allowedRoles: [values.role]
+      allowedRoles: [values.role],
+      department: values.department, // Save department to user object
     });
 
     // 2. Create the detailed staff profile

@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Eye, Search, Calendar as CalendarIcon } from "lucide-react"
 import Link from "next/link"
-import type { UserRequest } from "@/lib/data";
-import { getAllRequests, getUserByEmail } from "@/lib/storage";
+import type { UserRequest, User } from "@/lib/data";
+import { getAllRequests, getUserByEmail, getAllStudents } from "@/lib/storage";
 import { getStatusClass } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 export default function HodMonitoringPage() {
   const [allRequests, setAllRequests] = useState<UserRequest[]>([]);
   const [filteredRequests, setFilteredRequests] = useState<UserRequest[]>([]);
-  const [hodDepartment, setHodDepartment] = useState<string | undefined>(undefined);
+  const [hod, setHod] = useState<User | null>(null);
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState("");
@@ -41,21 +41,29 @@ export default function HodMonitoringPage() {
     const userEmail = localStorage.getItem("userEmail");
     if (userEmail) {
         const hodUser = getUserByEmail(userEmail);
-        setHodDepartment(hodUser?.department);
+        setHod(hodUser);
     }
   }, []);
 
   useEffect(() => {
+    if (!hod || !hod.department) {
+      setAllRequests([]);
+      setFilteredRequests([]);
+      return;
+    };
+    
+    const allStudents = getAllStudents();
+    const studentsInDept = allStudents
+      .filter(s => s.current.department === hod.department)
+      .map(s => s.email);
+    
+    const studentEmailSet = new Set(studentsInDept);
+
     const allDocs = getAllRequests();
-    const departmentDocs = hodDepartment ? allDocs.filter(doc => {
-        // This is a simplification. A real app would join user data to get department.
-        // For now, we assume studentId might contain dept info or we just filter by HOD's dept
-        return true; 
-    }) : allDocs;
+    const departmentDocs = allDocs.filter(doc => studentEmailSet.has(doc.studentId));
 
     setAllRequests(departmentDocs);
-    setFilteredRequests(departmentDocs);
-  }, [hodDepartment]);
+  }, [hod]);
 
   useEffect(() => {
     let results = allRequests;
@@ -95,7 +103,7 @@ export default function HodMonitoringPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold font-headline">Student Monitoring</h1>
-        <p className="text-muted-foreground">View and track service requests for your department.</p>
+        <p className="text-muted-foreground">View and track service requests for your department ({hod?.department?.toUpperCase()}).</p>
       </div>
 
        <Card>
