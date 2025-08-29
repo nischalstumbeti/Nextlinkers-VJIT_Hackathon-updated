@@ -443,6 +443,11 @@ export const getAllStaff = (): Staff[] => {
     return getItem<Staff[]>(STAFF_KEY, []);
 };
 
+export const getStaffByEmail = (email: string): Staff | null => {
+    const staff = getAllStaff();
+    return staff.find(s => s.email.toLowerCase() === email.toLowerCase()) || null;
+};
+
 export const saveStaff = (newStaff: Omit<Staff, 'photoUrl'> & { photoUrl?: string }) => {
   const staff = getAllStaff();
   staff.push(newStaff as Staff);
@@ -463,5 +468,3 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
-
-

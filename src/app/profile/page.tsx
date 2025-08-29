@@ -6,14 +6,16 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getUserByEmail } from "@/lib/storage";
+import { getStudentByEmail, getStaffByEmail, getFacultyMappings, getUserByEmail } from "@/lib/storage";
 import { KeyRound } from "lucide-react";
 import Link from "next/link";
-import type { User } from "@/lib/data";
-
+import type { User, Student, Staff } from "@/lib/data";
 
 export default function ProfilePage() {
   const [user, setUser] = useState<User | null>(null);
+  const [studentProfile, setStudentProfile] = useState<Student | null>(null);
+  const [staffProfile, setStaffProfile] = useState<Staff | null>(null);
+  const [facultyAdvisor, setFacultyAdvisor] = useState<Staff | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -22,6 +24,22 @@ export default function ProfilePage() {
       const fetchedUser = getUserByEmail(userEmail);
       if (fetchedUser) {
         setUser(fetchedUser);
+        if (fetchedUser.role === 'student') {
+            const student = getStudentByEmail(userEmail);
+            setStudentProfile(student);
+            if (student) {
+                const mappings = getFacultyMappings();
+                const groupKey = `${student.department.toUpperCase()}-${student.section}`;
+                const advisorMapping = mappings[groupKey];
+                if (advisorMapping) {
+                    const advisor = getStaffByEmail(advisorMapping.facultyId);
+                    setFacultyAdvisor(advisor);
+                }
+            }
+        } else {
+            const staff = getStaffByEmail(userEmail);
+            setStaffProfile(staff);
+        }
       } else {
         router.push('/login');
       }
@@ -48,28 +66,53 @@ export default function ProfilePage() {
         <p className="text-muted-foreground">View and manage your personal information.</p>
       </div>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between">
             <div>
                 <CardTitle>User Profile</CardTitle>
                 <CardDescription>This is your profile information.</CardDescription>
             </div>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="mt-4 md:mt-0">
                 <Link href="/profile/change-password">
                     <KeyRound className="mr-2 h-4 w-4" />
                     Change Password
                 </Link>
             </Button>
         </CardHeader>
-        <CardContent className="flex items-center gap-6">
-            <Avatar className="h-24 w-24">
-                <AvatarImage src={`https://placehold.co/100x100.png?text=${avatarFallback}`} alt={user.name} data-ai-hint="person portrait" />
-                <AvatarFallback>{avatarFallback}</AvatarFallback>
-            </Avatar>
-            <div className="space-y-2">
-                <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
-                <p className="text-muted-foreground">{user.email}</p>
-                <p className="text-muted-foreground">User ID: {user.userId}</p>
-                <p className="text-sm capitalize">Role: {user.role}</p>
+        <CardContent>
+            <div className="flex flex-col md:flex-row items-start gap-6">
+                 <Avatar className="h-24 w-24">
+                    <AvatarImage src={studentProfile?.photoUrl || staffProfile?.photoUrl || `https://placehold.co/100x100.png?text=${avatarFallback}`} alt={user.name} data-ai-hint="person portrait" />
+                    <AvatarFallback>{avatarFallback}</AvatarFallback>
+                </Avatar>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 flex-1 text-sm">
+                    <div><span className="font-semibold text-muted-foreground block">Name</span> {user.name}</div>
+                    <div><span className="font-semibold text-muted-foreground block">Email</span> {user.email}</div>
+                    <div><span className="font-semibold text-muted-foreground block">User ID</span> {user.userId}</div>
+                    <div><span className="font-semibold text-muted-foreground block">Role</span> <span className="capitalize">{user.role.replace(/_/g, ' ')}</span></div>
+                    {studentProfile && (
+                        <>
+                            <div><span className="font-semibold text-muted-foreground block">Registration No.</span> {studentProfile.regNo}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Department</span> {studentProfile.department.toUpperCase()}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Batch</span> {studentProfile.batch}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Section</span> {studentProfile.section}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Address</span> {studentProfile.address}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Phone</span> {studentProfile.phone}</div>
+                             <div>
+                                <span className="font-semibold text-muted-foreground block">Faculty Advisor</span> 
+                                {facultyAdvisor ? `${facultyAdvisor.name} (${facultyAdvisor.email})` : 'Not Assigned'}
+                            </div>
+                        </>
+                    )}
+                    {staffProfile && (
+                         <>
+                            <div><span className="font-semibold text-muted-foreground block">Employee Code</span> {staffProfile.empCode}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Department</span> <span className="capitalize">{staffProfile.department}</span></div>
+                            <div><span className="font-semibold text-muted-foreground block">School / Office</span> {staffProfile.school}</div>
+                            <div><span className="font-semibold text-muted-foreground block">Designation</span> {staffProfile.designation}</div>
+                             <div><span className="font-semibold text-muted-foreground block">Phone</span> {staffProfile.phone}</div>
+                        </>
+                    )}
+                </div>
             </div>
         </CardContent>
       </Card>
