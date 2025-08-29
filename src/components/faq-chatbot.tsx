@@ -11,6 +11,7 @@ import { MessageSquare, Send, Bot, User, HelpCircle, Sparkles } from "lucide-rea
 import { cn } from "@/lib/utils";
 import { getBranding, getFaqKnowledgeBase } from "@/lib/storage";
 import type { FaqItem } from "@/lib/data";
+import { Card, CardContent, CardHeader } from "./ui/card";
 
 interface Message {
   id: string;
@@ -43,6 +44,7 @@ export function FaqChatbot() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
   const [knowledgeBase, setKnowledgeBase] = useState<FaqItem[]>([]);
+  const [availableQuestions, setAvailableQuestions] = useState<FaqItem[]>([]);
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -55,6 +57,7 @@ export function FaqChatbot() {
     const kb = getFaqKnowledgeBase();
     setUniversityName(branding.name);
     setKnowledgeBase(kb);
+    setAvailableQuestions(kb);
     setMessages([
       { id: `bot-${Date.now()}`, text: `Welcome to ${branding.name}! I'm your virtual assistant. Ask me anything or pick a common question below.`, isUser: false }
     ]);
@@ -68,18 +71,24 @@ export function FaqChatbot() {
 
   useEffect(() => {
     if (scrollAreaRef.current) {
-        scrollAreaRef.current.scrollTo({
-            top: scrollAreaRef.current.scrollHeight,
-            behavior: "smooth"
-        });
+        const scrollEl = scrollAreaRef.current.querySelector("div");
+        if(scrollEl) {
+            scrollEl.scrollTo({
+                top: scrollEl.scrollHeight,
+                behavior: "smooth"
+            });
+        }
     }
   }, [messages, isBotTyping]);
   
-  const sendMessage = (text: string) => {
+  const sendMessage = (text: string, isUserMessage = true) => {
     if (text.trim() === "" || !isClient || isBotTyping) return;
 
-    const userMessage: Message = { id: `user-${Date.now()}`, text, isUser: true };
-    setMessages(prev => [...prev, userMessage]);
+    if (isUserMessage) {
+        const userMessage: Message = { id: `user-${Date.now()}`, text, isUser: true };
+        setMessages(prev => [...prev, userMessage]);
+    }
+    
     setIsBotTyping(true);
 
     const botResponseText = getBotResponse(text, knowledgeBase, universityName);
@@ -99,7 +108,7 @@ export function FaqChatbot() {
             clearInterval(typingInterval);
             setIsBotTyping(false);
         }
-    }, 30); // Typing speed in ms
+    }, 20); // Typing speed in ms
   }
 
   const handleSend = () => {
@@ -107,8 +116,16 @@ export function FaqChatbot() {
     setInput("");
   };
 
-  const handlePredefinedQuestionClick = (question: string) => {
-      sendMessage(question);
+  const handlePredefinedQuestionClick = (question: FaqItem) => {
+      // Add user's question to chat
+      const userMessage: Message = { id: `user-${Date.now()}`, text: question.question, isUser: true };
+      setMessages(prev => [...prev, userMessage]);
+      
+      // Remove from available questions
+      setAvailableQuestions(prev => prev.filter(q => q.id !== question.id));
+      
+      // Get bot response
+      sendMessage(question.question, false);
   }
 
   if (!isClient) {
@@ -118,7 +135,7 @@ export function FaqChatbot() {
   return (
     <>
       <Button
-        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 hover:scale-110 transition-transform duration-300"
+        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 transition-transform duration-300"
         size="icon"
         onClick={() => setIsOpen(true)}
       >
@@ -148,7 +165,7 @@ export function FaqChatbot() {
                         message.isUser ? "ml-auto flex-row-reverse" : "mr-auto"
                     )}
                   >
-                    <Avatar className={cn("h-8 w-8 shadow-sm", message.isUser ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground")}>
+                    <Avatar className={cn("h-8 w-8 shadow-sm shrink-0", message.isUser ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground")}>
                         <AvatarFallback>{message.isUser ? <User size={18}/> : <Bot size={18}/>}</AvatarFallback>
                     </Avatar>
                     <div 
@@ -159,24 +176,26 @@ export function FaqChatbot() {
                     >
                       {message.text}
                        {isBotTyping && index === messages.length - 1 && (
-                        <span className="animate-pulse">|</span>
+                        <span className="inline-block w-1 h-4 bg-foreground/70 ml-1 animate-pulse" />
                       )}
                     </div>
                   </div>
                 ))}
               </div>
             </ScrollArea>
-             <div className="space-y-3 pt-4 border-t">
-                <p className="text-sm font-semibold text-center text-muted-foreground">Common Questions</p>
-                <div className="flex flex-col gap-2">
-                    {knowledgeBase.slice(0, 5).map((item, i) => (
-                        <Button key={i} variant="outline" size="sm" onClick={() => handlePredefinedQuestionClick(item.question)} disabled={isBotTyping} className="w-full justify-start text-left h-auto py-2 bg-background/70 hover:bg-background transition-all duration-200 group">
-                            <HelpCircle className="mr-3 h-4 w-4 shrink-0 text-primary/80 transition-transform duration-300 group-hover:rotate-12" />
-                            <span className="flex-1 whitespace-normal text-muted-foreground group-hover:text-foreground">{item.question}</span>
-                        </Button>
-                    ))}
+             {availableQuestions.length > 0 && (
+                <div className="space-y-3 pt-4 border-t">
+                    <p className="text-sm font-semibold text-center text-muted-foreground">Common Questions</p>
+                    <div className="flex flex-col gap-2">
+                        {availableQuestions.map((item, i) => (
+                            <Button key={i} variant="outline" size="sm" onClick={() => handlePredefinedQuestionClick(item)} disabled={isBotTyping} className="w-full justify-start text-left h-auto py-2 bg-background/70 hover:bg-background transition-all duration-200 group">
+                                <HelpCircle className="mr-3 h-4 w-4 shrink-0 text-primary/80 transition-transform duration-300 group-hover:rotate-12" />
+                                <span className="flex-1 whitespace-normal text-muted-foreground group-hover:text-foreground">{item.question}</span>
+                            </Button>
+                        ))}
+                    </div>
                 </div>
-            </div>
+             )}
           </div>
            <div className="flex items-center gap-2 mt-auto border-t pt-4">
               <Input
