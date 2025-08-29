@@ -23,26 +23,24 @@ import {
 } from "@/components/ui/select"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useToast } from "@/hooks/use-toast"
-import { CalendarIcon, UserPlus } from "lucide-react"
-import { saveStudent } from "@/lib/storage"
+import { UserPlus } from "lucide-react"
+import { saveStudent, saveUser } from "@/lib/storage"
+import { Label } from "@/components/ui/label"
 
 const studentFormSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters."),
+  name: z.string().min(3, "Username must be at least 3 characters."),
+  email: z.string().email("Please enter a valid email address."),
+  password: z.string().min(6, "Password must be at least 6 characters."),
   photoUrl: z.string().url("Please enter a valid URL.").optional().or(z.literal('')),
   regNo: z.string().min(1, "Registration number is required."),
   section: z.string().min(1, "Section is required."),
   department: z.string().min(1, "Department is required."),
   batch: z.string().min(4, "Batch year must be 4 digits.").max(4),
-  residence: z.enum(["hosteler", "dayscholar"], {
-    required_error: "You need to select a residence type.",
-  }),
+  residence: z.enum(["hosteler", "dayscholar"]),
   dob: z.string().min(1, "Date of birth is required."),
   address: z.string().min(10, "Address is required."),
   phone: z.string().min(10, "Phone number is required."),
-  gender: z.enum(["male", "female", "other"], {
-    required_error: "Please select a gender.",
-  }),
-  email: z.string().email("Please enter a valid email address."),
+  gender: z.enum(["male", "female", "other"]),
 })
 
 export function CreateStudentForm() {
@@ -51,26 +49,53 @@ export function CreateStudentForm() {
   const form = useForm<z.infer<typeof studentFormSchema>>({
     resolver: zodResolver(studentFormSchema),
     defaultValues: {
-      username: "",
+      name: "",
+      email: "",
+      password: "",
       photoUrl: "",
       regNo: "",
       section: "",
-      department: "",
+      department: "cse",
       batch: "",
       residence: "hosteler",
       dob: "",
       address: "",
       phone: "",
       gender: "male",
-      email: "",
     },
   })
 
   function onSubmit(values: z.infer<typeof studentFormSchema>) {
-    saveStudent(values);
+    // 1. Create the core user account for login
+    saveUser({
+      name: values.name,
+      userId: values.email,
+      email: values.email,
+      password: values.password,
+      role: 'student',
+      defaultRole: 'student',
+      allowedRoles: ['student']
+    });
+
+    // 2. Create the detailed student profile
+    saveStudent({
+      username: values.name,
+      email: values.email,
+      photoUrl: values.photoUrl,
+      phone: values.phone,
+      dob: values.dob,
+      gender: values.gender,
+      regNo: values.regNo,
+      section: values.section,
+      department: values.department,
+      batch: values.batch,
+      residence: values.residence,
+      address: values.address,
+    });
+    
     toast({
       title: "Student Created",
-      description: `Account for ${values.username} has been created successfully.`,
+      description: `Account for ${values.name} has been created successfully.`,
     })
     form.reset()
   }
@@ -78,15 +103,41 @@ export function CreateStudentForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           <FormField
             control={form.control}
-            name="username"
+            name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Username</FormLabel>
+                <FormLabel>Full Name</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., john.doe" {...field} />
+                  <Input placeholder="e.g., John Doe" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email ID</FormLabel>
+                <FormControl>
+                  <Input placeholder="student.name@netlink.edu" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input type="password" placeholder="********" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -97,7 +148,7 @@ export function CreateStudentForm() {
             name="photoUrl"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Photo URL</FormLabel>
+                <FormLabel>Photo URL (Optional)</FormLabel>
                 <FormControl>
                   <Input placeholder="https://..." {...field} />
                 </FormControl>
@@ -113,19 +164,6 @@ export function CreateStudentForm() {
                 <FormLabel>Registration No.</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g., 21BCE0001" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-           <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email ID</FormLabel>
-                <FormControl>
-                  <Input placeholder="user@netlink.edu" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -215,26 +253,11 @@ export function CreateStudentForm() {
                   <RadioGroup
                     onValueChange={field.onChange}
                     defaultValue={field.value}
-                    className="flex items-center space-x-4"
+                    className="flex items-center space-x-4 pt-2"
                   >
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="male" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Male</FormLabel>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="female" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Female</FormLabel>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="other" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Other</FormLabel>
-                    </FormItem>
+                    <div className="flex items-center space-x-2"><RadioGroupItem value="male" id="g-male-student" /><Label htmlFor="g-male-student" className="font-normal">Male</Label></div>
+                    <div className="flex items-center space-x-2"><RadioGroupItem value="female" id="g-female-student" /><Label htmlFor="g-female-student" className="font-normal">Female</Label></div>
+                    <div className="flex items-center space-x-2"><RadioGroupItem value="other" id="g-other-student" /><Label htmlFor="g-other-student" className="font-normal">Other</Label></div>
                   </RadioGroup>
                 </FormControl>
                 <FormMessage />
@@ -251,20 +274,10 @@ export function CreateStudentForm() {
                   <RadioGroup
                     onValueChange={field.onChange}
                     defaultValue={field.value}
-                    className="flex items-center space-x-4"
+                    className="flex items-center space-x-4 pt-2"
                   >
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="hosteler" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Hosteler</FormLabel>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="dayscholar" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Day Scholar</FormLabel>
-                    </FormItem>
+                    <div className="flex items-center space-x-2"><RadioGroupItem value="hosteler" id="res-hosteler" /><Label htmlFor="res-hosteler" className="font-normal">Hosteler</Label></div>
+                    <div className="flex items-center space-x-2"><RadioGroupItem value="dayscholar" id="res-dayscholar" /><Label htmlFor="res-dayscholar" className="font-normal">Day Scholar</Label></div>
                   </RadioGroup>
                 </FormControl>
                 <FormMessage />

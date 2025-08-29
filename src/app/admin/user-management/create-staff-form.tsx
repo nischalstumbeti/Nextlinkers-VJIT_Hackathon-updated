@@ -24,25 +24,27 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useToast } from "@/hooks/use-toast"
 import { UserPlus } from "lucide-react"
-import { saveStaff } from "@/lib/storage"
+import { saveStaff, saveUser } from "@/lib/storage"
+import type { Role } from "@/lib/data"
+import { Label } from "@/components/ui/label"
 
 const staffFormSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters."),
+  email: z.string().email("Please enter a valid email address."),
+  password: z.string().min(6, "Password must be at least 6 characters."),
+  role: z.enum(["faculty", "hod", "dean", "admin", "auditor", "certification_officer"], { required_error: "Please select a role." }),
   photoUrl: z.string().url("Please enter a valid URL.").optional().or(z.literal('')),
   empCode: z.string().min(1, "Employee code is required."),
   designation: z.string().min(1, "Designation is required."),
   department: z.string().min(1, "Department is required."),
-  school: z.string().min(1, "School is required (or '--' if not applicable)."),
-  accommodation: z.enum(["quaters", "outside"], {
-    required_error: "You need to select an accommodation type.",
-  }),
+  school: z.string().min(1, "School is required."),
+  accommodation: z.enum(["quaters", "outside"]),
   dob: z.string().min(1, "Date of birth is required."),
   phone: z.string().min(10, "Phone number is required."),
-  gender: z.enum(["male", "female", "other"], {
-    required_error: "Please select a gender.",
-  }),
-  email: z.string().email("Please enter a valid email address."),
+  gender: z.enum(["male", "female", "other"]),
 })
+
+const staffRoles: Role[] = ["faculty", "hod", "dean", "admin", "auditor", "certification_officer"];
 
 export function CreateStaffForm() {
   const { toast } = useToast()
@@ -51,21 +53,48 @@ export function CreateStaffForm() {
     resolver: zodResolver(staffFormSchema),
     defaultValues: {
       name: "",
+      email: "",
+      password: "",
+      role: "faculty",
       photoUrl: "",
       empCode: "",
       designation: "",
-      department: "",
-      school: "",
+      department: "cse",
+      school: "School of Engineering",
       accommodation: "outside",
       dob: "",
       phone: "",
       gender: "male",
-      email: "",
     },
   })
 
   function onSubmit(values: z.infer<typeof staffFormSchema>) {
-    saveStaff(values);
+    // 1. Create the core user account for login
+    saveUser({
+      name: values.name,
+      userId: values.email,
+      email: values.email,
+      password: values.password,
+      role: values.role,
+      defaultRole: values.role,
+      allowedRoles: [values.role]
+    });
+
+    // 2. Create the detailed staff profile
+    saveStaff({
+        name: values.name,
+        email: values.email,
+        photoUrl: values.photoUrl,
+        phone: values.phone,
+        dob: values.dob,
+        gender: values.gender,
+        empCode: values.empCode,
+        designation: values.designation,
+        department: values.department,
+        school: values.school,
+        accommodation: values.accommodation,
+    });
+    
     toast({
       title: "Staff Created",
       description: `Account for ${values.name} has been created successfully.`,
@@ -76,7 +105,7 @@ export function CreateStaffForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           <FormField
             control={form.control}
             name="name"
@@ -90,12 +119,60 @@ export function CreateStaffForm() {
               </FormItem>
             )}
           />
+           <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email ID</FormLabel>
+                <FormControl>
+                  <Input placeholder="staff@netlink.edu" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input type="password" placeholder="********" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="role"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Role</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a role" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {staffRoles.map(r => (
+                        <SelectItem key={r} value={r} className="capitalize">{r.replace(/_/g, ' ')}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <FormField
             control={form.control}
             name="photoUrl"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Photo URL</FormLabel>
+                <FormLabel>Photo URL (Optional)</FormLabel>
                 <FormControl>
                   <Input placeholder="https://..." {...field} />
                 </FormControl>
@@ -111,19 +188,6 @@ export function CreateStaffForm() {
                 <FormLabel>Employee Code</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g., F0123" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-           <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email ID</FormLabel>
-                <FormControl>
-                  <Input placeholder="staff@netlink.edu" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -158,6 +222,8 @@ export function CreateStaffForm() {
                         <SelectItem value="cse">Computer Science</SelectItem>
                         <SelectItem value="ece">Electronics</SelectItem>
                         <SelectItem value="mech">Mechanical</SelectItem>
+                         <SelectItem value="admin">Administration</SelectItem>
+                          <SelectItem value="accounts">Accounts</SelectItem>
                     </SelectContent>
                 </Select>
                 <FormMessage />
@@ -169,9 +235,9 @@ export function CreateStaffForm() {
             name="school"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>School</FormLabel>
+                <FormLabel>School / Office</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., School of Engineering or --" {...field} />
+                  <Input placeholder="e.g., School of Engineering" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -213,26 +279,11 @@ export function CreateStaffForm() {
                   <RadioGroup
                     onValueChange={field.onChange}
                     defaultValue={field.value}
-                    className="flex items-center space-x-4"
+                    className="flex items-center space-x-4 pt-2"
                   >
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="male" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Male</FormLabel>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="female" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Female</FormLabel>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="other" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Other</FormLabel>
-                    </FormItem>
+                    <div className="flex items-center space-x-2"><RadioGroupItem value="male" id="g-male-staff" /><Label htmlFor="g-male-staff" className="font-normal">Male</Label></div>
+                    <div className="flex items-center space-x-2"><RadioGroupItem value="female" id="g-female-staff" /><Label htmlFor="g-female-staff" className="font-normal">Female</Label></div>
+                    <div className="flex items-center space-x-2"><RadioGroupItem value="other" id="g-other-staff" /><Label htmlFor="g-other-staff" className="font-normal">Other</Label></div>
                   </RadioGroup>
                 </FormControl>
                 <FormMessage />
@@ -249,20 +300,10 @@ export function CreateStaffForm() {
                   <RadioGroup
                     onValueChange={field.onChange}
                     defaultValue={field.value}
-                    className="flex items-center space-x-4"
+                    className="flex items-center space-x-4 pt-2"
                   >
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="quaters" />
-                      </FormControl>
-                      <FormLabel className="font-normal">University Quaters</FormLabel>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="outside" />
-                      </FormControl>
-                      <FormLabel className="font-normal">Outside</FormLabel>
-                    </FormItem>
+                     <div className="flex items-center space-x-2"><RadioGroupItem value="quaters" id="acc-quaters" /><Label htmlFor="acc-quaters" className="font-normal">University Quaters</Label></div>
+                     <div className="flex items-center space-x-2"><RadioGroupItem value="outside" id="acc-outside" /><Label htmlFor="acc-outside" className="font-normal">Outside</Label></div>
                   </RadioGroup>
                 </FormControl>
                 <FormMessage />

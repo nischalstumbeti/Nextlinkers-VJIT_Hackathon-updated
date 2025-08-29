@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -8,10 +9,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { CreateUserForm } from "../create-user-form"
+import { CreateStudentForm } from "../create-student-form"
+import { CreateStaffForm } from "../create-staff-form"
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, UserPlus, GraduationCap, Briefcase } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 
 export default function CreateUserPage() {
   return (
@@ -27,11 +31,28 @@ export default function CreateUserPage() {
             <CardHeader>
                 <CardTitle>Create New User Account</CardTitle>
                 <CardDescription>
-                Select a role to display the required fields for onboarding a new user.
+                Select a user type below to onboard a new user into the system.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-                <CreateUserForm />
+                 <Tabs defaultValue="student">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="student">
+                            <GraduationCap className="mr-2 h-4 w-4" />
+                            Create Student
+                        </TabsTrigger>
+                        <TabsTrigger value="staff">
+                            <Briefcase className="mr-2 h-4 w-4" />
+                            Create Staff
+                        </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="student" className="pt-6">
+                        <CreateStudentForm />
+                    </TabsContent>
+                    <TabsContent value="staff" className="pt-6">
+                        <CreateStaffForm />
+                    </TabsContent>
+                </Tabs>
             </CardContent>
         </Card>
     </div>
