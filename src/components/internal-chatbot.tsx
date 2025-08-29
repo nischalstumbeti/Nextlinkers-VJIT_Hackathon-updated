@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -8,7 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bot, User, Send, Sparkles, Wand2 } from "lucide-react";
+import { Bot, User, Send, Sparkles, Wand2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { User as UserType } from "@/lib/data";
 import Link from 'next/link';
@@ -54,6 +52,8 @@ type ConversationState =
 
 interface NewRequestData {
     requestType?: string;
+    attachment?: string | null;
+    attachmentName?: string;
     [key: string]: any;
 }
 
@@ -88,6 +88,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const [input, setInput] = useState("");
   const [isBotTyping, setIsBotTyping] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // -- Conversational State --
   const [conversationState, setConversationState] = useState<ConversationState>('IDLE');
@@ -105,15 +106,28 @@ export function InternalChatbot({ user }: { user: UserType }) {
         setNewRequestData({});
   }
   
-  const redirectToRequestFormWithData = (data: NewRequestData) => {
-      const prefillData = encodeURIComponent(JSON.stringify(data));
-      window.open(`/requests/new?prefill=${prefillData}`, '_blank');
-  };
+  const proceedToConfirmation = (data: NewRequestData) => {
+      let summary = `- **Type**: ${data.requestType}\n`;
+      if (data.reason) summary += `- **Reason**: ${data.reason}\n`;
+      if (data.dateFrom) summary += `- **From**: ${data.dateFrom}\n`;
+      if (data.dateTo) summary += `- **To**: ${data.dateTo}\n`;
+      if (data.requestText) summary += `- **Details**: ${data.requestText}\n`;
+      if (data.purpose) summary += `- **Purpose**: ${data.purpose}\n`;
+      if (data.parentName) summary += `- **Parent/Guardian**: ${data.parentName} (${data.parentRelation})\n`;
+      if (data.bonafideRequestBody) summary += `- **Details**: ${data.bonafideRequestBody}\n`;
+      if (data.eventName) summary += `- **Event**: ${data.eventName} at ${data.eventPlace}\n`;
+      if (data.attachmentName) summary += `- **Attachment**: ${data.attachmentName}\n`;
+      
+      addMessage(`Please confirm:\n${summary}\nIs this correct? (yes/no)`, false);
+      setConversationState('AWAITING_CONFIRMATION');
+  }
 
   const confirmAndSubmit = (data: NewRequestData) => {
     // For requests without mandatory attachments, submit directly
     const requestId = `REQ-${Date.now().toString().slice(-6)}`;
-    const requestToSave = {
+    const newAttachmentName = data.attachmentName ? `${requestId}_${data.attachmentName.replace(/ /g, '_')}` : "";
+
+    const requestToSave: any = {
         id: requestId,
         studentId: user.email,
         studentName: user.name,
@@ -122,6 +136,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
         updatedAt: new Date().toISOString(),
         requestType: data.requestType!,
         workflow: getWorkflows().find(wf => wf.id === data.requestType)?.steps.map(step => ({ role: step, status: 'Not Started' as const })) || [],
+        attachmentUrl: data.attachment,
+        attachmentName: newAttachmentName,
         ...data
     };
     if(data.dateFrom && data.dateTo) {
@@ -132,7 +148,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
 
     saveRequest(requestToSave);
-    addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".\n\nIf you need to add an attachment later, please do so from the [My Requests](/requests) page.`, false);
+    addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".`, false);
     toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
     resetConversation();
   }
@@ -181,7 +197,6 @@ export function InternalChatbot({ user }: { user: UserType }) {
                       addMessage("Understood, a medical leave request. What is the reason?", false);
                       setConversationState('MEDICAL_AWAITING_REASON');
                   }
-                  // ToDo: Add other request types
               } else {
                   addMessage("I don't recognize that request type. Please choose from: " + validTypes.join(', '), false);
               }
@@ -209,18 +224,11 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'LEAVE_AWAITING_BODY':
               updatedData.requestText = lowerMessage === 'skip' ? '' : message;
               setNewRequestData(updatedData);
-              addMessage("Would you like to add an attachment? This is optional. (yes/skip)", false);
+              addMessage("Would you like to add an attachment? This is optional.", false);
               setConversationState('LEAVE_AWAITING_ATTACHMENT');
               break;
           case 'LEAVE_AWAITING_ATTACHMENT':
-              if (lowerMessage === 'yes') {
-                  addMessage("Okay. I've opened the pre-filled request form in a new tab. Just attach your document there and click submit.", false);
-                  redirectToRequestFormWithData(updatedData);
-                  resetConversation();
-              } else {
-                  addMessage(`Please confirm:\n- **Type**: Leave\n- **Reason**: ${updatedData.reason}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n- **Details**: ${updatedData.requestText || 'N/A'}\n\nIs this correct? (yes/no)`, false);
-                  setConversationState('AWAITING_CONFIRMATION');
-              }
+              // This state is now handled by the file input UI, not text response
               break;
         
         // --- MEDICAL FLOW ---
@@ -239,19 +247,12 @@ export function InternalChatbot({ user }: { user: UserType }) {
            case 'MEDICAL_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage("A medical certificate is usually required. Do you have one to attach? (yes/no)", false);
+              addMessage("A medical certificate is usually required. Please upload one now.", false);
               setConversationState('MEDICAL_AWAITING_ATTACHMENT');
               break;
            case 'MEDICAL_AWAITING_ATTACHMENT':
-                if (lowerMessage === 'yes') {
-                    addMessage("Great! I've opened the pre-filled request form in a new tab for you. Just attach your document and click submit.", false);
-                    redirectToRequestFormWithData(updatedData);
-                    resetConversation();
-                } else {
-                    addMessage("Okay, please note that your request may be rejected without a medical certificate. Shall I proceed with the submission? (yes/no)", false);
-                    setConversationState('AWAITING_CONFIRMATION');
-                }
-                break;
+              // This state is now handled by the file input UI, not text response
+              break;
 
         // --- BONAFIDE FLOW ---
           case 'BONAFIDE_AWAITING_PURPOSE':
@@ -275,8 +276,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'BONAFIDE_AWAITING_DETAILS':
               updatedData.bonafideRequestBody = lowerMessage === 'skip' ? '' : message;
               setNewRequestData(updatedData);
-              addMessage(`Please confirm:\n- **Type**: Bonafide Certificate\n- **Purpose**: ${updatedData.purpose}\n- **Parent/Guardian**: ${updatedData.parentName} (${updatedData.parentRelation})\n\nIs this correct? (yes/no)`, false);
-              setConversationState('AWAITING_CONFIRMATION');
+              proceedToConfirmation(updatedData);
               break;
 
         // --- ON-DUTY FLOW ---
@@ -307,18 +307,11 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'ONDUTY_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage("An attachment (like an event brochure or invitation) is often required. Do you have one to attach? (yes/no)", false);
+              addMessage("An attachment (like an event brochure or invitation) is often required. Please upload one now.", false);
               setConversationState('ONDUTY_AWAITING_ATTACHMENT');
               break;
           case 'ONDUTY_AWAITING_ATTACHMENT':
-              if (lowerMessage === 'yes') {
-                addMessage("Great! I've opened the pre-filled request form in a new tab for you. Just attach your document and click submit.", false);
-                redirectToRequestFormWithData(updatedData);
-                resetConversation();
-              } else {
-                addMessage("Okay, please note that your request may be rejected without an attachment. Shall I proceed with the submission? (yes/no)", false);
-                setConversationState('AWAITING_CONFIRMATION');
-              }
+              // This state is now handled by the file input UI, not text response
               break;
 
 
@@ -411,6 +404,37 @@ export function InternalChatbot({ user }: { user: UserType }) {
     addMessage("I'm sorry, I can only help with submitting requests, checking notifications, or asking about workflows. Please try asking something like 'Submit a new request' or 'Do I have any notifications?'.", false);
 }
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const fileDataUrl = e.target?.result as string;
+        const updatedData = {
+          ...newRequestData,
+          attachment: fileDataUrl,
+          attachmentName: file.name,
+        };
+        setNewRequestData(updatedData);
+        addMessage(`Attachment "${file.name}" has been added.`, false);
+        // Move to final confirmation
+        proceedToConfirmation(updatedData);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSkipAttachment = () => {
+    const updatedData = {
+      ...newRequestData,
+      attachment: null,
+      attachmentName: "",
+    };
+    setNewRequestData(updatedData);
+    addMessage("Okay, skipping the attachment.", false);
+    proceedToConfirmation(updatedData);
+  };
+
 
   const initializeChat = useCallback(() => {
     if(messages.length === 0) {
@@ -453,6 +477,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
         setIsBotTyping(false);
     }, 500);
   };
+
+  const isAwaitingAttachment = conversationState.endsWith('_AWAITING_ATTACHMENT');
 
   return (
     <>
@@ -518,20 +544,38 @@ export function InternalChatbot({ user }: { user: UserType }) {
               </div>
             </ScrollArea>
              <div className="px-6 py-4 border-t bg-background/70">
-                <div className="flex items-center gap-2">
-                  <Input
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                    placeholder="Ask about your requests..."
-                    className="bg-background focus:bg-white"
-                    disabled={isBotTyping}
-                  />
-                  <Button onClick={() => handleSend()} size="icon" className="shrink-0" disabled={isBotTyping || !input.trim()}>
-                    <Send className="h-4 w-4" />
-                    <span className="sr-only">Send</span>
-                  </Button>
-                </div>
+                {isAwaitingAttachment ? (
+                    <div className="flex items-center gap-2">
+                        <Button className="w-full" onClick={() => fileInputRef.current?.click()}>
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload File
+                        </Button>
+                        <Button variant="outline" className="w-full" onClick={handleSkipAttachment}>
+                            Skip
+                        </Button>
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleFileChange}
+                            className="hidden"
+                        />
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-2">
+                    <Input
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                        placeholder="Ask about your requests..."
+                        className="bg-background focus:bg-white"
+                        disabled={isBotTyping}
+                    />
+                    <Button onClick={() => handleSend()} size="icon" className="shrink-0" disabled={isBotTyping || !input.trim()}>
+                        <Send className="h-4 w-4" />
+                        <span className="sr-only">Send</span>
+                    </Button>
+                    </div>
+                )}
             </div>
         </SheetContent>
       </Sheet>
