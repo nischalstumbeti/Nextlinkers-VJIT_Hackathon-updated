@@ -32,10 +32,12 @@ type ConversationState =
     | 'LEAVE_AWAITING_FROM_DATE'
     | 'LEAVE_AWAITING_TO_DATE'
     | 'LEAVE_AWAITING_BODY'
+    | 'LEAVE_AWAITING_ATTACHMENT'
     // Medical states
     | 'MEDICAL_AWAITING_REASON'
     | 'MEDICAL_AWAITING_FROM_DATE'
     | 'MEDICAL_AWAITING_TO_DATE'
+    | 'MEDICAL_AWAITING_ATTACHMENT'
     // Bonafide states
     | 'BONAFIDE_AWAITING_PURPOSE'
     | 'BONAFIDE_AWAITING_PARENT_NAME'
@@ -47,6 +49,7 @@ type ConversationState =
     | 'ONDUTY_AWAITING_EVENT_PLACE'
     | 'ONDUTY_AWAITING_FROM_DATE'
     | 'ONDUTY_AWAITING_TO_DATE'
+    | 'ONDUTY_AWAITING_ATTACHMENT'
     ;
 
 interface NewRequestData {
@@ -106,6 +109,33 @@ export function InternalChatbot({ user }: { user: UserType }) {
       const prefillData = encodeURIComponent(JSON.stringify(data));
       window.open(`/requests/new?prefill=${prefillData}`, '_blank');
   };
+
+  const confirmAndSubmit = (data: NewRequestData) => {
+    // For requests without mandatory attachments, submit directly
+    const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+    const requestToSave = {
+        id: requestId,
+        studentId: user.email,
+        studentName: user.name,
+        status: 'Pending' as const,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        requestType: data.requestType!,
+        workflow: getWorkflows().find(wf => wf.id === data.requestType)?.steps.map(step => ({ role: step, status: 'Not Started' as const })) || [],
+        ...data
+    };
+    if(data.dateFrom && data.dateTo) {
+        requestToSave.dates = { from: new Date(data.dateFrom), to: new Date(data.dateTo) };
+    }
+    if(data.bonafideRequestBody) {
+        requestToSave.requestText = data.bonafideRequestBody;
+    }
+
+    saveRequest(requestToSave);
+    addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".\n\nIf you need to add an attachment later, please do so from the [My Requests](/requests) page.`, false);
+    toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
+    resetConversation();
+  }
 
   const handleStatefulResponse = async (message: string) => {
       const lowerMessage = message.toLowerCase();
@@ -179,8 +209,18 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'LEAVE_AWAITING_BODY':
               updatedData.requestText = lowerMessage === 'skip' ? '' : message;
               setNewRequestData(updatedData);
-              addMessage(`Please confirm:\n- **Type**: Leave\n- **Reason**: ${updatedData.reason}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n- **Details**: ${updatedData.requestText || 'N/A'}\n\nIs this correct? An attachment can be added later. (yes/no)`, false);
-              setConversationState('AWAITING_CONFIRMATION');
+              addMessage("Would you like to add an attachment? This is optional. (yes/skip)", false);
+              setConversationState('LEAVE_AWAITING_ATTACHMENT');
+              break;
+          case 'LEAVE_AWAITING_ATTACHMENT':
+              if (lowerMessage === 'yes') {
+                  addMessage("Okay. I've opened the pre-filled request form in a new tab. Just attach your document there and click submit.", false);
+                  redirectToRequestFormWithData(updatedData);
+                  resetConversation();
+              } else {
+                  addMessage(`Please confirm:\n- **Type**: Leave\n- **Reason**: ${updatedData.reason}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n- **Details**: ${updatedData.requestText || 'N/A'}\n\nIs this correct? (yes/no)`, false);
+                  setConversationState('AWAITING_CONFIRMATION');
+              }
               break;
         
         // --- MEDICAL FLOW ---
@@ -199,9 +239,19 @@ export function InternalChatbot({ user }: { user: UserType }) {
            case 'MEDICAL_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage(`A medical certificate attachment is usually required for this type of request. I will prepare the request form for you. Please attach the document there and submit.\n\nIs it okay to proceed? (yes/no)`, false);
-              setConversationState('AWAITING_CONFIRMATION');
+              addMessage("A medical certificate is usually required. Do you have one to attach? (yes/no)", false);
+              setConversationState('MEDICAL_AWAITING_ATTACHMENT');
               break;
+           case 'MEDICAL_AWAITING_ATTACHMENT':
+                if (lowerMessage === 'yes') {
+                    addMessage("Great! I've opened the pre-filled request form in a new tab for you. Just attach your document and click submit.", false);
+                    redirectToRequestFormWithData(updatedData);
+                    resetConversation();
+                } else {
+                    addMessage("Okay, please note that your request may be rejected without a medical certificate. Shall I proceed with the submission? (yes/no)", false);
+                    setConversationState('AWAITING_CONFIRMATION');
+                }
+                break;
 
         // --- BONAFIDE FLOW ---
           case 'BONAFIDE_AWAITING_PURPOSE':
@@ -257,47 +307,29 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'ONDUTY_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage(`An attachment (like an event brochure or invitation) is often required. I will prepare the request form for you. Please attach the document there and submit.\n\nIs it okay to proceed? (yes/no)`, false);
-              setConversationState('AWAITING_CONFIRMATION');
+              addMessage("An attachment (like an event brochure or invitation) is often required. Do you have one to attach? (yes/no)", false);
+              setConversationState('ONDUTY_AWAITING_ATTACHMENT');
+              break;
+          case 'ONDUTY_AWAITING_ATTACHMENT':
+              if (lowerMessage === 'yes') {
+                addMessage("Great! I've opened the pre-filled request form in a new tab for you. Just attach your document and click submit.", false);
+                redirectToRequestFormWithData(updatedData);
+                resetConversation();
+              } else {
+                addMessage("Okay, please note that your request may be rejected without an attachment. Shall I proceed with the submission? (yes/no)", false);
+                setConversationState('AWAITING_CONFIRMATION');
+              }
               break;
 
 
         // --- FINAL CONFIRMATION ---
           case 'AWAITING_CONFIRMATION':
                if (lowerMessage === 'yes') {
-                   // Handle cases that require attachment by redirecting
-                   if (['medical', 'on-duty'].includes(newRequestData.requestType!)) {
-                       addMessage("Great! I've opened the pre-filled request form in a new tab for you. Just attach your document and click submit.", false);
-                       redirectToRequestFormWithData(newRequestData);
-                   } else {
-                        // For requests without mandatory attachments, submit directly
-                        const requestId = `REQ-${Date.now().toString().slice(-6)}`;
-                        const requestToSave = {
-                            id: requestId,
-                            studentId: user.email,
-                            studentName: user.name,
-                            status: 'Pending' as const,
-                            createdAt: new Date().toISOString(),
-                            updatedAt: new Date().toISOString(),
-                            requestType: newRequestData.requestType!,
-                            workflow: getWorkflows().find(wf => wf.id === newRequestData.requestType)?.steps.map(step => ({ role: step, status: 'Not Started' as const })) || [],
-                            ...newRequestData
-                        };
-                        if(newRequestData.dateFrom && newRequestData.dateTo) {
-                            requestToSave.dates = { from: new Date(newRequestData.dateFrom), to: new Date(newRequestData.dateTo) };
-                        }
-                        if(newRequestData.bonafideRequestBody) {
-                            requestToSave.requestText = newRequestData.bonafideRequestBody;
-                        }
-
-                        saveRequest(requestToSave);
-                        addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".\n\nIf you need to add an attachment, please do so from the [My Requests](/requests) page.`, false);
-                        toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
-                   }
+                   confirmAndSubmit(newRequestData);
               } else {
                    addMessage("Okay, I've cancelled the request. How can I help you?", false);
+                   resetConversation();
               }
-              resetConversation();
               break;
 
           case 'IDLE':
@@ -506,4 +538,3 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
-
