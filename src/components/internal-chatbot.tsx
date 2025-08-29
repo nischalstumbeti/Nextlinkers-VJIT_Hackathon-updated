@@ -273,6 +273,12 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const handleStatefulResponse = async (rawMessage: string) => {
       let message = rawMessage;
 
+      if (message.toLowerCase().trim() === 'exit') {
+        addMessage("The current operation has been cancelled.", false);
+        resetConversation();
+        return;
+      }
+
       // Check if the user entered a number for a selection
       const num = parseInt(message, 10);
       if (!isNaN(num) && num > 0 && num <= lastOptions.length) {
