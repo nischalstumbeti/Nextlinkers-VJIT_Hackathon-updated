@@ -9,7 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bot, User, Send, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { User as UserType, UserRequest, NotificationItem } from "@/lib/data";
+import type { User as UserType } from "@/lib/data";
 import Link from 'next/link';
 import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +28,11 @@ type ConversationState =
     | 'LEAVE_AWAITING_REASON'
     | 'LEAVE_AWAITING_FROM_DATE'
     | 'LEAVE_AWAITING_TO_DATE'
+    | 'LEAVE_AWAITING_BODY'
+    // Medical states
+    | 'MEDICAL_AWAITING_REASON'
+    | 'MEDICAL_AWAITING_FROM_DATE'
+    | 'MEDICAL_AWAITING_TO_DATE'
     // Bonafide states
     | 'BONAFIDE_AWAITING_PURPOSE'
     | 'BONAFIDE_AWAITING_PARENT_NAME'
@@ -103,13 +108,16 @@ export function InternalChatbot({ user }: { user: UserType }) {
                       addMessage("Okay, a leave request. What's the reason for your leave?", false);
                       setConversationState('LEAVE_AWAITING_REASON');
                   } else if (lowerMessage === 'bonafide') {
-                      addMessage("For a bonafide certificate, what is the purpose? (e.g., Passport, Visa, Loan)", false);
+                      addMessage("For a bonafide certificate, what is the purpose? (e.g., Passport, Visa, Loan, Travel Concession, or Other)", false);
                       setConversationState('BONAFIDE_AWAITING_PURPOSE');
                   } else if (lowerMessage === 'on-duty') {
                       addMessage("Got it, an on-duty request. What is the reason for this request?", false);
                       setConversationState('ONDUTY_AWAITING_REASON');
+                  } else if (lowerMessage === 'medical') {
+                      addMessage("Understood, a medical leave request. What is the reason?", false);
+                      setConversationState('MEDICAL_AWAITING_REASON');
                   }
-                  // ToDo: Add other request types like 'medical' and 'other'
+                  // ToDo: Add other request types
               } else {
                   addMessage("I don't recognize that request type. Please choose from: " + validTypes.join(', '), false);
               }
@@ -131,10 +139,36 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'LEAVE_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage(`Please confirm:\n- **Type**: Leave\n- **Reason**: ${updatedData.reason}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n\nIs this correct? (yes/no)`, false);
+              addMessage("Would you like to add any other details or a message? (optional, you can say 'skip')", false);
+              setConversationState('LEAVE_AWAITING_BODY');
+              break;
+          case 'LEAVE_AWAITING_BODY':
+              updatedData.requestText = lowerMessage === 'skip' ? '' : message;
+              setNewRequestData(updatedData);
+              addMessage(`Please confirm:\n- **Type**: Leave\n- **Reason**: ${updatedData.reason}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n- **Details**: ${updatedData.requestText || 'N/A'}\n\nIs this correct? An attachment can be added later. (yes/no)`, false);
               setConversationState('AWAITING_CONFIRMATION');
               break;
         
+        // --- MEDICAL FLOW ---
+          case 'MEDICAL_AWAITING_REASON':
+              updatedData.reason = message;
+              setNewRequestData(updatedData);
+              addMessage("Okay. What is the start date of your medical leave? (YYYY-MM-DD)", false);
+              setConversationState('MEDICAL_AWAITING_FROM_DATE');
+              break;
+          case 'MEDICAL_AWAITING_FROM_DATE':
+              updatedData.dateFrom = message;
+              setNewRequestData(updatedData);
+              addMessage("And the end date? (YYYY-MM-DD)", false);
+              setConversationState('MEDICAL_AWAITING_TO_DATE');
+              break;
+           case 'MEDICAL_AWAITING_TO_DATE':
+              updatedData.dateTo = message;
+              setNewRequestData(updatedData);
+              addMessage(`Please confirm:\n- **Type**: Medical\n- **Reason**: ${updatedData.reason}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n\nIs this correct? Please note that a medical certificate attachment is usually required and can be added after submission. (yes/no)`, false);
+              setConversationState('AWAITING_CONFIRMATION');
+              break;
+
         // --- BONAFIDE FLOW ---
           case 'BONAFIDE_AWAITING_PURPOSE':
               updatedData.purpose = message;
@@ -151,11 +185,11 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'BONAFIDE_AWAITING_PARENT_RELATION':
               updatedData.parentRelation = message;
               setNewRequestData(updatedData);
-              addMessage("Finally, are there any other specific details to include in the certificate?", false);
+              addMessage("Finally, are there any other specific details to include in the certificate? (optional, say 'skip')", false);
               setConversationState('BONAFIDE_AWAITING_DETAILS');
               break;
           case 'BONAFIDE_AWAITING_DETAILS':
-              updatedData.bonafideRequestBody = message;
+              updatedData.bonafideRequestBody = lowerMessage === 'skip' ? '' : message;
               setNewRequestData(updatedData);
               addMessage(`Please confirm:\n- **Type**: Bonafide Certificate\n- **Purpose**: ${updatedData.purpose}\n- **Parent/Guardian**: ${updatedData.parentName} (${updatedData.parentRelation})\n\nIs this correct? (yes/no)`, false);
               setConversationState('AWAITING_CONFIRMATION');
@@ -189,7 +223,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'ONDUTY_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage(`Please confirm:\n- **Type**: On-Duty\n- **Event**: ${updatedData.eventName} at ${updatedData.eventPlace}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n\nIs this correct? (yes/no)`, false);
+              addMessage(`Please confirm:\n- **Type**: On-Duty\n- **Event**: ${updatedData.eventName} at ${updatedData.eventPlace}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n\nIs this correct? You can add an attachment from the request page after submitting. (yes/no)`, false);
               setConversationState('AWAITING_CONFIRMATION');
               break;
 
@@ -222,7 +256,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                   }
 
                   saveRequest(requestToSave);
-                  addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".`, false);
+                  addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".\n\nIf you need to add an attachment, please do so from the [My Requests](/requests) page.`, false);
                   toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
               } else {
                    addMessage("Okay, I've cancelled the request. How can I help you?", false);
