@@ -108,19 +108,19 @@ const initializeDefaultUsers = (): User[] => {
         password: "123",
         role: adminRole,
         defaultRole: adminRole,
-        allowedRoles: [adminRole]
+        allowedRoles: [adminRole, 'student', 'faculty']
       }
     ];
 
     setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v14', 'true');
+    localStorage.setItem('users_initialized_v15', 'true');
     return defaultUsers;
 };
 
 export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
     let users = getItem<User[]>(USERS_KEY, []);
-    if (users.length === 0 && !localStorage.getItem('users_initialized_v14')) {
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v15')) {
         users = initializeDefaultUsers();
     }
     return users;
@@ -146,6 +146,21 @@ export const saveUser = (user: User) => {
         users.push(user);
     }
     setItem(USERS_KEY, users);
+};
+
+export const deleteUser = (email: string) => {
+    let users = getAllUsers();
+    users = users.filter(u => u.email !== email);
+    setItem(USERS_KEY, users);
+
+    // Also remove from student/staff lists if they exist there
+    let students = getAllStudents();
+    students = students.filter(s => s.email !== email);
+    setItem(STUDENTS_KEY, students);
+
+    let staff = getAllStaff();
+    staff = staff.filter(s => s.email !== email);
+    setItem(STAFF_KEY, staff);
 };
 
 
@@ -407,3 +422,5 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
+
+    

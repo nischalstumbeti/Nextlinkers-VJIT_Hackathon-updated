@@ -7,10 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { getAllStudents, getAllStaff, getAllUsers, saveUser } from "@/lib/storage"
+import { getAllStudents, getAllStaff, getAllUsers, saveUser, deleteUser } from "@/lib/storage"
 import type { Student, Staff, User, Role } from "@/lib/data"
 import { Button } from "@/components/ui/button"
-import { Edit } from "lucide-react"
+import { Edit, Trash2 } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -32,6 +32,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const roles: Role[] = ["student", "faculty", "developer", "admin", "auditor", "hod", "dean", "certification_officer"];
 
@@ -109,6 +120,8 @@ function EditUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) 
 }
 
 function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdate: (updatedUsers: User[]) => void }) {
+    const { toast } = useToast();
+    
     if (users.length === 0) {
         return <p className="text-sm text-muted-foreground p-4 text-center">No generic user accounts found.</p>
     }
@@ -116,6 +129,17 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
     const handleUpdate = (updatedUser: User) => {
         const newUsers = users.map(u => u.email === updatedUser.email ? updatedUser : u);
         onUserUpdate(newUsers);
+    }
+    
+    const handleDelete = (userToDelete: User) => {
+        deleteUser(userToDelete.email);
+        const newUsers = users.filter(u => u.email !== userToDelete.email);
+        onUserUpdate(newUsers);
+        toast({
+            title: "User Deleted",
+            description: `The user ${userToDelete.name} has been removed.`,
+            variant: "destructive"
+        });
     }
 
     return (
@@ -131,6 +155,7 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
             <TableBody>
                 {users.map(user => {
                     const avatarFallback = user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
+                    const isDeletable = user.role !== 'developer'; // Prevent developer from being deleted
                     return (
                         <TableRow key={user.email}>
                             <TableCell>
@@ -151,7 +176,7 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                     {user.allowedRoles?.map(role => <Badge key={role} variant="outline" className="capitalize">{role.replace(/_/g, ' ')}</Badge>)}
                                 </div>
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell className="text-right space-x-1">
                                 <Dialog>
                                     <DialogTrigger asChild>
                                         <Button variant="ghost" size="icon">
@@ -160,6 +185,26 @@ function GenericUsersTable({ users, onUserUpdate }: { users: User[], onUserUpdat
                                     </DialogTrigger>
                                     <EditUserModal user={user} onUpdate={handleUpdate} />
                                 </Dialog>
+
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" disabled={!isDeletable}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This action cannot be undone. This will permanently delete the account for <span className="font-bold">{user.name}</span>.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleDelete(user)} className="bg-destructive hover:bg-destructive/90">Delete User</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             </TableCell>
                         </TableRow>
                     )
@@ -312,3 +357,5 @@ export function ViewUsers() {
     </Card>
   )
 }
+
+    
