@@ -11,7 +11,7 @@ import { Bot, User, Send, Sparkles, Wand2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { User as UserType } from "@/lib/data";
 import Link from 'next/link';
-import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById } from "@/lib/storage";
+import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveLoginHistory } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import QRCode from 'qrcode';
 
@@ -225,11 +225,15 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'LEAVE_AWAITING_BODY':
               updatedData.requestText = lowerMessage === 'skip' ? '' : message;
               setNewRequestData(updatedData);
-              addMessage("Would you like to add an attachment? This is optional.", false);
+              addMessage("Would you like to add an attachment? This is optional. (yes/no/skip)", false);
               setConversationState('LEAVE_AWAITING_ATTACHMENT');
               break;
           case 'LEAVE_AWAITING_ATTACHMENT':
-              // This state is now handled by the file input UI, not text response
+              if (lowerMessage === 'yes') {
+                 addMessage("Please use the button below to upload your file.", false);
+              } else {
+                 handleSkipAttachment();
+              }
               break;
         
         // --- MEDICAL FLOW ---
@@ -248,11 +252,15 @@ export function InternalChatbot({ user }: { user: UserType }) {
            case 'MEDICAL_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage("A medical certificate is usually required. Please upload one now.", false);
+              addMessage("A medical certificate is usually required. Do you want to upload one now? (yes/no/skip)", false);
               setConversationState('MEDICAL_AWAITING_ATTACHMENT');
               break;
            case 'MEDICAL_AWAITING_ATTACHMENT':
-              // This state is now handled by the file input UI, not text response
+               if (lowerMessage === 'yes') {
+                 addMessage("Please use the button below to upload your medical document.", false);
+              } else {
+                 handleSkipAttachment();
+              }
               break;
 
         // --- BONAFIDE FLOW ---
@@ -308,11 +316,15 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'ONDUTY_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage("An attachment (like an event brochure or invitation) is often required. Please upload one now.", false);
+              addMessage("An attachment (like an event brochure or invitation) is often required. Do you want to upload one now? (yes/no/skip)", false);
               setConversationState('ONDUTY_AWAITING_ATTACHMENT');
               break;
           case 'ONDUTY_AWAITING_ATTACHMENT':
-              // This state is now handled by the file input UI, not text response
+              if (lowerMessage === 'yes') {
+                 addMessage("Please use the button below to upload your file.", false);
+              } else {
+                 handleSkipAttachment();
+              }
               break;
 
 
@@ -396,6 +408,34 @@ export function InternalChatbot({ user }: { user: UserType }) {
         return;
     }
     
+    // Check for login history
+    if (lowerMessage.includes('login history') || lowerMessage.includes('activity') || lowerMessage.includes('security')) {
+        const history = getLoginHistory().filter(h => h.userEmail === user.email);
+        if (history.length === 0) {
+            addMessage("I couldn't find any login history for your account.", false);
+        } else {
+            const historyList = history.slice(0, 5).map(h => `- **${h.time}**: Login from ${h.location} (${h.ip}). ID: \`${h.id}\``).join('\n');
+            addMessage(`Here is your recent login history:\n${historyList}\n\nIf you see any suspicious activity, you can report it by sending me the **Log ID** (e.g., LOG-123456).`, false);
+        }
+        return;
+    }
+    
+    // Check if user is reporting a log
+    if (lowerMessage.startsWith('log-')) {
+        const history = getLoginHistory();
+        const logToReport = history.find(h => h.id.toLowerCase() === lowerMessage);
+        if (logToReport) {
+            const incidents = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
+            const incidentId = `INC-${logToReport.id.split('-')[1]}`;
+            incidents[logToReport.id] = { status: 'reported', incidentId, log: logToReport };
+            localStorage.setItem("reportedIncidents", JSON.stringify(incidents));
+            addMessage(`Thank you. I have reported log \`${logToReport.id}\` as a security incident with ID **${incidentId}**. You can track its status on the 'My Reported Incidents' page.`, false);
+        } else {
+            addMessage(`I couldn't find a login log with that ID. Please double-check and try again.`, false);
+        }
+        return;
+    }
+
     // Greeting
     if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
         addMessage("Hello! How can I assist you with your service requests, notifications, or feedback today?", false);
