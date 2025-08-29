@@ -33,6 +33,7 @@ import {
   Eye,
   UserCheck,
   Award,
+  Info,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/data";
@@ -114,6 +115,7 @@ const allMenuItems: MenuItem[] = [
         { href: "/documents", label: "Document Repository", roles: ['admin', 'developer'] },
         { href: "/admin/send-notification", label: "Send Notification", roles: ['admin', 'developer'] },
         { href: "/admin/feedback-reports", label: "Feedback Reports", roles: ['admin'] },
+        { href: "/admin/public-announcements", label: "Public Announcements", roles: ['admin', 'developer'] },
     ]
   },
   { 

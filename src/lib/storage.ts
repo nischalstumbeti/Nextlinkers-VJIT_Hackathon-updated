@@ -99,7 +99,13 @@ export const savePublicNotification = (notification: Omit<PublicNotification, 'i
         createdAt: new Date().toISOString(),
     };
     notifications.unshift(newNotification);
-    setItem(PUBLIC_NOTIFICATIONS_KEY, notifications.slice(0, 5)); // Keep only the 5 most recent
+    setItem(PUBLIC_NOTIFICATIONS_KEY, notifications);
+};
+
+export const deletePublicNotification = (id: string) => {
+    let notifications = getPublicNotifications();
+    notifications = notifications.filter(n => n.id !== id);
+    setItem(PUBLIC_NOTIFICATIONS_KEY, notifications);
 };
 
 
