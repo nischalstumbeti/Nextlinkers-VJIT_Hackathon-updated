@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -97,7 +98,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
   
 
   const addMessage = (text: string, isUser: boolean, qrCodeDataUrl?: string) => {
-      const newMessage = { id: `${isUser ? 'user' : 'bot'}-${Date.now()}`, text, isUser, qrCodeDataUrl };
+      const newMessage = { id: `${isUser ? 'user' : 'bot'}-${Date.now()}-${Math.random()}`, text, isUser, qrCodeDataUrl };
       setMessages(prev => [...prev, newMessage]);
   }
   
