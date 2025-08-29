@@ -154,30 +154,34 @@ export default function VerifyPage() {
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const qrCodeReader = (await import('qrcode-reader')).default;
-          const qr = new qrCodeReader();
-          qr.callback = (err, value) => {
-            if (err) {
-              setError('Could not decode QR code from the uploaded image.');
-              setScanResult(null);
-              return;
-            }
-            if (value) {
-                processScanResult(value.result);
-            }
-          };
-          qr.decode(e.target?.result as string);
-        } catch (uploadError) {
-          setError('Could not process the uploaded image.');
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const image = new Image();
+      image.onload = () => {
+        if (!canvasRef.current) return;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        
+        canvas.width = image.width;
+        canvas.height = image.height;
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+        if (code) {
+          processScanResult(code.data);
+        } else {
+          setError('Could not decode QR code from the uploaded image.');
           setScanResult(null);
         }
       };
-      reader.readAsDataURL(file);
-    }
+      image.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
   };
 
   if (!isClient) return null;
