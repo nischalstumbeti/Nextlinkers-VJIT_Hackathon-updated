@@ -95,7 +95,7 @@ const allMenuItems: MenuItem[] = [
     href: "/feedback", 
     label: "Feedback", 
     icon: MessageSquare, 
-    roles: ['student', 'faculty', 'developer', 'auditor', 'hod', 'dean', 'certification_officer'],
+    roles: ['student', 'faculty'],
     isSubMenu: true,
     subMenuItems: [
         { href: "/feedback", label: "Submit Feedback", roles: ['student', 'faculty'] },
@@ -121,13 +121,7 @@ const allMenuItems: MenuItem[] = [
     label: "Developer", 
     icon: Code, 
     roles: ['developer'],
-    isSubMenu: true,
-    subMenuItems: [
-        { href: "/developer", label: "Console", roles: ['developer'] },
-        { href: "/developer/surveys", label: "Surveys", roles: ['developer'] },
-        { href: "/developer/faculty-mapping", label: "Advisor Mapping", roles: ['developer'] },
-        { href: "/developer/database", label: "Database", roles: ['developer'] },
-    ]
+    isSubMenu: false, // Changed to false as it's now a single page with tabs
   },
 ];
 
@@ -203,7 +197,7 @@ export function MainNav() {
           ) : (
             <SidebarMenuButton
               asChild
-              isActive={pathname === item.href}
+              isActive={pathname.startsWith(item.href)}
               tooltip={item.label}
             >
               <Link href={item.href}>

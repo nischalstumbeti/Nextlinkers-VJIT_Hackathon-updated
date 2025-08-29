@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import type { LoginHistoryEntry, FeedbackSurvey, BrandingSettings, EmailSettings } from "@/lib/data";
+import type { LoginHistoryEntry, BrandingSettings, EmailSettings } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -36,11 +35,14 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { roleDetails } from "@/components/user-nav";
 import { WorkflowConfigurator, type Workflow } from "./workflow-configurator";
-import { saveNotification, getFeedbackSurveys, getBranding, saveBranding, getEmailSettings, saveEmailSettings } from "@/lib/storage";
+import { saveNotification, getBranding, saveBranding, getEmailSettings, saveEmailSettings } from "@/lib/storage";
 import Link from "next/link";
 import { testEmailConnection, TestEmailOutput } from "@/ai/flows/test-email-flow";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SurveysListPage from "./surveys/page";
+import FacultyMappingPage from "./faculty-mapping/page";
+import DatabaseViewerPage from "./database/page";
 
 
 type IncidentStatus = 'reported' | 'resolved' | 'feedback_submitted' | 'appealed';
@@ -58,7 +60,7 @@ interface StoredIncidents {
 }
 
 
-export default function DeveloperPage() {
+function DeveloperConsole() {
   const { toast } = useToast();
   const [branding, setBranding] = useState<BrandingSettings>({ name: "NetLink", hotline: "1-800-123-4567" });
   const [emailSettings, setEmailSettings] = useState<EmailSettings>(getEmailSettings());
@@ -66,13 +68,11 @@ export default function DeveloperPage() {
   const [emailTestResult, setEmailTestResult] = useState<TestEmailOutput | null>(null);
   
   const [incidents, setIncidents] = useState<StoredIncidents>({});
-  const [isClient, setIsClient] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<StoredIncident | null>(null);
   
   const [isWorkflowDialogOpen, setIsWorkflowDialogOpen] = useState(false);
   const [selectedWorkflow, setSelectedWorkflow] = useState<Workflow | null>(null);
   
-  const [feedbackSurveys, setFeedbackSurveys] = useState<FeedbackSurvey[]>([]);
 
   const initialWorkflows: Workflow[] = [
     { id: 'leave', title: "Leave Request Workflow", steps: ['Faculty Advisor', 'Head of Department', 'Admin'], sla: 5 },
@@ -84,7 +84,6 @@ export default function DeveloperPage() {
   const [workflows, setWorkflows] = useState<Workflow[]>(initialWorkflows);
 
   useEffect(() => {
-    setIsClient(true);
     setBranding(getBranding());
     setEmailSettings(getEmailSettings());
     const storedIncidents = JSON.parse(localStorage.getItem("reportedIncidents") || "{}");
@@ -94,8 +93,6 @@ export default function DeveloperPage() {
     if (storedWorkflows) {
       setWorkflows(storedWorkflows);
     }
-    
-    setFeedbackSurveys(getFeedbackSurveys());
   }, []);
 
   const handleSaveBranding = () => {
@@ -197,17 +194,9 @@ export default function DeveloperPage() {
   const activeIncidents = Object.values(incidents).filter(inc => inc.status === 'reported' || inc.status === 'appealed');
   const resolvedIncidents = Object.values(incidents).filter(inc => inc.status === 'resolved' || inc.status === 'feedback_submitted');
 
-  if (!isClient) {
-      return null;
-  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold font-headline">Developer Console</h1>
-        <p className="text-muted-foreground">Tools and settings for application development and administration.</p>
-      </div>
-
        <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -464,70 +453,6 @@ export default function DeveloperPage() {
             ))}
         </CardContent>
       </Card>
-       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ClipboardList className="h-6 w-6" />
-            Feedback Surveys
-          </CardTitle>
-          <CardDescription>Create and manage feedback surveys for users.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-             {feedbackSurveys.map(survey => (
-                <div key={survey.id} className="flex items-center justify-between p-4 border rounded-lg">
-                    <div>
-                    <h3 className="font-semibold">{survey.title}</h3>
-                    <p className="text-sm text-muted-foreground">{survey.questions.length} questions</p>
-                    </div>
-                    <Button variant="outline" asChild>
-                        <Link href={`/developer/surveys/edit/${survey.id}`}>
-                            <Wrench className="mr-2 h-4 w-4" />
-                            Edit Survey
-                        </Link>
-                    </Button>
-                </div>
-            ))}
-            <Button asChild>
-                <Link href="/developer/surveys/new">
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Create New Survey
-                </Link>
-            </Button>
-        </CardContent>
-      </Card>
-      <div className="grid md:grid-cols-2 gap-6">
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Users className="h-6 w-6" />
-                    Faculty Advisor Mapping
-                </CardTitle>
-                <CardDescription>Map faculty advisors to students based on department and section.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Button asChild>
-                    <Link href="/developer/faculty-mapping">
-                        <Users className="mr-2 h-4 w-4" />
-                        Open Mapping Tool
-                    </Link>
-                </Button>
-            </CardContent>
-        </Card>
-        <Card>
-            <CardHeader>
-                <CardTitle>Database Management</CardTitle>
-                <CardDescription>Direct access to application data tables.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                 <Button asChild>
-                    <Link href="/developer/database">
-                        <Database className="mr-2 h-4 w-4" />
-                        Open Database Viewer
-                    </Link>
-                </Button>
-            </CardContent>
-        </Card>
-      </div>
 
        <Dialog open={!!selectedIncident} onOpenChange={(open) => !open && setSelectedIncident(null)}>
         <DialogContent className="sm:max-w-2xl">
@@ -623,4 +548,45 @@ export default function DeveloperPage() {
       </Dialog>
     </div>
   )
+}
+
+export default function DeveloperPage() {
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
+    if (!isClient) {
+        return null;
+    }
+
+    return (
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-3xl font-bold font-headline">Developer Console</h1>
+                <p className="text-muted-foreground">Tools and settings for application development and administration.</p>
+            </div>
+            <Tabs defaultValue="console" className="w-full">
+                <TabsList>
+                    <TabsTrigger value="console">Console</TabsTrigger>
+                    <TabsTrigger value="surveys">Surveys</TabsTrigger>
+                    <TabsTrigger value="mapping">Faculty Mapping</TabsTrigger>
+                    <TabsTrigger value="database">Database</TabsTrigger>
+                </TabsList>
+                <TabsContent value="console" className="pt-6">
+                    <DeveloperConsole />
+                </TabsContent>
+                <TabsContent value="surveys" className="pt-6">
+                    <SurveysListPage />
+                </TabsContent>
+                <TabsContent value="mapping" className="pt-6">
+                    <FacultyMappingPage />
+                </TabsContent>
+                <TabsContent value="database" className="pt-6">
+                    <DatabaseViewerPage />
+                </TabsContent>
+            </Tabs>
+        </div>
+    );
 }
