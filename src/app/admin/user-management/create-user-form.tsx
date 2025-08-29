@@ -173,9 +173,9 @@ export function CreateUserForm() {
                      form.setValue('role', value as (typeof roles)[number]);
                  }} defaultValue={field.value}>
                     <FormControl>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select a role to create" />
-                    </SelectTrigger>
+                      <SelectTrigger>
+                          <SelectValue placeholder="Select a role to create" />
+                      </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                         {roles.map(r => <SelectItem key={r} value={r} className="capitalize">{r.replace(/_/g, ' ')}</SelectItem>)}
