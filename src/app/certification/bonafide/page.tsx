@@ -17,6 +17,7 @@ import { Eye, FileText, Search, Award } from "lucide-react"
 import Link from "next/link"
 import type { UserRequest } from "@/lib/data";
 import { getCertificateRequests } from "@/lib/storage";
+import { Input } from "@/components/ui/input";
 
 export default function BonafideCertificatesPage() {
   const [requests, setRequests] = useState<UserRequest[]>([]);
@@ -108,5 +109,3 @@ export default function BonafideCertificatesPage() {
     </div>
   )
 }
-
-    
