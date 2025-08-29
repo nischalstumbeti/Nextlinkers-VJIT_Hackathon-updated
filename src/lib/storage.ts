@@ -447,18 +447,31 @@ export const getAllNotifications = (): NotificationItem[] => {
     return getItem<NotificationItem[]>(NOTIFICATIONS_KEY, []);
 }
 
-export const saveNotification = (notification: Omit<NotificationItem, 'id' | 'timestamp' | 'read' | 'type'>) => {
+export const saveNotification = (notification: Omit<NotificationItem, 'id' | 'timestamp' | 'read' | 'type'> & {type?: NotificationItem['type']}) => {
     const notifications = getAllNotifications();
     const newNotification: NotificationItem = {
-        ...notification,
         id: `NOTIF-${Date.now()}`,
         timestamp: new Date().toISOString(),
         read: false,
         type: 'general', // Default type
+        ...notification,
     };
     notifications.unshift(newNotification); // Add new notifications to the top
     setItem(NOTIFICATIONS_KEY, notifications);
 }
+
+export const saveNotifications = (notificationsToSave: (Omit<NotificationItem, 'id' | 'timestamp' | 'read' | 'type'> & {type?: NotificationItem['type']})[]) => {
+    const existingNotifications = getAllNotifications();
+    const newNotifications: NotificationItem[] = notificationsToSave.map(n => ({
+        id: `NOTIF-${Date.now()}-${Math.random()}`,
+        timestamp: new Date().toISOString(),
+        read: false,
+        type: 'general',
+        ...n,
+    }));
+    const allNotifications = [...newNotifications, ...existingNotifications];
+    setItem(NOTIFICATIONS_KEY, allNotifications);
+};
 
 export const getNotificationsForUser = (userEmail: string): NotificationItem[] => {
     const allNotifications = getAllNotifications();
