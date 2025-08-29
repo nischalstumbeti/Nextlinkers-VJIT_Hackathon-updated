@@ -138,19 +138,19 @@ export function CreateUserForm() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>User Role</FormLabel>
-                 <Select onValueChange={(value) => {
+                <Select onValueChange={(value) => {
                      field.onChange(value);
                      form.reset(); // Reset form to clear conditional fields
                      form.setValue('role', value as (typeof roles)[number]);
                  }} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                          <SelectValue placeholder="Select a role to create" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                        {roles.map(r => <SelectItem key={r} value={r} className="capitalize">{r.replace(/_/g, ' ')}</SelectItem>)}
-                    </SelectContent>
+                  <FormControl>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select a role to create" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                      {roles.map(r => <SelectItem key={r} value={r} className="capitalize">{r.replace(/_/g, ' ')}</SelectItem>)}
+                  </SelectContent>
                 </Select>
                 <FormMessage />
               </FormItem>
@@ -208,26 +208,26 @@ export function CreateUserForm() {
         {role === 'student' && (
             <div className="grid md:grid-cols-2 gap-6 pt-4 border-t mt-6">
                  <FormField control={form.control} name="regNo" render={({ field }) => ( <FormItem> <FormLabel>Registration No.</FormLabel> <FormControl> <Input placeholder="e.g., 21BCE0001" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-                 <FormField 
-                    control={form.control} 
-                    name="department" 
-                    render={({ field }) => ( 
-                        <FormItem> 
-                            <FormLabel>Department</FormLabel> 
-                            <Select onValueChange={field.onChange} defaultValue={field.value}> 
+                 <FormField
+                    control={form.control}
+                    name="department"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Department</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
                                 <FormControl>
-                                    <SelectTrigger> 
-                                        <SelectValue placeholder="Select Department" /> 
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select Department" />
                                     </SelectTrigger>
-                                </FormControl> 
-                                <SelectContent> 
-                                    <SelectItem value="cse">Computer Science</SelectItem> 
-                                    <SelectItem value="ece">Electronics</SelectItem> 
-                                    <SelectItem value="mech">Mechanical</SelectItem> 
-                                </SelectContent> 
-                            </Select> 
-                            <FormMessage /> 
-                        </FormItem> 
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="cse">Computer Science</SelectItem>
+                                    <SelectItem value="ece">Electronics</SelectItem>
+                                    <SelectItem value="mech">Mechanical</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
                     )}
                  />
                  <FormField control={form.control} name="section" render={({ field }) => ( <FormItem> <FormLabel>Section</FormLabel> <FormControl> <Input placeholder="e.g., A1" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
@@ -267,26 +267,26 @@ export function CreateUserForm() {
             <div className="grid md:grid-cols-2 gap-6 pt-4 border-t mt-6">
                  <FormField control={form.control} name="empCode" render={({ field }) => ( <FormItem> <FormLabel>Employee Code</FormLabel> <FormControl> <Input placeholder="e.g., F0123" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="designation" render={({ field }) => ( <FormItem> <FormLabel>Designation</FormLabel> <FormControl> <Input placeholder="e.g., Professor" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-                 <FormField 
-                    control={form.control} 
-                    name="department" 
-                    render={({ field }) => ( 
-                        <FormItem> 
-                            <FormLabel>Department</FormLabel> 
-                            <Select onValueChange={field.onChange} defaultValue={field.value}> 
+                 <FormField
+                    control={form.control}
+                    name="department"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Department</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
                                 <FormControl>
-                                    <SelectTrigger> 
-                                        <SelectValue placeholder="Select Department" /> 
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select Department" />
                                     </SelectTrigger>
-                                </FormControl> 
-                                <SelectContent> 
-                                    <SelectItem value="cse">Computer Science</SelectItem> 
-                                    <SelectItem value="ece">Electronics</SelectItem> 
-                                    <SelectItem value="mech">Mechanical</SelectItem> 
-                                </SelectContent> 
-                            </Select> 
-                            <FormMessage /> 
-                        </FormItem> 
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="cse">Computer Science</SelectItem>
+                                    <SelectItem value="ece">Electronics</SelectItem>
+                                    <SelectItem value="mech">Mechanical</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
                     )}
                  />
                  <FormField control={form.control} name="school" render={({ field }) => ( <FormItem> <FormLabel>School</FormLabel> <FormControl> <Input placeholder="e.g., School of Engineering" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
