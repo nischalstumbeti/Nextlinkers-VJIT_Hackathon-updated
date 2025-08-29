@@ -50,35 +50,34 @@ export function FaqChatbot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isBotTyping, setIsBotTyping] = useState(false);
-  const [showQuestions, setShowQuestions] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
   const [knowledgeBase, setKnowledgeBase] = useState<FaqItem[]>([]);
   const [availableQuestions, setAvailableQuestions] = useState<FaqItem[]>([]);
+  const [showQuestions, setShowQuestions] = useState(true);
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
-  }, []);
-
-  const initializeChat = useCallback(() => {
-    if (!isClient) return;
     const branding = getBranding();
     const kb = getFaqKnowledgeBase();
     setUniversityName(branding.name);
     setKnowledgeBase(kb);
-    
+    if(messages.length === 0) {
+       setAvailableQuestions(kb);
+    }
+  }, []);
+
+  const initializeChat = useCallback(() => {
     if(messages.length === 0) {
         setMessages([
-          { id: `bot-${Date.now()}`, text: `Welcome to ${branding.name}! I'm your virtual assistant. How can I help you today?`, isUser: false }
+          { id: `bot-${Date.now()}`, text: `Welcome to ${universityName}! I'm your virtual assistant. How can I help you today?`, isUser: false }
         ]);
-        setAvailableQuestions(kb);
-    } else {
-        const askedQuestions = messages.filter(m => m.isUser).map(m => m.text.toLowerCase());
-        setAvailableQuestions(kb.filter(q => !askedQuestions.includes(q.question.toLowerCase())));
+        setAvailableQuestions(knowledgeBase);
+        setShowQuestions(true);
     }
-    setShowQuestions(true);
-  }, [isClient, messages.length]);
+  }, [messages.length, universityName, knowledgeBase]);
+
 
   useEffect(() => {
     if (isOpen) {
@@ -98,51 +97,40 @@ export function FaqChatbot() {
     }
   }, [messages, isBotTyping]);
   
-  const sendMessage = (text: string, isUserMessage = true) => {
-    if (text.trim() === "" || !isClient) return;
+  const handleSend = (textOverride?: string) => {
+    const textToSend = textOverride || input;
+    if (textToSend.trim() === "" || !isClient) return;
 
-    if (isUserMessage) {
-        const userMessage: Message = { id: `user-${Date.now()}`, text, isUser: true };
-        setMessages(prev => [...prev, userMessage]);
-    }
+    const userMessage: Message = { id: `user-${Date.now()}`, text: textToSend, isUser: true };
+    setMessages(prev => [...prev, userMessage]);
     
     setShowQuestions(false);
     setIsBotTyping(true);
-
-    const botResponseText = getBotResponse(text, knowledgeBase, universityName);
-    const botMessageId = `bot-${Date.now()}`;
-    
-    setTimeout(() => {
-        setMessages(prev => [...prev, { id: botMessageId, text: "", isUser: false }]);
-
-        let charIndex = 0;
-        const typingInterval = setInterval(() => {
-            if(charIndex < botResponseText.length) {
-                setMessages(prev => prev.map(msg => 
-                    msg.id === botMessageId ? {...msg, text: botResponseText.substring(0, charIndex + 1)} : msg
-                ));
-                charIndex++;
-            } else {
-                clearInterval(typingInterval);
-                setIsBotTyping(false);
-                // After bot finishes, update available questions and show them
-                setAvailableQuestions(prev => prev.filter(q => q.question.toLowerCase() !== text.toLowerCase()));
-                setShowQuestions(true);
-            }
-        }, 20);
-    }, 500);
-  }
-
-  const handleSend = () => {
-    sendMessage(input);
     setInput("");
+
+    setTimeout(() => {
+      const botResponseText = getBotResponse(textToSend, knowledgeBase, universityName);
+      const botMessageId = `bot-${Date.now()}`;
+      
+      setMessages(prev => [...prev, { id: botMessageId, text: "", isUser: false }]);
+
+      let charIndex = 0;
+      const typingInterval = setInterval(() => {
+          if(charIndex < botResponseText.length) {
+              setMessages(prev => prev.map(msg => 
+                  msg.id === botMessageId ? {...msg, text: botResponseText.substring(0, charIndex + 1)} : msg
+              ));
+              charIndex++;
+          } else {
+              clearInterval(typingInterval);
+              setIsBotTyping(false);
+              setAvailableQuestions(prev => prev.filter(q => q.question.toLowerCase() !== textToSend.toLowerCase()));
+              setShowQuestions(true);
+          }
+      }, 20);
+    }, 500);
   };
 
-  const handlePredefinedQuestionClick = (question: FaqItem) => {
-      const userMessage: Message = { id: `user-${Date.now()}`, text: question.question, isUser: true };
-      setMessages(prev => [...prev, userMessage]);
-      sendMessage(question.question, false);
-  }
 
   if (!isClient) {
     return null;
@@ -200,13 +188,13 @@ export function FaqChatbot() {
               </div>
             </ScrollArea>
              <div className="px-6 py-4 border-t bg-background/70">
-                {showQuestions && availableQuestions.length > 0 && (
+                {showQuestions && availableQuestions.length > 0 && !isBotTyping && (
                     <div className="space-y-3 animate-in fade-in duration-500 mb-4">
                         <p className="text-sm font-semibold text-center text-muted-foreground">Or ask a common question</p>
                         <ScrollArea className="h-[150px] pr-3">
                         <div className="flex flex-col gap-2">
                             {availableQuestions.map((item, i) => (
-                                <Button key={i} variant="outline" size="sm" onClick={() => handlePredefinedQuestionClick(item)} disabled={isBotTyping} className="w-full justify-start text-left h-auto py-2 bg-background/70 hover:bg-background transition-all duration-200 group">
+                                <Button key={i} variant="outline" size="sm" onClick={() => handleSend(item.question)} disabled={isBotTyping} className="w-full justify-start text-left h-auto py-2 bg-background/70 hover:bg-background transition-all duration-200 group">
                                     <HelpCircle className="mr-3 h-4 w-4 shrink-0 text-primary/80 transition-transform duration-300 group-hover:rotate-12" />
                                     <span className="flex-1 whitespace-normal text-muted-foreground group-hover:text-foreground">{item.question}</span>
                                 </Button>
@@ -224,7 +212,7 @@ export function FaqChatbot() {
                     className="bg-background focus:bg-white"
                     disabled={isBotTyping}
                   />
-                  <Button onClick={handleSend} size="icon" className="shrink-0" disabled={isBotTyping || !input.trim()}>
+                  <Button onClick={() => handleSend()} size="icon" className="shrink-0" disabled={isBotTyping || !input.trim()}>
                     <Send className="h-4 w-4" />
                     <span className="sr-only">Send</span>
                   </Button>
