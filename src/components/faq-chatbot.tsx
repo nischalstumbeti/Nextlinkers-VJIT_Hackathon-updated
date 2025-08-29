@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MessageSquare, Send, Bot, User, Loader2 } from "lucide-react";
 import { askFaq } from "@/ai/flows/faq-flow";
 import { cn } from "@/lib/utils";
+import { getBranding } from "@/lib/storage";
 
 interface Message {
   text: string;
@@ -24,6 +25,14 @@ export function FaqChatbot() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [universityName, setUniversityName] = useState("NetLink University");
+
+  useEffect(() => {
+    if (isOpen) {
+        const branding = getBranding();
+        setUniversityName(branding.name);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -43,10 +52,11 @@ export function FaqChatbot() {
     setIsLoading(true);
 
     try {
-      const response = await askFaq({ question: input });
+      const response = await askFaq({ question: input, universityName });
       const botMessage: Message = { text: response.answer, isUser: false };
       setMessages(prev => [...prev, botMessage]);
     } catch (error) {
+      console.error("FAQ Bot Error:", error);
       const errorMessage: Message = { text: "Sorry, I'm having trouble connecting. Please try again later.", isUser: false };
       setMessages(prev => [...prev, errorMessage]);
     } finally {
@@ -71,7 +81,7 @@ export function FaqChatbot() {
                 <Bot /> FAQ Chatbot
             </SheetTitle>
             <SheetDescription>
-              Ask me anything about NetLink University.
+              Ask me anything about {universityName}.
             </SheetDescription>
           </SheetHeader>
           <div className="flex-1 flex flex-col gap-4 py-4">

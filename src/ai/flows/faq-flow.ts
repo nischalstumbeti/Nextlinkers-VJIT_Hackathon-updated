@@ -14,6 +14,7 @@ import { z } from 'genkit';
 
 const FaqInputSchema = z.object({
   question: z.string().describe('The user\'s question.'),
+  universityName: z.string().optional().describe('The name of the university for context.'),
 });
 export type FaqInput = z.infer<typeof FaqInputSchema>;
 
@@ -24,13 +25,14 @@ export type FaqOutput = z.infer<typeof FaqOutputSchema>;
 
 
 const faqContext = `
-You are a friendly and helpful FAQ chatbot for a university portal called "NetLink".
+You are a friendly and helpful FAQ chatbot for a university portal called "NetLink", but the university's actual name is {{universityName}}.
 Your primary goal is to answer user questions about the portal and the university based on the context provided below.
 You should be conversational and guide users on how to use the portal effectively.
 If the answer is not in the context, you must say that you don't have that information and suggest they contact support.
 
 PORTAL INFORMATION:
 - Product Name: NetLink University Portal
+- University Name: {{universityName}}
 - Core Features: Service Requests (leave, bonafide certificates, etc.), Grievance Redressal, Feedback System, User Profile Management, Notifications, Document Verification, and Login History tracking.
 - How to log in?: On the login page, you can select your user profile from a dropdown list. This is a simplified login for this prototype version of the application. In a real application, you would use a username and password.
 
@@ -64,7 +66,10 @@ const faqFlow = ai.defineFlow(
         outputSchema: FaqOutputSchema,
     },
     async (input) => {
-        const { output } = await faqPrompt(input);
+        const { output } = await faqPrompt({
+            question: input.question,
+            universityName: input.universityName || 'NetLink University' // Provide a default
+        });
         return output!;
     }
 );
