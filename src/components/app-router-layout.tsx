@@ -10,6 +10,7 @@ import React, { useState, useEffect } from "react";
 import { getBranding, getUserByEmail } from "@/lib/storage";
 import { OnHoldOverlay } from "./on-hold-overlay";
 import type { User } from "@/lib/data";
+import { InternalChatbot } from "./internal-chatbot";
 
 export function AppRouterLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -49,13 +50,14 @@ export function AppRouterLayout({ children }: { children: React.ReactNode }) {
                 </SidebarContent>
             </Sidebar>
             <SidebarInset>
-                <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 print:hidden">
+                <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm print:hidden">
                 <SidebarTrigger className="md:hidden" />
                 <div className="flex items-center gap-4 ml-auto">
                     <UserNav />
                 </div>
                 </header>
                 <main className="flex-1 p-4 sm:p-6">{children}</main>
+                 {currentUser && <InternalChatbot user={currentUser} />}
             </SidebarInset>
         </SidebarProvider>
     )
