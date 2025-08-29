@@ -124,23 +124,11 @@ export function UserNav() {
     deleteCookie("userRole");
     router.push("/login");
   };
-  
-  const handleRoleSwitch = (newRole: User['role']) => {
-      if (currentUser && currentUser.allowedRoles && currentUser.allowedRoles.includes(newRole)) {
-          const updatedUser = { ...currentUser, role: newRole };
-          saveUser(updatedUser);
-          setCurrentUser(updatedUser);
-          localStorage.setItem("userRole", newRole);
-          setCookie("userRole", newRole, 7);
-          window.location.reload(); // Reload to apply new role context everywhere
-      }
-  }
 
   if (!currentUser) {
     return null;
   }
   
-  const canSwitchRoles = currentUser.allowedRoles && currentUser.allowedRoles.length > 1;
   const avatarFallback = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
   
   return (
@@ -167,9 +155,12 @@ export function UserNav() {
             <p className="text-xs leading-none text-muted-foreground">
               {currentUser.email}
             </p>
-             <p className="text-xs leading-none text-muted-foreground pt-1 capitalize">
-              Role: {currentUser.role.replace(/_/g, ' ')}
-            </p>
+             <div className="text-xs leading-none text-muted-foreground pt-1 capitalize flex flex-wrap gap-1">
+              <span>Roles:</span>
+              {currentUser.allowedRoles?.map(role => (
+                <span key={role} className="font-medium text-foreground">{role.replace(/_/g, ' ')}</span>
+              ))}
+            </div>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -193,26 +184,6 @@ export function UserNav() {
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
-        {canSwitchRoles && (
-            <>
-                <DropdownMenuSeparator />
-                <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                        <ChevronsUpDown className="mr-2 h-4 w-4" />
-                        <span>Switch Role</span>
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuPortal>
-                        <DropdownMenuSubContent>
-                             {currentUser.allowedRoles?.map(role => (
-                                <DropdownMenuItem key={role} onClick={() => handleRoleSwitch(role)}>
-                                    <span className="capitalize">{role.replace(/_/g, ' ')}</span>
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuSubContent>
-                    </DropdownMenuPortal>
-                </DropdownMenuSub>
-            </>
-        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout}>
           <LogOut className="mr-2 h-4 w-4" />

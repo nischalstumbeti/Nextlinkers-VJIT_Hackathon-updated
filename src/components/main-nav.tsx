@@ -39,8 +39,8 @@ import {
   ShieldQuestion,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { Role } from "@/lib/data";
-import { getFacultyMappings } from "@/lib/storage";
+import type { Role, User } from "@/lib/data";
+import { getFacultyMappings, getUserByEmail } from "@/lib/storage";
 
 interface MenuItem {
   href: string;
@@ -154,30 +154,38 @@ const allMenuItems: MenuItem[] = [
 
 export function MainNav() {
   const pathname = usePathname();
-  const [userRole, setUserRole] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   useEffect(() => {
-    const role = localStorage.getItem("userRole");
     const email = localStorage.getItem("userEmail");
-    setUserRole(role);
-    
-    let filteredItems = role ? allMenuItems.filter(item => item.roles.includes(role as any)) : [];
+    if (!email) return;
 
-    // Special check for "My Mentees"
-    if (role === 'faculty' && email) {
+    const user = getUserByEmail(email);
+    setCurrentUser(user);
+
+    if (user && user.allowedRoles) {
+      const allowedRoles = new Set(user.allowedRoles);
+      
+      const filteredItems = allMenuItems.filter(item => 
+        item.roles.some(role => allowedRoles.has(role))
+      );
+
+      // Special check for "My Mentees" for faculty
+      if (allowedRoles.has('faculty')) {
         const mappings = getFacultyMappings();
         const isAdvisor = Object.values(mappings).some(m => m.facultyId === email);
         if (!isAdvisor) {
-            filteredItems = filteredItems.filter(item => item.href !== '/faculty/my-mentees');
+          // Remove the mentee item if the faculty is not an advisor
+          setMenuItems(prev => prev.filter(item => item.href !== '/faculty/my-mentees'));
         }
-    } else if (role !== 'faculty') {
-         filteredItems = filteredItems.filter(item => item.href !== '/faculty/my-mentees');
+      }
+
+      setMenuItems(filteredItems);
     }
     
-    setMenuItems(filteredItems);
-
+    // Logic to keep the correct parent menu open on page load
     const parentMenu = allMenuItems.find(item => 
       item.isSubMenu && 
       (pathname === item.href || item.subMenuItems?.some(sub => pathname.startsWith(sub.href.split('?')[0])))
@@ -187,8 +195,8 @@ export function MainNav() {
     }
   }, [pathname]);
 
-  if (!userRole) {
-    return null; // Don't render anything if no role is set (handled by AppRouterLayout)
+  if (!currentUser) {
+    return null; 
   }
 
   const toggleMenu = (href: string) => {
@@ -227,7 +235,7 @@ export function MainNav() {
               {openMenu === item.href && (
                 <SidebarMenuSub>
                   {item.subMenuItems?.map((subItem) => (
-                    subItem.roles.includes(userRole as any) &&
+                     currentUser.allowedRoles?.some(role => subItem.roles.includes(role)) &&
                     <SidebarMenuSubItem key={subItem.href}>
                       <SidebarMenuSubButton asChild isActive={isSubMenuActive(subItem.href)}>
                         <Link href={subItem.href}>{subItem.label}</Link>
@@ -240,7 +248,7 @@ export function MainNav() {
           ) : (
             <SidebarMenuButton
               asChild
-              isActive={pathname.startsWith(item.href) && item.href !== '/'}
+              isActive={pathname === item.href}
               tooltip={item.label}
             >
               <Link href={item.href}>
