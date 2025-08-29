@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { MessageSquare, Send, Bot, User } from "lucide-react";
+import { MessageSquare, Send, Bot, User, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getBranding } from "@/lib/storage";
 
@@ -46,7 +46,7 @@ const getBotResponse = (userInput: string, universityName: string): string => {
             answer: "Grades and mark sheets are not available in this portal. Please check the official university website for academic results."
         },
         {
-            keywords: ["security", "history"],
+            keywords: ["security", "history", "unauthorized", "incident"],
             answer: `You can view your recent login activity on the "Login History" page. If you see a login attempt you don't recognize, you can click the "Investigate" button and then "Report this Log" to create a security incident.`
         },
         {
@@ -72,28 +72,31 @@ const getBotResponse = (userInput: string, universityName: string): string => {
     return "I'm sorry, I don't have information about that. Please try asking a different question, or contact support if you need further assistance.";
 };
 
+const predefinedQuestions = [
+    "How do I log in?",
+    "How do I submit a service request?",
+    "How do I track my request status?",
+    "How can I report a security incident?",
+];
 
 export function FaqChatbot() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    { text: "Hello! I'm a helpful assistant. How can I help you today?", isUser: false }
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
 
+  const initializeChat = () => {
+    const branding = getBranding();
+    setUniversityName(branding.name);
+    setMessages([
+      { text: `Hello! I'm the FAQ bot for ${branding.name}. How can I help? You can ask a question or choose from the options below.`, isUser: false }
+    ]);
+  };
+  
   useEffect(() => {
     if (isOpen) {
-        const branding = getBranding();
-        setUniversityName(branding.name);
-        // Update the initial message with the correct university name
-        setMessages(prev => {
-            const newMessages = [...prev];
-            if (newMessages.length > 0 && !newMessages[0].isUser) {
-                newMessages[0].text = `Hello! I'm the FAQ bot for ${branding.name}. How can I assist you?`;
-            }
-            return newMessages;
-        });
+        initializeChat();
     }
   }, [isOpen]);
 
@@ -105,17 +108,25 @@ export function FaqChatbot() {
         });
     }
   }, [messages]);
+  
+  const sendMessage = (text: string) => {
+    if (text.trim() === "") return;
 
-  const handleSend = () => {
-    if (input.trim() === "") return;
-
-    const userMessage: Message = { text: input, isUser: true };
-    const botResponse = getBotResponse(input, universityName);
-    const botMessage: Message = { text: botResponse, isUser: false };
+    const userMessage: Message = { text, isUser: true };
+    const botResponseText = getBotResponse(text, universityName);
+    const botMessage: Message = { text: botResponseText, isUser: false };
     
     setMessages(prev => [...prev, userMessage, botMessage]);
+  }
+
+  const handleSend = () => {
+    sendMessage(input);
     setInput("");
   };
+
+  const handlePredefinedQuestionClick = (question: string) => {
+      sendMessage(question);
+  }
 
   return (
     <>
@@ -137,13 +148,13 @@ export function FaqChatbot() {
               Ask me anything about {universityName}.
             </SheetDescription>
           </SheetHeader>
-          <div className="flex-1 flex flex-col gap-4 py-4">
+          <div className="flex-1 flex flex-col gap-4 py-4 overflow-y-hidden">
             <ScrollArea className="flex-1 pr-4" ref={scrollAreaRef}>
               <div className="space-y-4">
                 {messages.map((message, index) => (
                   <div key={index} className={cn("flex items-start gap-3", message.isUser ? "justify-end" : "")}>
                     {!message.isUser && (
-                      <Avatar className="h-8 w-8">
+                      <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
                         <AvatarFallback><Bot size={20}/></AvatarFallback>
                       </Avatar>
                     )}
@@ -159,6 +170,17 @@ export function FaqChatbot() {
                 ))}
               </div>
             </ScrollArea>
+             <div className="space-y-2 pt-2 border-t">
+                <p className="text-sm font-medium text-muted-foreground">Or choose a common question:</p>
+                <div className="flex flex-wrap gap-2">
+                    {predefinedQuestions.map((q, i) => (
+                        <Button key={i} variant="outline" size="sm" onClick={() => handlePredefinedQuestionClick(q)}>
+                            <HelpCircle className="mr-2 h-4 w-4" />
+                            {q}
+                        </Button>
+                    ))}
+                </div>
+            </div>
             <div className="flex items-center gap-2">
               <Input
                 value={input}
