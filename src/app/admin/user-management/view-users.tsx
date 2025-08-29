@@ -167,8 +167,23 @@ function EditUserModal({ user, onUpdate }: { user: CombinedUser; onUpdate: (user
                 <div className="space-y-1"><Label>Batch</Label><Input value={profile.batch} onChange={e => handleProfileChange('batch', e.target.value)} /></div>
                 <div className="space-y-1"><Label>Phone</Label><Input value={profile.phone} onChange={e => handleProfileChange('phone', e.target.value)} /></div>
                 <div className="space-y-1"><Label>D.O.B</Label><Input type="date" value={profile.dob} onChange={e => handleProfileChange('dob', e.target.value)} /></div>
-                <div className="space-y-1"><Label>Address</Label><Input value={profile.address} onChange={e => handleProfileChange('address', e.target.value)} /></div>
-                <div className="space-y-1"><Label>Photo URL</Label><Input value={profile.photoUrl} onChange={e => handleProfileChange('photoUrl', e.target.value)} /></div>
+                <div className="space-y-1 col-span-full"><Label>Address</Label><Input value={profile.address} onChange={e => handleProfileChange('address', e.target.value)} /></div>
+                <div className="space-y-1 col-span-full"><Label>Photo URL</Label><Input value={profile.photoUrl} onChange={e => handleProfileChange('photoUrl', e.target.value)} /></div>
+                 <div className="space-y-2">
+                    <Label>Gender</Label>
+                    <RadioGroup value={profile.gender} onValueChange={value => handleProfileChange('gender', value)} className="flex items-center space-x-4 pt-1">
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="male" id="g-male" /><Label htmlFor="g-male" className="font-normal">Male</Label></div>
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="female" id="g-female" /><Label htmlFor="g-female" className="font-normal">Female</Label></div>
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="other" id="g-other" /><Label htmlFor="g-other" className="font-normal">Other</Label></div>
+                    </RadioGroup>
+                </div>
+                 <div className="space-y-2">
+                    <Label>Residence</Label>
+                     <RadioGroup value={profile.residence} onValueChange={value => handleProfileChange('residence', value)} className="flex items-center space-x-4 pt-1">
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="hosteler" id="res-hosteler" /><Label htmlFor="res-hosteler" className="font-normal">Hosteler</Label></div>
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="dayscholar" id="res-dayscholar" /><Label htmlFor="res-dayscholar" className="font-normal">Day Scholar</Label></div>
+                    </RadioGroup>
+                </div>
              </div>
         )
     };
@@ -184,7 +199,22 @@ function EditUserModal({ user, onUpdate }: { user: CombinedUser; onUpdate: (user
                 <div className="space-y-1"><Label>School</Label><Input value={profile.school} onChange={e => handleProfileChange('school', e.target.value)} /></div>
                 <div className="space-y-1"><Label>Phone</Label><Input value={profile.phone} onChange={e => handleProfileChange('phone', e.target.value)} /></div>
                 <div className="space-y-1"><Label>D.O.B</Label><Input type="date" value={profile.dob} onChange={e => handleProfileChange('dob', e.target.value)} /></div>
-                <div className="space-y-1"><Label>Photo URL</Label><Input value={profile.photoUrl} onChange={e => handleProfileChange('photoUrl', e.target.value)} /></div>
+                <div className="space-y-1 col-span-full"><Label>Photo URL</Label><Input value={profile.photoUrl} onChange={e => handleProfileChange('photoUrl', e.target.value)} /></div>
+                 <div className="space-y-2">
+                    <Label>Gender</Label>
+                    <RadioGroup value={profile.gender} onValueChange={value => handleProfileChange('gender', value)} className="flex items-center space-x-4 pt-1">
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="male" id="g-male-staff" /><Label htmlFor="g-male-staff" className="font-normal">Male</Label></div>
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="female" id="g-female-staff" /><Label htmlFor="g-female-staff" className="font-normal">Female</Label></div>
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="other" id="g-other-staff" /><Label htmlFor="g-other-staff" className="font-normal">Other</Label></div>
+                    </RadioGroup>
+                </div>
+                 <div className="space-y-2">
+                    <Label>Accommodation</Label>
+                     <RadioGroup value={profile.accommodation} onValueChange={value => handleProfileChange('accommodation', value)} className="flex items-center space-x-4 pt-1">
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="quaters" id="acc-quaters" /><Label htmlFor="acc-quaters" className="font-normal">University Quaters</Label></div>
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="outside" id="acc-outside" /><Label htmlFor="acc-outside" className="font-normal">Outside</Label></div>
+                    </RadioGroup>
+                </div>
              </div>
         )
     }
