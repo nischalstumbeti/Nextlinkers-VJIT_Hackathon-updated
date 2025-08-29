@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -56,16 +57,22 @@ interface NewRequestData {
 
 // A simple markdown to React component converter
 const MarkdownContent = ({ content }: { content: string }) => {
-    const parts = content.split(/(\[.*?\]\(.*?\))/g);
+    const parts = content.split(/(\[.*?\]\(.*?\)|`.*?`|\*\*.*?\*\*)/g);
     return (
         <>
             {parts.map((part, index) => {
-                const match = part.match(/\[(.*?)\]\((.*?)\)/);
-                if (match) {
-                    const [, text, href] = match;
+                const linkMatch = part.match(/\[(.*?)\]\((.*?)\)/);
+                if (linkMatch) {
+                    const [, text, href] = linkMatch;
                     return <Link key={index} href={href} className="text-primary underline hover:text-primary/80">{text}</Link>;
                 }
-                return part.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                if (part.startsWith('`') && part.endsWith('`')) {
+                    return <code key={index} className="px-1 py-0.5 bg-muted text-muted-foreground rounded-sm font-mono text-xs">{part.slice(1, -1)}</code>
+                }
+                 if (part.startsWith('**') && part.endsWith('**')) {
+                    return <strong key={index}>{part.slice(2, -2)}</strong>
+                }
+                return part;
             })}
         </>
     );
@@ -94,6 +101,11 @@ export function InternalChatbot({ user }: { user: UserType }) {
         setConversationState('IDLE');
         setNewRequestData({});
   }
+  
+  const redirectToRequestFormWithData = (data: NewRequestData) => {
+      const prefillData = encodeURIComponent(JSON.stringify(data));
+      window.open(`/requests/new?prefill=${prefillData}`, '_blank');
+  };
 
   const handleStatefulResponse = async (message: string) => {
       const lowerMessage = message.toLowerCase();
@@ -187,7 +199,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
            case 'MEDICAL_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage(`Please confirm:\n- **Type**: Medical\n- **Reason**: ${updatedData.reason}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n\nIs this correct? Please note that a medical certificate attachment is usually required and can be added after submission. (yes/no)`, false);
+              addMessage(`A medical certificate attachment is usually required for this type of request. I will prepare the request form for you. Please attach the document there and submit.\n\nIs it okay to proceed? (yes/no)`, false);
               setConversationState('AWAITING_CONFIRMATION');
               break;
 
@@ -245,7 +257,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'ONDUTY_AWAITING_TO_DATE':
               updatedData.dateTo = message;
               setNewRequestData(updatedData);
-              addMessage(`Please confirm:\n- **Type**: On-Duty\n- **Event**: ${updatedData.eventName} at ${updatedData.eventPlace}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n\nIs this correct? You can add an attachment from the request page after submitting. (yes/no)`, false);
+              addMessage(`An attachment (like an event brochure or invitation) is often required. I will prepare the request form for you. Please attach the document there and submit.\n\nIs it okay to proceed? (yes/no)`, false);
               setConversationState('AWAITING_CONFIRMATION');
               break;
 
@@ -253,33 +265,35 @@ export function InternalChatbot({ user }: { user: UserType }) {
         // --- FINAL CONFIRMATION ---
           case 'AWAITING_CONFIRMATION':
                if (lowerMessage === 'yes') {
-                  const requestId = `REQ-${Date.now().toString().slice(-6)}`;
-                  
-                  const requestToSave = {
-                      id: requestId,
-                      studentId: user.email,
-                      studentName: user.name,
-                      status: 'Pending' as const,
-                      createdAt: new Date().toISOString(),
-                      updatedAt: new Date().toISOString(),
-                      requestType: newRequestData.requestType!,
-                      workflow: getWorkflows().find(wf => wf.id === newRequestData.requestType)?.steps.map(step => ({ role: step, status: 'Not Started' as const })) || [],
-                      // Add all the collected data
-                      ...newRequestData
-                  };
+                   // Handle cases that require attachment by redirecting
+                   if (['medical', 'on-duty'].includes(newRequestData.requestType!)) {
+                       addMessage("Great! I've opened the pre-filled request form in a new tab for you. Just attach your document and click submit.", false);
+                       redirectToRequestFormWithData(newRequestData);
+                   } else {
+                        // For requests without mandatory attachments, submit directly
+                        const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+                        const requestToSave = {
+                            id: requestId,
+                            studentId: user.email,
+                            studentName: user.name,
+                            status: 'Pending' as const,
+                            createdAt: new Date().toISOString(),
+                            updatedAt: new Date().toISOString(),
+                            requestType: newRequestData.requestType!,
+                            workflow: getWorkflows().find(wf => wf.id === newRequestData.requestType)?.steps.map(step => ({ role: step, status: 'Not Started' as const })) || [],
+                            ...newRequestData
+                        };
+                        if(newRequestData.dateFrom && newRequestData.dateTo) {
+                            requestToSave.dates = { from: new Date(newRequestData.dateFrom), to: new Date(newRequestData.dateTo) };
+                        }
+                        if(newRequestData.bonafideRequestBody) {
+                            requestToSave.requestText = newRequestData.bonafideRequestBody;
+                        }
 
-                  // Remap date fields if they exist
-                  if(newRequestData.dateFrom && newRequestData.dateTo) {
-                      requestToSave.dates = { from: new Date(newRequestData.dateFrom), to: new Date(newRequestData.dateTo) };
-                  }
-                  // Remap bonafide text
-                  if(newRequestData.bonafideRequestBody) {
-                      requestToSave.requestText = newRequestData.bonafideRequestBody;
-                  }
-
-                  saveRequest(requestToSave);
-                  addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".\n\nIf you need to add an attachment, please do so from the [My Requests](/requests) page.`, false);
-                  toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
+                        saveRequest(requestToSave);
+                        addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".\n\nIf you need to add an attachment, please do so from the [My Requests](/requests) page.`, false);
+                        toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
+                   }
               } else {
                    addMessage("Okay, I've cancelled the request. How can I help you?", false);
               }
@@ -492,3 +506,4 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
+

@@ -88,6 +88,24 @@ export function ProofreadForm() {
   const [facultyAdvisor, setFacultyAdvisor] = useState<Staff | null>(null);
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
 
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      requestType: "",
+      requestText: "",
+      reason: "",
+      dateFrom: "",
+      dateTo: "",
+      attachment: null,
+      eventName: "",
+      eventPlace: "",
+      purpose: "",
+      parentName: "",
+      parentRelation: "S/o",
+      bonafideRequestBody: "",
+    },
+  });
+
   useEffect(() => {
       const email = localStorage.getItem("userEmail");
       if (email) {
@@ -107,25 +125,19 @@ export function ProofreadForm() {
           }
       }
       setWorkflows(getWorkflows());
-  }, []);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      requestType: "",
-      requestText: "",
-      reason: "",
-      dateFrom: "",
-      dateTo: "",
-      attachment: null,
-      eventName: "",
-      eventPlace: "",
-      purpose: "",
-      parentName: "",
-      parentRelation: "S/o",
-      bonafideRequestBody: "",
-    },
-  });
+      const params = new URLSearchParams(window.location.search);
+      const prefillData = params.get('prefill');
+      if (prefillData) {
+        try {
+          const data = JSON.parse(decodeURIComponent(prefillData));
+          form.reset(data);
+        } catch(e) {
+            console.error("Failed to parse prefill data", e);
+        }
+      }
+
+  }, [form]);
   
   const requestType = form.watch("requestType");
 
