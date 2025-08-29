@@ -236,6 +236,16 @@ function EditUserModal({ user, onUpdate }: { user: CombinedUser; onUpdate: (user
         )
     }
 
+    const renderProfileFields = () => {
+        if (editedUser.studentProfile) {
+            return renderStudentFields();
+        } else if (editedUser.staffProfile) {
+            return renderStaffFields();
+        }
+        return <p className="text-sm text-muted-foreground p-4 text-center">No detailed profile exists for this user.</p>;
+    };
+
+
     return (
         <DialogContent className="max-w-4xl">
             <DialogHeader>
@@ -300,7 +310,7 @@ function EditUserModal({ user, onUpdate }: { user: CombinedUser; onUpdate: (user
                  <TabsContent value="profile">
                     <ScrollArea className="h-[50vh]">
                         <div className="space-y-4 p-4">
-                            {editedUser.role === 'student' ? renderStudentFields() : renderStaffFields()}
+                           {renderProfileFields()}
                         </div>
                     </ScrollArea>
                 </TabsContent>
