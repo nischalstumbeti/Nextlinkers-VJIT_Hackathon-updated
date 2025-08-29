@@ -13,6 +13,7 @@ import { getBranding, getFaqKnowledgeBase } from "@/lib/storage";
 import type { FaqItem } from "@/lib/data";
 
 interface Message {
+  id: string;
   text: string;
   isUser: boolean;
 }
@@ -38,12 +39,12 @@ export function FaqChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [isBotTyping, setIsBotTyping] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
   const [knowledgeBase, setKnowledgeBase] = useState<FaqItem[]>([]);
-  const [predefinedQuestions, setPredefinedQuestions] = useState<string[]>([]);
   const [isClient, setIsClient] = useState(false);
-  
+
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -54,12 +55,11 @@ export function FaqChatbot() {
     const kb = getFaqKnowledgeBase();
     setUniversityName(branding.name);
     setKnowledgeBase(kb);
-    setPredefinedQuestions(kb.map(item => item.question).slice(0, 5));
     setMessages([
-      { text: `Welcome to ${branding.name}! I'm your virtual assistant. Ask me anything or pick a common question below.`, isUser: false }
+      { id: `bot-${Date.now()}`, text: `Welcome to ${branding.name}! I'm your virtual assistant. Ask me anything or pick a common question below.`, isUser: false }
     ]);
   }, [isClient]);
-  
+
   useEffect(() => {
     if (isOpen) {
         initializeChat();
@@ -73,19 +73,33 @@ export function FaqChatbot() {
             behavior: "smooth"
         });
     }
-  }, [messages]);
+  }, [messages, isBotTyping]);
   
   const sendMessage = (text: string) => {
-    if (text.trim() === "" || !isClient) return;
+    if (text.trim() === "" || !isClient || isBotTyping) return;
 
-    const userMessage: Message = { text, isUser: true };
+    const userMessage: Message = { id: `user-${Date.now()}`, text, isUser: true };
     setMessages(prev => [...prev, userMessage]);
+    setIsBotTyping(true);
+
+    const botResponseText = getBotResponse(text, knowledgeBase, universityName);
+    const botMessageId = `bot-${Date.now()}`;
     
-    setTimeout(() => {
-        const botResponseText = getBotResponse(text, knowledgeBase, universityName);
-        const botMessage: Message = { text: botResponseText, isUser: false };
-        setMessages(prev => [...prev, botMessage]);
-    }, 500); 
+    // Add an empty message for the bot first to show the avatar
+    setMessages(prev => [...prev, { id: botMessageId, text: "", isUser: false }]);
+
+    let charIndex = 0;
+    const typingInterval = setInterval(() => {
+        if(charIndex < botResponseText.length) {
+            setMessages(prev => prev.map(msg => 
+                msg.id === botMessageId ? {...msg, text: botResponseText.substring(0, charIndex + 1)} : msg
+            ));
+            charIndex++;
+        } else {
+            clearInterval(typingInterval);
+            setIsBotTyping(false);
+        }
+    }, 30); // Typing speed in ms
   }
 
   const handleSend = () => {
@@ -128,9 +142,9 @@ export function FaqChatbot() {
              <ScrollArea className="flex-1 pr-4 -mr-4" ref={scrollAreaRef}>
               <div className="space-y-6">
                 {messages.map((message, index) => (
-                  <div key={index} 
+                  <div key={message.id} 
                     className={cn(
-                        "flex items-start gap-3 max-w-[85%] animate-in fade-in-0 slide-in-from-bottom-4 duration-500", 
+                        "flex items-start gap-3 max-w-[85%]", 
                         message.isUser ? "ml-auto flex-row-reverse" : "mr-auto"
                     )}
                   >
@@ -144,6 +158,9 @@ export function FaqChatbot() {
                         )}
                     >
                       {message.text}
+                       {isBotTyping && index === messages.length - 1 && (
+                        <span className="animate-pulse">|</span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -152,10 +169,10 @@ export function FaqChatbot() {
              <div className="space-y-3 pt-4 border-t">
                 <p className="text-sm font-semibold text-center text-muted-foreground">Common Questions</p>
                 <div className="flex flex-col gap-2">
-                    {predefinedQuestions.map((q, i) => (
-                        <Button key={i} variant="outline" size="sm" onClick={() => handlePredefinedQuestionClick(q)} className="w-full justify-start text-left h-auto py-2 bg-background/70 hover:bg-background transition-all duration-200 group">
+                    {knowledgeBase.slice(0, 5).map((item, i) => (
+                        <Button key={i} variant="outline" size="sm" onClick={() => handlePredefinedQuestionClick(item.question)} disabled={isBotTyping} className="w-full justify-start text-left h-auto py-2 bg-background/70 hover:bg-background transition-all duration-200 group">
                             <HelpCircle className="mr-3 h-4 w-4 shrink-0 text-primary/80 transition-transform duration-300 group-hover:rotate-12" />
-                            <span className="flex-1 whitespace-normal text-muted-foreground group-hover:text-foreground">{q}</span>
+                            <span className="flex-1 whitespace-normal text-muted-foreground group-hover:text-foreground">{item.question}</span>
                         </Button>
                     ))}
                 </div>
@@ -168,8 +185,9 @@ export function FaqChatbot() {
                 onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Ask a question..."
                 className="bg-background focus:bg-white"
+                disabled={isBotTyping}
               />
-              <Button onClick={handleSend} size="icon" className="shrink-0">
+              <Button onClick={handleSend} size="icon" className="shrink-0" disabled={isBotTyping}>
                 <Send className="h-4 w-4" />
                 <span className="sr-only">Send</span>
               </Button>
