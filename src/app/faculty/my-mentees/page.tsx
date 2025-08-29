@@ -235,6 +235,10 @@ export default function MyMenteesPage() {
         });
         
         const myMenteesList = allStudents.filter(student => {
+            // Defensive check to prevent crash if student.current is somehow undefined
+            if (!student.current) {
+                return false;
+            }
             const groupKey = `${student.current.department.toUpperCase()}-${student.current.section}`;
             return myStudentGroups.has(groupKey);
         });
@@ -253,14 +257,16 @@ export default function MyMenteesPage() {
 
     const handleSendMessage = (menteeEmail: string, message: string) => {
         saveNotification({
-            message: `A message from your Faculty Advisor, ${advisor?.current.name || 'Faculty Advisor'}: ${message}`,
+            message: message,
+            senderName: advisor?.current.name || 'Faculty Advisor',
             targetUser: menteeEmail,
         });
     };
 
     const handleSendAll = (message: string) => {
         const notificationsToSend = mentees.map(mentee => ({
-            message: `A message from your Faculty Advisor, ${advisor?.current.name || 'Faculty Advisor'}: ${message}`,
+            message: message,
+            senderName: advisor?.current.name || 'Faculty Advisor',
             targetUser: mentee.email,
         }));
         saveNotifications(notificationsToSend);
@@ -334,5 +340,3 @@ export default function MyMenteesPage() {
         </div>
     );
 }
-
-    
