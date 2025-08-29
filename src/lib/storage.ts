@@ -85,7 +85,7 @@ const setItem = <T>(key: string, value: T) => {
 
 // === User Functions ===
 
-const initializeDefaultUsers = () => {
+const initializeDefaultUsers = (): User[] => {
     const developerRole: Role = 'developer';
     const developerDetails = roleDetails[developerRole];
     
@@ -94,7 +94,7 @@ const initializeDefaultUsers = () => {
         name: developerDetails.name,
         userId: developerDetails.email, // Use email as the initial user ID
         email: developerDetails.email,
-        password: "123456789Dev", // Simplified password
+        password: "123456789Dev",
         role: developerRole,
         defaultRole: developerRole,
         allowedRoles: Object.keys(roleDetails).map(r => r as User['role'])
@@ -108,37 +108,36 @@ const initializeDefaultUsers = () => {
 
 export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
-    let users = getItem<User[]>(USERS_KEY, []);
-    // This now serves as the central, one-time initialization for the developer user.
+    const users = getItem<User[]>(USERS_KEY, []);
     if (users.length === 0 && !localStorage.getItem('users_initialized_v13')) {
         return initializeDefaultUsers();
     }
     return users;
-}
+};
 
 export const getUserById = (userId: string): User | null => {
     const users = getAllUsers();
+    // Added a check to ensure user object and userId property exist before calling toLowerCase()
     return users.find(u => u && u.userId && u.userId.toLowerCase() === userId.toLowerCase()) || null;
-}
-
+};
 
 export const getUserByEmail = (email: string): User | null => {
     const users = getAllUsers();
     return users.find(u => u.email.toLowerCase() === email.toLowerCase()) || null;
-}
+};
 
 export const saveUser = (user: User) => {
     let users = getAllUsers();
     const existingUserIndex = users.findIndex(u => u.email === user.email);
 
     if (existingUserIndex > -1) {
-        const existingUser = users[existingUserIndex];
-        users[existingUserIndex] = { ...existingUser, ...user };
+        users[existingUserIndex] = { ...users[existingUserIndex], ...user };
     } else {
         users.push(user);
     }
     setItem(USERS_KEY, users);
-}
+};
+
 
 // === Email Settings Functions ===
 export const getEmailSettings = (): EmailSettings => {
@@ -398,4 +397,3 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
-
