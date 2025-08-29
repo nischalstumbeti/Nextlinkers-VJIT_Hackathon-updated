@@ -14,9 +14,9 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText, ZoomIn, ZoomOut, RotateCcw, GitBranch } from "lucide-react"
-import type { ApprovalItem, UserRequest } from "@/lib/data";
-import { getAllRequests, updateRequest, getWorkflows } from "@/lib/storage";
+import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText, ZoomIn, ZoomOut, RotateCcw, GitBranch, Phone, Mail, User } from "lucide-react"
+import type { ApprovalItem, UserRequest, Student } from "@/lib/data";
+import { getAllRequests, updateRequest, getWorkflows, getStudentByEmail } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -44,6 +44,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { WorkflowStatus } from "@/components/workflow-status";
 import { WorkflowConfigurator, type Workflow } from "@/app/developer/workflow-configurator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 
 function DocumentViewerModal({ request }: { request: UserRequest }) {
@@ -109,6 +110,81 @@ function DocumentViewerModal({ request }: { request: UserRequest }) {
         </div>
     </DialogContent>
   );
+}
+
+function RequestDetailsDialog({ request, children }: { request: UserRequest, children: React.ReactNode }) {
+    const [student, setStudent] = useState<Student | null>(null);
+
+    useEffect(() => {
+        if(request.studentId) {
+            setStudent(getStudentByEmail(request.studentId));
+        }
+    }, [request]);
+
+    const avatarFallback = student?.current.username.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                {children}
+            </DialogTrigger>
+            <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>Request Details: {request.id}</DialogTitle>
+                    <DialogDescription>
+                        A complete overview of the submitted request and its workflow.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid md:grid-cols-3 gap-6 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                    <div className="md:col-span-1 space-y-4">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-lg">Requester</CardTitle>
+                            </CardHeader>
+                            <CardContent className="text-sm space-y-3">
+                                {student && (
+                                    <>
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="h-12 w-12">
+                                                <AvatarImage src={student.current.photoUrl} alt={student.current.username} data-ai-hint="person portrait" />
+                                                <AvatarFallback>{avatarFallback}</AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <p className="font-semibold">{student.current.username}</p>
+                                                <p className="text-muted-foreground">{student.current.regNo}</p>
+                                            </div>
+                                        </div>
+                                        <p><strong>Batch:</strong> {student.current.batch}</p>
+                                        <p><strong>Dept:</strong> {student.current.department.toUpperCase()}-{student.current.section}</p>
+                                        <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {student.current.email}</p>
+                                        <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {student.current.phone}</p>
+                                    </>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+                    <div className="md:col-span-2 space-y-4 text-sm">
+                        <p><strong>Purpose:</strong> {request.purpose || request.reason || 'N/A'}</p>
+                        {request.eventName && <p><strong>Event:</strong> {request.eventName} at {request.eventPlace}</p>}
+                        {request.dates && (
+                             <p><strong>Dates:</strong> {request.dates?.from ? (
+                                request.dates.to ? `${format(new Date(request.dates.from), "LLL dd, y")} - ${format(new Date(request.dates.to), "LLL dd, y")}` : format(new Date(request.dates.from), "LLL dd, y")
+                             ) : "N/A"}</p>
+                        )}
+                        <p><strong>Request Body:</strong></p>
+                        <p className="p-2 bg-muted rounded-md text-muted-foreground whitespace-pre-wrap">{request.requestText || "No additional details provided."}</p>
+                        {request.attachmentUrl && (
+                            <p>
+                                <strong>Attachment: </strong> 
+                                <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{request.attachmentName}</a>
+                            </p>
+                        )}
+                        <WorkflowStatus request={request} />
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+    )
 }
 
 
@@ -333,46 +409,12 @@ export default function ApprovalsPage() {
                         <Badge variant="outline" className={getStatusClass(request.status)}>{request.status}</Badge>
                     </TableCell>
                     <TableCell>
-                         <Dialog>
-                            <DialogTrigger asChild>
-                                <Button variant="outline" size="sm">
-                                    <FileText className="h-4 w-4 mr-1" />
-                                    View Details
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-2xl">
-                                <DialogHeader>
-                                    <DialogTitle>Request Details: {request.id}</DialogTitle>
-                                    <DialogDescription>
-                                       A complete overview of the submitted request and its workflow.
-                                    </DialogDescription>
-                                </DialogHeader>
-                               <div className="space-y-4 py-4 text-sm max-h-[60vh] overflow-y-auto pr-4">
-                                    <p><strong>Student:</strong> {request.studentName} ({request.studentId})</p>
-                                    {request.purpose && <p><strong>Purpose:</strong> {request.purpose}</p>}
-                                    {request.reason && <p><strong>Reason:</strong> {request.reason}</p>}
-                                     {request.parentName && <p><strong>Parent/Guardian:</strong> {request.parentName} ({request.parentRelation})</p>}
-                                    <p><strong>Request Body:</strong></p>
-                                    <p className="p-2 bg-muted rounded-md text-muted-foreground whitespace-pre-wrap">{request.requestText || "No additional details provided."}</p>
-                                    {request.attachmentUrl && (
-                                        <p>
-                                            <strong>Attachment: </strong> 
-                                            <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{request.attachmentName}</a>
-                                        </p>
-                                    )}
-                                    <WorkflowStatus request={request} />
-                               </div>
-                                <DialogFooter>
-                                    <Button variant="outline" onClick={() => {
-                                        setSelectedRequestForWorkflow(request);
-                                        setIsWorkflowDialogOpen(true);
-                                    }}>
-                                        <GitBranch className="mr-2 h-4 w-4" />
-                                        Modify Workflow
-                                    </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
+                         <RequestDetailsDialog request={request}>
+                             <Button variant="outline" size="sm">
+                                <FileText className="h-4 w-4 mr-1" />
+                                View Details
+                            </Button>
+                         </RequestDetailsDialog>
                     </TableCell>
                     <TableCell className="text-right space-x-2">
                        {request.status === 'Pending' ? (

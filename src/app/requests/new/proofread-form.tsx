@@ -37,10 +37,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useRouter } from "next/navigation";
-import { saveRequest, getWorkflows } from "@/lib/storage";
-import { roleDetails } from "@/components/user-nav";
-import type { User as UserType } from "@/lib/data";
-import { getUserByEmail } from "@/lib/storage";
+import { saveRequest, getWorkflows, getUserByEmail, getStudentByEmail, getFacultyMappings, getStaffByEmail } from "@/lib/storage";
+import type { User as UserType, Student, Staff } from "@/lib/data";
 import type { Workflow } from "@/app/developer/workflow-configurator";
 
 
@@ -86,6 +84,8 @@ export function ProofreadForm() {
   const { toast } = useToast();
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<UserType | null>(null);
+  const [studentProfile, setStudentProfile] = useState<Student | null>(null);
+  const [facultyAdvisor, setFacultyAdvisor] = useState<Staff | null>(null);
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
 
   useEffect(() => {
@@ -93,6 +93,18 @@ export function ProofreadForm() {
       if (email) {
           const user = getUserByEmail(email);
           setCurrentUser(user);
+          if (user?.role === 'student') {
+              const student = getStudentByEmail(email);
+              setStudentProfile(student);
+              if (student) {
+                  const mappings = getFacultyMappings();
+                  const groupKey = `${student.current.department.toUpperCase()}-${student.current.section}`;
+                  const advisorMapping = mappings[groupKey];
+                  if (advisorMapping?.facultyId) {
+                      setFacultyAdvisor(getStaffByEmail(advisorMapping.facultyId));
+                  }
+              }
+          }
       }
       setWorkflows(getWorkflows());
   }, []);
@@ -244,13 +256,13 @@ export function ProofreadForm() {
             <CardContent className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <p><strong>Name:</strong> {currentUser.name}</p>
                 <p><strong>Email:</strong> {currentUser.email}</p>
-                 {currentUser.role === 'student' && (
+                 {studentProfile && (
                     <>
-                        <p><strong>Reg. No:</strong> 21BCE0001</p>
-                        <p><strong>Faculty Advisor:</strong> Dr. Alan Turing</p>
+                        <p><strong>Reg. No:</strong> {studentProfile.current.regNo}</p>
+                        <p><strong>Faculty Advisor:</strong> {facultyAdvisor?.current.name || 'Not Assigned'}</p>
+                        <p><strong>Phone:</strong> {studentProfile.current.phone}</p>
                     </>
                  )}
-                  <p><strong>Phone:</strong> +91 12345 67890</p>
             </CardContent>
         </Card>
       );
@@ -641,5 +653,6 @@ export function ProofreadForm() {
     </Form>
   );
 }
+
 
 
