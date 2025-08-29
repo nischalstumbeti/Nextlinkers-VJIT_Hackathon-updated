@@ -9,9 +9,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bot, User, Send, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { User as UserType } from "@/lib/data";
-import { chatWithInternalAssistant } from "@/ai/flows/internal-assistant-flow";
+import type { User as UserType, UserRequest } from "@/lib/data";
 import Link from 'next/link';
+import { getAllRequests, getWorkflows } from "@/lib/storage";
 
 interface Message {
   id: string;
@@ -35,6 +35,40 @@ const MarkdownContent = ({ content }: { content: string }) => {
         </>
     );
 };
+
+const getLocalBotResponse = (message: string, userId: string): string => {
+    const lowerMessage = message.toLowerCase();
+    
+    if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
+        return "Hello! How can I assist you with your service requests or questions about workflows today?";
+    }
+
+    // Check for request status
+    if (lowerMessage.includes('status') || lowerMessage.includes('requests')) {
+        const myRequests = getAllRequests().filter(req => req.studentId === userId);
+        if (myRequests.length === 0) {
+            return "You haven't submitted any requests yet.";
+        }
+        const statusList = myRequests.map(req => `- Your request **${req.id}** (${req.requestType}) is currently **${req.status}**. [View Request](/documents/${req.id})`).join('\n');
+        return `Here is the status of your recent requests:\n${statusList}`;
+    }
+    
+    // Check for workflow questions
+    if (lowerMessage.includes('workflow') || lowerMessage.includes('process') || lowerMessage.includes('approval')) {
+        const workflows = getWorkflows();
+        const requestType = workflows.find(wf => lowerMessage.includes(wf.id));
+
+        if (requestType) {
+            return `The approval workflow for a **${requestType.title}** is: ${requestType.steps.join(' -> ')}. The SLA for this request is ${requestType.sla} days.`;
+        }
+        
+        const workflowList = workflows.map(wf => `- **${wf.title}**: ${wf.steps.join(' -> ')}`).join('\n');
+        return `I can provide details about specific workflows. Which one are you interested in?\nHere are the available workflows:\n${workflowList}`;
+    }
+
+    return "I'm sorry, I can only help with questions about the status of your service requests or the approval workflows. Please try asking something like 'What's the status of my requests?' or 'What is the leave workflow?'";
+}
+
 
 export function InternalChatbot({ user }: { user: UserType }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -78,26 +112,12 @@ export function InternalChatbot({ user }: { user: UserType }) {
     setIsBotTyping(true);
     setInput("");
 
-    // Create chat history for the AI model
-    const history = messages.map(msg => ({
-        role: msg.isUser ? 'user' : 'model',
-        parts: [{ text: msg.text }],
-    }));
-
-    try {
-      const botResponseText = await chatWithInternalAssistant({ 
-          userId: user.email, 
-          message: input, 
-          history: history 
-      });
-
-      setMessages(prev => [...prev, { id: `bot-${Date.now()}`, text: botResponseText, isUser: false }]);
-    } catch(e) {
-        console.error(e);
-        setMessages(prev => [...prev, { id: `bot-${Date.now()}`, text: "Sorry, I encountered an error. Please try again later.", isUser: false }]);
-    } finally {
+    // Simulate thinking time
+    setTimeout(() => {
+        const botResponseText = getLocalBotResponse(input, user.email);
+        setMessages(prev => [...prev, { id: `bot-${Date.now()}`, text: botResponseText, isUser: false }]);
         setIsBotTyping(false);
-    }
+    }, 500);
   };
 
   return (
@@ -120,7 +140,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                  Internal Assistant
             </SheetTitle>
             <SheetDescription>
-              Your AI-powered helper for service requests.
+              Your helper for service requests & workflows.
             </SheetDescription>
           </SheetHeader>
           <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
