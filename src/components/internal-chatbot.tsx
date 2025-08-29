@@ -890,7 +890,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
         size="icon"
         onClick={() => setIsOpen(true)}
       >
-        <Wand2 className="h-8 w-8" />
+        <Bot className="h-8 w-8" />
         <span className="sr-only">Open Internal Assistant</span>
       </Button>
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -898,7 +898,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
           <SheetHeader className="p-6 pb-4 border-b">
             <SheetTitle className="flex items-center gap-3 text-xl">
                 <div className="p-2 bg-primary/20 rounded-full">
-                    <Sparkles className="text-primary" />
+                    <Bot className="text-primary" />
                 </div>
                  Internal Assistant
             </SheetTitle>
