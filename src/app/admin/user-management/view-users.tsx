@@ -6,10 +6,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { getAllStudents, getAllStaff, getAllUsers, saveUser, deleteUser } from "@/lib/storage"
-import type { Student, Staff, User, Role } from "@/lib/data"
+import { getAllStudents, getAllStaff, getAllUsers, saveUser, deleteUser, saveStudent, saveStaff } from "@/lib/storage"
+import type { Student, Staff, User, Role, StudentProfile, StaffProfile, Versioned } from "@/lib/data"
 import { Button } from "@/components/ui/button"
-import { Edit, Trash2, ShieldOff } from "lucide-react"
+import { Edit, Trash2, ShieldOff, History, User as UserIcon } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -44,6 +44,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 const roles: Role[] = ["student", "faculty", "developer", "admin", "auditor", "hod", "dean", "certification_officer"];
 
@@ -104,71 +106,183 @@ function HoldUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) 
     );
 }
 
-function EditUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) => void }) {
-    const [editedUser, setEditedUser] = useState(user);
+// A new combined User type for the unified table
+type CombinedUser = User & {
+    studentProfile?: Versioned<StudentProfile>;
+    staffProfile?: Versioned<StaffProfile>;
+};
+
+function EditUserModal({ user, onUpdate }: { user: CombinedUser; onUpdate: (user: User) => void }) {
+    const [activeTab, setActiveTab] = useState("account");
+    const [editedUser, setEditedUser] = useState<CombinedUser>(user);
     const { toast } = useToast();
 
     const handleSave = () => {
+        // Save the core user details
         saveUser(editedUser);
+
+        // Save the profile details with versioning
+        if (editedUser.role === 'student' && editedUser.studentProfile) {
+            saveStudent(editedUser.studentProfile);
+        } else if (editedUser.staffProfile) {
+            saveStaff(editedUser.staffProfile);
+        }
+
         onUpdate(editedUser);
         toast({
             title: "User Updated",
             description: `Details for ${editedUser.name} have been saved.`,
         });
     };
+    
+    const handleProfileChange = (field: keyof StudentProfile | keyof StaffProfile, value: any) => {
+        if (editedUser.role === 'student' && editedUser.studentProfile) {
+            setEditedUser(prev => ({
+                ...prev,
+                studentProfile: {
+                    ...prev.studentProfile!,
+                    current: { ...prev.studentProfile!.current, [field]: value }
+                }
+            }));
+        } else if (editedUser.staffProfile) {
+             setEditedUser(prev => ({
+                ...prev,
+                staffProfile: {
+                    ...prev.staffProfile!,
+                    current: { ...prev.staffProfile!.current, [field]: value }
+                }
+            }));
+        }
+    }
+
+
+    const renderStudentFields = () => {
+        const profile = editedUser.studentProfile?.current;
+        if (!profile) return null;
+        return (
+             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="space-y-1"><Label>Reg. No.</Label><Input value={profile.regNo} onChange={e => handleProfileChange('regNo', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Department</Label><Input value={profile.department} onChange={e => handleProfileChange('department', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Section</Label><Input value={profile.section} onChange={e => handleProfileChange('section', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Batch</Label><Input value={profile.batch} onChange={e => handleProfileChange('batch', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Phone</Label><Input value={profile.phone} onChange={e => handleProfileChange('phone', e.target.value)} /></div>
+                <div className="space-y-1"><Label>D.O.B</Label><Input type="date" value={profile.dob} onChange={e => handleProfileChange('dob', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Address</Label><Input value={profile.address} onChange={e => handleProfileChange('address', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Photo URL</Label><Input value={profile.photoUrl} onChange={e => handleProfileChange('photoUrl', e.target.value)} /></div>
+             </div>
+        )
+    };
+    
+    const renderStaffFields = () => {
+        const profile = editedUser.staffProfile?.current;
+        if (!profile) return null;
+        return (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="space-y-1"><Label>Emp. Code</Label><Input value={profile.empCode} onChange={e => handleProfileChange('empCode', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Designation</Label><Input value={profile.designation} onChange={e => handleProfileChange('designation', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Department</Label><Input value={profile.department} onChange={e => handleProfileChange('department', e.target.value)} /></div>
+                <div className="space-y-1"><Label>School</Label><Input value={profile.school} onChange={e => handleProfileChange('school', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Phone</Label><Input value={profile.phone} onChange={e => handleProfileChange('phone', e.target.value)} /></div>
+                <div className="space-y-1"><Label>D.O.B</Label><Input type="date" value={profile.dob} onChange={e => handleProfileChange('dob', e.target.value)} /></div>
+                <div className="space-y-1"><Label>Photo URL</Label><Input value={profile.photoUrl} onChange={e => handleProfileChange('photoUrl', e.target.value)} /></div>
+             </div>
+        )
+    }
+    
+    const renderHistoryTab = () => {
+        const versions = user.role === 'student' ? user.studentProfile?.versions : user.staffProfile?.versions;
+        if (!versions || versions.length === 0) {
+            return <p className="text-sm text-muted-foreground p-4 text-center">No edit history found for this profile.</p>;
+        }
+        return (
+            <div className="space-y-4">
+                {versions.map((version, index) => (
+                    <div key={index} className="p-3 border rounded-md">
+                        <p className="text-sm font-semibold">Change made on: {new Date(version.timestamp).toLocaleString()}</p>
+                        <pre className="text-xs bg-muted p-2 rounded-md mt-2 max-h-48 overflow-auto">{JSON.stringify(version.data, null, 2)}</pre>
+                    </div>
+                ))}
+            </div>
+        )
+    }
 
     return (
-        <DialogContent>
+        <DialogContent className="max-w-4xl">
             <DialogHeader>
                 <DialogTitle>Edit User: {user.name}</DialogTitle>
                 <DialogDescription>
-                    Modify the user's details below. Changes are saved instantly.
+                    Modify user details below. Changes are versioned and saved.
                 </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input id="name" value={editedUser.name} onChange={(e) => setEditedUser({ ...editedUser, name: e.target.value })} />
-                </div>
-                 <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" value={editedUser.email} disabled />
-                </div>
-                 <div className="space-y-2">
-                    <Label>Allowed Roles</Label>
-                    <div className="space-y-2">
-                    {roles.map((role) => (
-                        <div key={role} className="flex items-center space-x-2">
-                            <Checkbox
-                                id={`role-${role}`}
-                                checked={editedUser.allowedRoles?.includes(role)}
-                                onCheckedChange={(checked) => {
-                                    const newRoles = checked
-                                        ? [...(editedUser.allowedRoles || []), role]
-                                        : editedUser.allowedRoles?.filter((r) => r !== role);
-                                    setEditedUser({ ...editedUser, allowedRoles: newRoles });
-                                }}
-                            />
-                            <Label htmlFor={`role-${role}`} className="font-normal capitalize">{role.replace(/_/g, ' ')}</Label>
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <TabsList>
+                    <TabsTrigger value="account">Account</TabsTrigger>
+                    <TabsTrigger value="profile">Profile</TabsTrigger>
+                    <TabsTrigger value="history">Edit History</TabsTrigger>
+                </TabsList>
+                <TabsContent value="account">
+                    <ScrollArea className="h-[50vh]">
+                    <div className="space-y-4 p-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="name">Full Name</Label>
+                            <Input id="name" value={editedUser.name} onChange={(e) => setEditedUser({ ...editedUser, name: e.target.value })} />
                         </div>
-                    ))}
-                    </div>
-                </div>
-                <div className="space-y-2">
-                     <Label>Default Role</Label>
-                     <Select value={editedUser.defaultRole} onValueChange={(value) => setEditedUser({ ...editedUser, defaultRole: value as any })}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a default role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                             {editedUser.allowedRoles?.map(role => (
-                                <SelectItem key={role} value={role} className="capitalize">{role.replace(/_/g, ' ')}</SelectItem>
+                        <div className="space-y-2">
+                            <Label htmlFor="email">Email</Label>
+                            <Input id="email" value={editedUser.email} disabled />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Allowed Roles</Label>
+                            <div className="grid grid-cols-3 gap-2">
+                            {roles.map((role) => (
+                                <div key={role} className="flex items-center space-x-2">
+                                    <Checkbox
+                                        id={`role-${role}`}
+                                        checked={editedUser.allowedRoles?.includes(role)}
+                                        onCheckedChange={(checked) => {
+                                            const newRoles = checked
+                                                ? [...(editedUser.allowedRoles || []), role]
+                                                : editedUser.allowedRoles?.filter((r) => r !== role);
+                                            setEditedUser({ ...editedUser, allowedRoles: newRoles });
+                                        }}
+                                    />
+                                    <Label htmlFor={`role-${role}`} className="font-normal capitalize">{role.replace(/_/g, ' ')}</Label>
+                                </div>
                             ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
-            <DialogFooter>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Default Role</Label>
+                            <Select value={editedUser.defaultRole} onValueChange={(value) => setEditedUser({ ...editedUser, defaultRole: value as any })}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a default role" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {editedUser.allowedRoles?.map(role => (
+                                        <SelectItem key={role} value={role} className="capitalize">{role.replace(/_/g, ' ')}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                    </ScrollArea>
+                </TabsContent>
+                 <TabsContent value="profile">
+                    <ScrollArea className="h-[50vh]">
+                        <div className="space-y-4 p-4">
+                            {editedUser.role === 'student' ? renderStudentFields() : renderStaffFields()}
+                        </div>
+                    </ScrollArea>
+                </TabsContent>
+                 <TabsContent value="history">
+                    <ScrollArea className="h-[50vh]">
+                       <div className="p-4">
+                         {renderHistoryTab()}
+                       </div>
+                    </ScrollArea>
+                </TabsContent>
+            </Tabs>
+            <DialogFooter className="border-t pt-4">
                 <DialogClose asChild>
                     <Button type="button" onClick={handleSave}>Save Changes</Button>
                 </DialogClose>
@@ -177,22 +291,21 @@ function EditUserModal({ user, onUpdate }: { user: User; onUpdate: (user: User) 
     );
 }
 
-// A new combined User type for the unified table
-type CombinedUser = User & {
-    studentProfile?: Student;
-    staffProfile?: Staff;
-};
 
 export function ViewUsers() {
     const [users, setUsers] = useState<User[]>([]);
-    const [students, setStudents] = useState<Student[]>([]);
-    const [staff, setStaff] = useState<Staff[]>([]);
+    const [students, setStudents] = useState<Versioned<StudentProfile>[]>([]);
+    const [staff, setStaff] = useState<Versioned<StaffProfile>[]>([]);
     const { toast } = useToast();
 
-    useEffect(() => {
+    const fetchData = () => {
         setUsers(getAllUsers());
         setStudents(getAllStudents());
         setStaff(getAllStaff());
+    };
+
+    useEffect(() => {
+        fetchData();
     }, []);
 
     const combinedUsers: CombinedUser[] = useMemo(() => {
@@ -208,6 +321,7 @@ export function ViewUsers() {
 
     const handleUserUpdate = (updatedUser: User) => {
         setUsers(prevUsers => prevUsers.map(u => u.email === updatedUser.email ? updatedUser : u));
+        fetchData(); // Refetch all data to ensure consistency
     };
 
     const handleUserDelete = (userToDelete: User) => {
@@ -239,12 +353,14 @@ export function ViewUsers() {
                 {combinedUsers.map(user => {
                     const avatarFallback = user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
                     const isDeletable = user.role !== 'developer'; // Prevent developer from being deleted
+                    const profile = user.role === 'student' ? user.studentProfile?.current : user.staffProfile?.current;
+
                     return (
                         <TableRow key={user.email} className={user.onHold ? 'bg-yellow-50 dark:bg-yellow-900/20' : ''}>
                             <TableCell>
                                 <div className="flex items-center gap-3">
                                     <Avatar>
-                                        <AvatarImage src={`https://placehold.co/40x40.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
+                                        <AvatarImage src={profile?.photoUrl || `https://placehold.co/40x40.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
                                         <AvatarFallback>{avatarFallback}</AvatarFallback>
                                     </Avatar>
                                     <div>
@@ -255,9 +371,9 @@ export function ViewUsers() {
                                 </div>
                             </TableCell>
                             <TableCell>
-                                {user.studentProfile && <span className="font-mono text-xs">{user.studentProfile.regNo}</span>}
-                                {user.staffProfile && <span className="font-mono text-xs">{user.staffProfile.empCode}</span>}
-                                {!user.studentProfile && !user.staffProfile && <span className="text-xs text-muted-foreground">N/A</span>}
+                                {profile && 'regNo' in profile && <span className="font-mono text-xs">{profile.regNo}</span>}
+                                {profile && 'empCode' in profile && <span className="font-mono text-xs">{profile.empCode}</span>}
+                                {!profile && <span className="text-xs text-muted-foreground">N/A</span>}
                             </TableCell>
                             <TableCell className="capitalize">{user.defaultRole?.replace(/_/g, ' ')}</TableCell>
                             <TableCell>

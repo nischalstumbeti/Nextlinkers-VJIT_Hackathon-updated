@@ -82,17 +82,20 @@ export function CreateStaffForm() {
 
     // 2. Create the detailed staff profile
     saveStaff({
-        name: values.name,
         email: values.email,
-        photoUrl: values.photoUrl,
-        phone: values.phone,
-        dob: values.dob,
-        gender: values.gender,
-        empCode: values.empCode,
-        designation: values.designation,
-        department: values.department,
-        school: values.school,
-        accommodation: values.accommodation,
+        current: {
+            name: values.name,
+            photoUrl: values.photoUrl,
+            phone: values.phone,
+            dob: values.dob,
+            gender: values.gender,
+            empCode: values.empCode,
+            designation: values.designation,
+            department: values.department,
+            school: values.school,
+            accommodation: values.accommodation,
+        },
+        versions: []
     });
     
     toast({

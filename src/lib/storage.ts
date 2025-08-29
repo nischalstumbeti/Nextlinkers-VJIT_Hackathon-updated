@@ -1,6 +1,6 @@
 
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role, PublicNotification, GrievanceType, GrievanceSubmission } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role, PublicNotification, GrievanceType, GrievanceSubmission, Versioned, StudentProfile, StaffProfile } from './data';
 import { roleDetails } from '@/components/user-nav';
 
 const REQUESTS_KEY = 'netlink_requests';
@@ -222,7 +222,17 @@ export const getAllUsers = (): User[] => {
     if (users.length === 0 && !localStorage.getItem('users_initialized_v16')) {
         users = initializeDefaultUsers();
     }
-    return users;
+    return users.map(u => {
+        // Simple migration for users without versioning
+        if (!u.versions) {
+            const { versions, ...rest } = u;
+            return {
+                ...u,
+                versions: [{ timestamp: new Date().toISOString(), data: rest }]
+            }
+        }
+        return u;
+    });
 };
 
 export const getUserById = (userId: string): User | null => {
@@ -235,14 +245,31 @@ export const getUserByEmail = (email: string): User | null => {
     return users.find(u => u.email.toLowerCase() === email.toLowerCase()) || null;
 };
 
-export const saveUser = (user: User) => {
+export const saveUser = (userToSave: Omit<User, 'versions'> & { versions?: any[] }) => {
     let users = getAllUsers();
-    const existingUserIndex = users.findIndex(u => u.email === user.email);
+    const existingUserIndex = users.findIndex(u => u.email === userToSave.email);
+    const { versions, ...userData } = userToSave;
 
     if (existingUserIndex > -1) {
-        users[existingUserIndex] = { ...users[existingUserIndex], ...user };
+        const existingUser = users[existingUserIndex];
+        const newVersion = {
+            timestamp: new Date().toISOString(),
+            data: { ...existingUser, ...userData }
+        };
+        
+        const updatedUser = {
+            ...existingUser,
+            ...userData,
+            versions: [...(existingUser.versions || []), newVersion]
+        };
+        users[existingUserIndex] = updatedUser;
+
     } else {
-        users.push(user);
+         const newUser: User = {
+            ...userData,
+            versions: [{ timestamp: new Date().toISOString(), data: userData }]
+        };
+        users.push(newUser);
     }
     setItem(USERS_KEY, users);
 };
@@ -483,7 +510,7 @@ export const getNotificationsForUser = (userEmail: string): NotificationItem[] =
         if (!notif.targetRole && !notif.targetBatch && !notif.targetDepartment && !notif.targetSection && !notif.targetUser) return true;
         if (notif.targetRole && notif.targetRole === user.role) return true;
         
-        if (user.role === 'student') {
+        if (user.role === 'student' && user.batch && user.section && user.department) {
              if (notif.targetBatch && notif.targetBatch === user.batch) return true;
              if (notif.targetSection && notif.targetSection === user.section) return true;
              if (notif.targetDepartment && notif.targetDepartment === user.department) return true;
@@ -504,10 +531,22 @@ export const getStudentByEmail = (email: string): Student | null => {
     return students.find(s => s.email.toLowerCase() === email.toLowerCase()) || null;
 }
 
-export const saveStudent = (newStudent: Omit<Student, 'photoUrl'> & { photoUrl?: string }) => {
-  const students = getAllStudents();
-  students.push(newStudent as Student);
-  setItem(STUDENTS_KEY, students);
+export const saveStudent = (studentToSave: Student) => {
+    const students = getAllStudents();
+    const existingIndex = students.findIndex(s => s.email === studentToSave.email);
+    
+    if (existingIndex > -1) {
+        const existingStudent = students[existingIndex];
+        const newVersion = {
+            timestamp: new Date().toISOString(),
+            data: existingStudent.current
+        };
+        studentToSave.versions = [...(existingStudent.versions || []), newVersion];
+        students[existingIndex] = studentToSave;
+    } else {
+        students.push(studentToSave);
+    }
+    setItem(STUDENTS_KEY, students);
 };
 
 export const getAllStaff = (): Staff[] => {
@@ -519,10 +558,22 @@ export const getStaffByEmail = (email: string): Staff | null => {
     return staff.find(s => s.email.toLowerCase() === email.toLowerCase()) || null;
 };
 
-export const saveStaff = (newStaff: Omit<Staff, 'photoUrl'> & { photoUrl?: string }) => {
-  const staff = getAllStaff();
-  staff.push(newStaff as Staff);
-  setItem(STAFF_KEY, staff);
+export const saveStaff = (staffToSave: Staff) => {
+    const staffList = getAllStaff();
+    const existingIndex = staffList.findIndex(s => s.email === staffToSave.email);
+
+    if (existingIndex > -1) {
+        const existingStaff = staffList[existingIndex];
+        const newVersion = {
+            timestamp: new Date().toISOString(),
+            data: existingStaff.current
+        };
+        staffToSave.versions = [...(existingStaff.versions || []), newVersion];
+        staffList[existingIndex] = staffToSave;
+    } else {
+        staffList.push(staffToSave);
+    }
+    setItem(STAFF_KEY, staffList);
 };
 
 // === Faculty Mapping Functions ===

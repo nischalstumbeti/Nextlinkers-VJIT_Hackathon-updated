@@ -77,20 +77,24 @@ export function CreateStudentForm() {
       allowedRoles: ['student']
     });
 
-    // 2. Create the detailed student profile
+    // 2. Create the detailed student profile with versioning
     saveStudent({
-      username: values.name,
-      email: values.email,
-      photoUrl: values.photoUrl,
-      phone: values.phone,
-      dob: values.dob,
-      gender: values.gender,
-      regNo: values.regNo,
-      section: values.section,
-      department: values.department,
-      batch: values.batch,
-      residence: values.residence,
-      address: values.address,
+        email: values.email,
+        current: {
+            username: values.name,
+            email: values.email,
+            photoUrl: values.photoUrl,
+            phone: values.phone,
+            dob: values.dob,
+            gender: values.gender,
+            regNo: values.regNo,
+            section: values.section,
+            department: values.department,
+            batch: values.batch,
+            residence: values.residence,
+            address: values.address,
+        },
+        versions: []
     });
     
     toast({

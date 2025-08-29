@@ -17,6 +17,43 @@ export interface RequestTypeData {
 
 export type Role = 'student' | 'faculty' | 'developer' | 'admin' | 'auditor' | 'hod' | 'dean' | 'certification_officer';
 
+export interface Versioned<T> {
+    email: string;
+    current: T;
+    versions: {
+        timestamp: string;
+        data: T;
+    }[];
+}
+
+export interface UserProfile {
+    name: string;
+    photoUrl?: string;
+    phone: string;
+    dob: string;
+    gender: "male" | "female" | "other";
+}
+
+export interface StudentProfile extends UserProfile {
+    username: string;
+    regNo: string;
+    section: string;
+    department: string;
+    batch: string;
+    residence: "hosteler" | "dayscholar";
+    address: string;
+    email: string;
+}
+
+export interface StaffProfile extends UserProfile {
+    empCode: string;
+    designation: string;
+    department: string;
+    school: string;
+    accommodation: "quaters" | "outside";
+}
+
+
 export interface User {
     name: string;
     userId: string; 
@@ -32,36 +69,12 @@ export interface User {
     allowedRoles?: Role[];
     onHold?: boolean;
     holdReason?: string;
+    // Versioning for the core user object itself
+    versions?: { timestamp: string; data: Omit<User, 'versions'> }[];
 }
 
-export interface Student {
-    username: string;
-    photoUrl?: string;
-    regNo: string;
-    section: string;
-    department: string;
-    batch: string;
-    residence: "hosteler" | "dayscholar";
-    dob: string;
-    address: string;
-    phone: string;
-    gender: "male" | "female" | "other";
-    email: string;
-}
-
-export interface Staff {
-  name: string;
-  photoUrl?: string;
-  empCode: string;
-  designation: string;
-  department: string;
-  school: string;
-  accommodation: "quaters" | "outside";
-  dob: string;
-  phone: string;
-  gender: "male" | "female" | "other";
-  email: string;
-}
+export type Student = Versioned<StudentProfile>;
+export type Staff = Versioned<StaffProfile>;
 
 
 // These interfaces are now primarily for type-checking and are no longer the source of data.
