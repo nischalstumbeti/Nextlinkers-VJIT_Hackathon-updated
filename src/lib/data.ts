@@ -221,7 +221,9 @@ export interface FeedbackSubmission {
 
 export interface BrandingSettings {
     name: string;
-    hotline: string;
+    headerText?: string;
+    headerImageUrl?: string;
+    footerText?: string;
 }
 
 export interface EmailSettings {

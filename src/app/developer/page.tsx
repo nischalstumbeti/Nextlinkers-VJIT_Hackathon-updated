@@ -64,7 +64,7 @@ interface StoredIncidents {
 
 function DeveloperConsole() {
   const { toast } = useToast();
-  const [branding, setBranding] = useState<BrandingSettings>({ name: "NetLink", hotline: "1-800-123-4567" });
+  const [branding, setBranding] = useState<BrandingSettings>({ name: "NetLink", footerText: "" });
   const [emailSettings, setEmailSettings] = useState<EmailSettings>(getEmailSettings());
   const [isTestingEmail, setIsTestingEmail] = useState(false);
   const [emailTestResult, setEmailTestResult] = useState<TestEmailOutput | null>(null);
@@ -296,16 +296,22 @@ function DeveloperConsole() {
               <CardDescription>Configure the look and feel of the application.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="universityName">University Name</Label>
                       <Input id="universityName" placeholder="e.g., NetLink University" value={branding.name} onChange={(e) => setBranding({...branding, name: e.target.value})} />
-                      <p className="text-sm text-muted-foreground">Used on all official documents.</p>
                     </div>
-                     <div className="space-y-2">
-                      <Label htmlFor="hotline">Support Hotline</Label>
-                      <Input id="hotline" placeholder="e.g., 1-800-123-4567" value={branding.hotline} onChange={(e) => setBranding({...branding, hotline: e.target.value})} />
-                       <p className="text-sm text-muted-foreground">Shown on the login page.</p>
+                    <div className="space-y-2">
+                      <Label htmlFor="headerText">Header Text</Label>
+                      <Input id="headerText" placeholder="e.g., Office of the Registrar" value={branding.headerText || ''} onChange={(e) => setBranding({...branding, headerText: e.target.value})} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="headerImageUrl">Header Image URL</Label>
+                      <Input id="headerImageUrl" placeholder="https://..." value={branding.headerImageUrl || ''} onChange={(e) => setBranding({...branding, headerImageUrl: e.target.value})} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="footerText">Footer Text</Label>
+                      <Input id="footerText" placeholder="e.g., © 2024 NetLink University. All Rights Reserved." value={branding.footerText || ''} onChange={(e) => setBranding({...branding, footerText: e.target.value})} />
                     </div>
                 </div>
                 <Button onClick={handleSaveBranding}>

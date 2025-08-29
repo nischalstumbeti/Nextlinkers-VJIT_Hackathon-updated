@@ -327,7 +327,9 @@ export const saveEmailSettings = (settings: EmailSettings) => {
 export const getBranding = (): BrandingSettings => {
     return getItem<BrandingSettings>(BRANDING_KEY, {
         name: 'NetLink',
-        hotline: '1-800-123-4567',
+        headerText: 'NetLink University',
+        headerImageUrl: '',
+        footerText: `© ${new Date().getFullYear()} NetLink University. All Rights Reserved.`,
     });
 };
 
