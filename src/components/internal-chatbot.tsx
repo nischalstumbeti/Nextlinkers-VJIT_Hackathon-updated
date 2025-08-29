@@ -118,6 +118,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const [conversationState, setConversationState] = useState<ConversationState>('IDLE');
   const [newRequestData, setNewRequestData] = useState<NewRequestData>({});
   const [grievanceData, setGrievanceData] = useState<GrievanceData>({});
+  const [lastOptions, setLastOptions] = useState<string[]>([]);
   const { toast } = useToast();
   
 
@@ -130,6 +131,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
         setConversationState('IDLE');
         setNewRequestData({});
         setGrievanceData({});
+        setLastOptions([]);
         // After a small delay, show the initial options again
         setTimeout(() => {
             addMessage("How else can I help you?", false);
@@ -161,6 +163,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
       }
       
       addMessage(`Please confirm:\n${summary}\nIs this correct? (yes/no)`, false);
+      setLastOptions(['yes', 'no']);
       setConversationState('AWAITING_CONFIRMATION');
   }
 
@@ -252,7 +255,11 @@ export function InternalChatbot({ user }: { user: UserType }) {
             const field = grievanceType.fields[fieldIndex];
             let question = field.label;
             if(field.type === 'select' && field.options) {
-                question += `\n\nPlease choose one of the following:\n- ${field.options.join('\n- ')}`;
+                const numberedOptions = field.options.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
+                question += `\n\nPlease choose one of the following by name or number:\n${numberedOptions}`;
+                setLastOptions(field.options);
+            } else {
+                setLastOptions([]);
             }
             addMessage(question, false);
             setConversationState('GRIEVANCE_AWAITING_FIELD_INPUT');
@@ -263,8 +270,16 @@ export function InternalChatbot({ user }: { user: UserType }) {
     };
 
 
-  const handleStatefulResponse = async (message: string) => {
+  const handleStatefulResponse = async (rawMessage: string) => {
+      let message = rawMessage;
       const lowerMessage = message.toLowerCase();
+
+      // Check if the user entered a number for a selection
+      const num = parseInt(message, 10);
+      if (!isNaN(num) && num > 0 && num <= lastOptions.length) {
+          message = lastOptions[num - 1]; // Use the option text
+      }
+      
       let updatedRequestData = { ...newRequestData };
       let updatedGrievanceData = { ...grievanceData };
       
@@ -299,7 +314,10 @@ export function InternalChatbot({ user }: { user: UserType }) {
                       addMessage("Okay, a leave request. What's the reason for your leave?", false);
                       setConversationState('LEAVE_AWAITING_REASON');
                   } else if (lowerMessage === 'bonafide') {
-                      addMessage("For a bonafide certificate, what is the purpose? (e.g., Passport, Visa, Loan, Travel Concession, or Other)", false);
+                      const options = ['Education Loan', 'Passport Application', 'Visa Application', 'Travel Concession', 'Other'];
+                      const numberedOptions = options.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
+                      addMessage(`For a bonafide certificate, what is the purpose? You can reply with the name or number.\n${numberedOptions}`, false);
+                      setLastOptions(options);
                       setConversationState('BONAFIDE_AWAITING_PURPOSE');
                   } else if (lowerMessage === 'on-duty') {
                       addMessage("Got it, an on-duty request. What is the reason for this request?", false);
@@ -309,7 +327,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                       setConversationState('MEDICAL_AWAITING_REASON');
                   }
               } else {
-                  addMessage("I don't recognize that request type. Please choose from: " + validTypes.join(', '), false);
+                  addMessage("I don't recognize that request type. Please choose from the list or enter a number.", false);
               }
               break;
 
@@ -330,12 +348,14 @@ export function InternalChatbot({ user }: { user: UserType }) {
               updatedRequestData.dateTo = message;
               setNewRequestData(updatedRequestData);
               addMessage("Would you like to add any other details or a message? (optional, you can say 'skip')", false);
+              setLastOptions(['skip']);
               setConversationState('LEAVE_AWAITING_BODY');
               break;
           case 'LEAVE_AWAITING_BODY':
               updatedRequestData.requestText = lowerMessage === 'skip' ? '' : message;
               setNewRequestData(updatedRequestData);
               addMessage("Would you like to add an attachment? This is optional. (yes/no/skip)", false);
+              setLastOptions(['yes', 'no', 'skip']);
               setConversationState('LEAVE_AWAITING_ATTACHMENT');
               break;
           case 'LEAVE_AWAITING_ATTACHMENT':
@@ -363,6 +383,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
               updatedRequestData.dateTo = message;
               setNewRequestData(updatedRequestData);
               addMessage("A medical certificate is usually required. Do you want to upload one now? (yes/no/skip)", false);
+              setLastOptions(['yes', 'no', 'skip']);
               setConversationState('MEDICAL_AWAITING_ATTACHMENT');
               break;
            case 'MEDICAL_AWAITING_ATTACHMENT':
@@ -383,13 +404,17 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'BONAFIDE_AWAITING_PARENT_NAME':
               updatedRequestData.parentName = message;
               setNewRequestData(updatedRequestData);
-              addMessage("And what is their relation to you? (e.g., S/o, D/o)", false);
+              const relationOptions = ['S/o', 'D/o', 'M/o', 'G/o'];
+              const numberedRelationOptions = relationOptions.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
+              addMessage(`And what is their relation to you? You can reply with the text or number.\n${numberedRelationOptions}`, false);
+              setLastOptions(relationOptions);
               setConversationState('BONAFIDE_AWAITING_PARENT_RELATION');
               break;
           case 'BONAFIDE_AWAITING_PARENT_RELATION':
               updatedRequestData.parentRelation = message;
               setNewRequestData(updatedRequestData);
               addMessage("Finally, are there any other specific details to include in the certificate? (optional, say 'skip')", false);
+              setLastOptions(['skip']);
               setConversationState('BONAFIDE_AWAITING_DETAILS');
               break;
           case 'BONAFIDE_AWAITING_DETAILS':
@@ -427,6 +452,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
               updatedRequestData.dateTo = message;
               setNewRequestData(updatedRequestData);
               addMessage("An attachment (like an event brochure or invitation) is often required. Do you want to upload one now? (yes/no/skip)", false);
+              setLastOptions(['yes', 'no', 'skip']);
               setConversationState('ONDUTY_AWAITING_ATTACHMENT');
               break;
           case 'ONDUTY_AWAITING_ATTACHMENT':
@@ -448,7 +474,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                     setGrievanceData(updatedGrievanceData);
                     askNextGrievanceQuestion(updatedGrievanceData);
                 } else {
-                    addMessage("Sorry, I don't recognize that grievance type. Please select one from the list.", false);
+                    addMessage("Sorry, I don't recognize that grievance type. Please select one from the list by name or number.", false);
                 }
                 break;
             case 'GRIEVANCE_AWAITING_FIELD_INPUT':
@@ -474,6 +500,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                 updatedGrievanceData.answers = { ...(updatedGrievanceData.answers || {}), description: message };
                 setGrievanceData(updatedGrievanceData);
                 addMessage("Do you have any evidence (like a screenshot or document) to upload? (yes/no)", false);
+                setLastOptions(['yes', 'no']);
                 setConversationState('CONFIDENTIAL_AWAITING_EVIDENCE');
                 break;
              case 'CONFIDENTIAL_AWAITING_EVIDENCE':
@@ -516,21 +543,25 @@ export function InternalChatbot({ user }: { user: UserType }) {
     const lowerMessage = message.toLowerCase();
     
     // Check for new request
-    if(lowerMessage.includes('new request') || lowerMessage.includes('submit request')) {
-        const requestTypes = getWorkflows().map(w => `\`${w.id}\``).join(', ');
-        addMessage(`Sure, I can help with that. What type of request would you like to submit? You can say one of the following: ${requestTypes}`, false);
+    if(lowerMessage.includes('new request') || lowerMessage.includes('submit request') || lowerMessage === '1') {
+        const requestTypes = getWorkflows();
+        const numberedOptions = requestTypes.map((w, i) => `${i + 1}. ${w.title} (\`${w.id}\`)`).join('\n');
+        addMessage(`Sure, I can help with that. What type of request would you like to submit? You can say one of the following or enter the number:\n${numberedOptions}`, false);
+        setLastOptions(requestTypes.map(w => w.id));
         setConversationState('AWAITING_REQUEST_TYPE');
         return;
     }
     
     // Check for grievance/report
-    if (lowerMessage.includes('grievance')) {
-        const grievanceTypes = getGrievanceTypes().map(g => `- ${g.name}`).join('\n');
-        addMessage(`I can help with that. Which type of grievance would you like to file?\n${grievanceTypes}`, false);
+    if (lowerMessage.includes('grievance') || lowerMessage === '4') {
+        const grievanceTypes = getGrievanceTypes();
+        const numberedOptions = grievanceTypes.map((g, i) => `${i + 1}. ${g.name}`).join('\n');
+        addMessage(`I can help with that. Which type of grievance would you like to file? You can reply with the name or number.\n${numberedOptions}`, false);
+        setLastOptions(grievanceTypes.map(g => g.name));
         setConversationState('GRIEVANCE_AWAITING_TYPE');
         return;
     }
-    if (lowerMessage.includes('report harassment') || lowerMessage.includes('posh') || lowerMessage.includes('report ragging') || lowerMessage.includes('confidential report')) {
+    if (lowerMessage.includes('confidential') || lowerMessage === '5') {
         let type: GrievanceData['confidentialType'] = 'default';
         if(lowerMessage.includes('harassment')) type = 'harassment';
         if(lowerMessage.includes('posh')) type = 'posh';
@@ -543,7 +574,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
 
     // Check for notifications
-    if (lowerMessage.includes('notification')) {
+    if (lowerMessage.includes('notification') || lowerMessage === '3') {
         const notifications = getNotificationsForUser(user.email);
         const unread = notifications.filter(n => !n.read);
         if (unread.length === 0) {
@@ -568,7 +599,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
 
     // Check for request status
-    if (lowerMessage.includes('status') || lowerMessage.includes('requests')) {
+    if (lowerMessage.includes('status') || lowerMessage.includes('my request') || lowerMessage === '2') {
         const myRequests = getAllRequests().filter(req => req.studentId === user.email);
         if (myRequests.length === 0) {
             addMessage("You haven't submitted any requests yet.", false);
@@ -646,6 +677,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
             setGrievanceData(updatedGrievanceData);
             addMessage(`Attachment "${file.name}" has been added.`, false);
             addMessage("Would you like to submit this report anonymously? This means your name and user ID will not be attached to the report. (yes/no)", false);
+            setLastOptions(['yes', 'no']);
             setConversationState('CONFIDENTIAL_AWAITING_ANONYMOUS');
         } else {
             const updatedData = {
@@ -669,6 +701,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
             setGrievanceData(updatedData);
             addMessage("Okay, skipping the attachment.", false);
             addMessage("Would you like to submit this report anonymously? This means your name and user ID will not be attached to the report. (yes/no)", false);
+            setLastOptions(['yes', 'no']);
             setConversationState('CONFIDENTIAL_AWAITING_ANONYMOUS');
        } else {
             const updatedData = {
@@ -851,5 +884,3 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
-
-    
