@@ -561,7 +561,8 @@ export default function DeveloperPage() {
 
     const handleTabChange = (value: string) => {
         setActiveTab(value);
-        // Increment the key to force re-mounting of the component
+        // By changing the key, we force React to unmount the old component and mount a new one.
+        // This makes the component re-run its useEffect hooks, thus fetching fresh data.
         setComponentKey(prevKey => prevKey + 1);
     };
 
@@ -583,7 +584,7 @@ export default function DeveloperPage() {
                     <TabsTrigger value="database">Database</TabsTrigger>
                 </TabsList>
                 <TabsContent value="console" className="pt-6">
-                    <DeveloperConsole />
+                    <DeveloperConsole key={componentKey} />
                 </TabsContent>
                 <TabsContent value="surveys" className="pt-6">
                     <SurveysListPage key={componentKey} />
