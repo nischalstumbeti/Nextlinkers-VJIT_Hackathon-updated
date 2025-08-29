@@ -25,7 +25,7 @@ const LOCAL_STORAGE_KEYS = [
 ];
 
 
-export default function DatabaseViewerPage({ key: _key }: { key?: number }) {
+export default function DatabaseViewerPage() {
     const [storageData, setStorageData] = useState<Record<string, any>>({});
     const { toast } = useToast();
 

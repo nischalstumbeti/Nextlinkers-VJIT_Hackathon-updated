@@ -10,7 +10,7 @@ import { getFeedbackSurveys } from "@/lib/storage";
 import type { FeedbackSurvey } from "@/lib/data";
 import { PlusCircle, Edit } from "lucide-react";
 
-export default function SurveysListPage({ key: _key }: { key?: number }) {
+export default function SurveysListPage() {
     const [surveys, setSurveys] = useState<FeedbackSurvey[]>([]);
 
     useEffect(() => {

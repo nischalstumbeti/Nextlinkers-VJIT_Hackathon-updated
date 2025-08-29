@@ -11,7 +11,7 @@ import type { Staff, Student, FacultyMapping, User } from "@/lib/data";
 import { Save, UserPlus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-export default function FacultyMappingPage({ key: _key }: { key?: number }) {
+export default function FacultyMappingPage() {
     const [staff, setStaff] = useState<Staff[]>([]);
     const [students, setStudents] = useState<Student[]>([]);
     const [mappings, setMappings] = useState<FacultyMapping>({});
