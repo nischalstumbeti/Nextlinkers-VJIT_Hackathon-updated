@@ -106,7 +106,7 @@ const MarkdownContent = ({ content }: { content: string }) => {
                 const linkMatch = part.match(/\[(.*?)\]\((.*?)\)/);
                 if (linkMatch) {
                     const [, text, href] = linkMatch;
-                    return <Link key={index} href={href} className="text-primary underline hover:text-primary/80">{text}</Link>;
+                    return <a key={index} href={href} className="text-primary underline hover:text-primary/80" target="_blank" rel="noopener noreferrer">{text}</a>;
                 }
                 if (part.startsWith('`') && part.endsWith('`')) {
                     return <code key={index} className="px-1 py-0.5 bg-muted text-muted-foreground rounded-sm font-mono text-xs">{part.slice(1, -1)}</code>
@@ -313,7 +313,17 @@ export function InternalChatbot({ user }: { user: UserType }) {
             if (conversationState === 'APPROVAL_AWAITING_ID' && request && request.status === 'Pending') {
                  updatedApprovalData.requestToActOn = request;
                  setApprovalData(updatedApprovalData);
-                 addMessage(`You have selected request **${request.id}** from **${request.studentName}**. What action would you like to take?`, false, { actions: [ { label: 'Approve', action: 'approve' }, { label: 'Reject', action: 'reject' } ] });
+                 let details = `You have selected request **${request.id}** from **${request.studentName}**.\n\n`
+                 details += `**Type**: ${request.requestType}\n`;
+                 details += `**Reason**: ${request.reason || request.purpose || 'N/A'}\n`;
+                 if (request.dates) {
+                     details += `**Dates**: ${new Date(request.dates.from).toLocaleDateString()} to ${request.dates.to ? new Date(request.dates.to).toLocaleDateString() : ''}\n`;
+                 }
+                 if(request.attachmentUrl) {
+                    details += `[View Attachment](${request.attachmentUrl})\n\n`;
+                 }
+                 details += "What action would you like to take?"
+                 addMessage(details, false, { actions: [ { label: 'Approve', action: 'approve' }, { label: 'Reject', action: 'reject' } ] });
                  setConversationState('APPROVAL_AWAITING_ACTION');
                  return;
             }
@@ -557,6 +567,11 @@ export function InternalChatbot({ user }: { user: UserType }) {
                 }
                 if (lowerMessage === 'approve') {
                     updateRequest({ ...approvalData.requestToActOn, status: 'Approved' });
+                    saveNotification({
+                        message: `Your request ${approvalData.requestToActOn.id} (${approvalData.requestToActOn.requestType}) has been approved.`,
+                        targetUser: approvalData.requestToActOn.studentId,
+                        type: 'request_approved'
+                    });
                     addMessage(`Request **${approvalData.requestToActOn.id}** has been approved.`, false);
                     toast({ title: 'Request Approved' });
                     resetConversation();
@@ -574,6 +589,11 @@ export function InternalChatbot({ user }: { user: UserType }) {
                     break;
                 }
                 updateRequest({ ...approvalData.requestToActOn, status: 'Rejected', rejectionReason: message });
+                saveNotification({
+                    message: `Your request ${approvalData.requestToActOn.id} (${approvalData.requestToActOn.requestType}) has been rejected. Reason: ${message}`,
+                    targetUser: approvalData.requestToActOn.studentId,
+                    type: 'request_rejected'
+                });
                 addMessage(`Request **${approvalData.requestToActOn.id}** has been rejected.`, false);
                 toast({ title: 'Request Rejected' });
                 resetConversation();

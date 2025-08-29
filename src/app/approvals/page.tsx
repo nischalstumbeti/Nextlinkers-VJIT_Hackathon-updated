@@ -15,8 +15,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Check, X, Filter, Search, Calendar as CalendarIcon, FileText, ZoomIn, ZoomOut, RotateCcw, GitBranch, Phone, Mail, User } from "lucide-react"
-import type { ApprovalItem, UserRequest, Student, StudentProfile } from "@/lib/data";
-import { getAllRequests, updateRequest, getWorkflows, getStudentByEmail } from "@/lib/storage";
+import type { ApprovalItem, UserRequest, StudentProfile } from "@/lib/data";
+import { getAllRequests, updateRequest, getStudentByEmail, saveNotification } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -123,7 +123,7 @@ function RequestDetailsDialog({ request, children }: { request: UserRequest, chi
         }
     }, [request]);
 
-    const avatarFallback = student?.username.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
+    const avatarFallback = student?.username?.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
 
     return (
         <Dialog>
@@ -157,13 +157,31 @@ function RequestDetailsDialog({ request, children }: { request: UserRequest, chi
                                             </div>
                                         </div>
                                         <p><strong>Batch:</strong> {student.batch}</p>
-                                        <p><strong>Dept:</strong> {student.department.toUpperCase()}-{student.section}</p>
+                                        <p><strong>Dept:</strong> {student.department?.toUpperCase()}-{student.section}</p>
                                         <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {student.email}</p>
                                         <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {student.phone}</p>
                                     </>
                                 )}
                             </CardContent>
                         </Card>
+                         {request.attachmentUrl && (
+                             <Card>
+                                <CardHeader>
+                                    <CardTitle className="text-lg">Attachment</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <Dialog>
+                                        <DialogTrigger asChild>
+                                            <Button variant="outline" className="w-full">
+                                                <FileText className="mr-2" />
+                                                View Document
+                                            </Button>
+                                        </DialogTrigger>
+                                        <DocumentViewerModal request={request} />
+                                    </Dialog>
+                                </CardContent>
+                             </Card>
+                        )}
                     </div>
                     <div className="md:col-span-2 space-y-4 text-sm">
                         <p><strong>Purpose:</strong> {request.purpose || request.reason || 'N/A'}</p>
@@ -175,12 +193,7 @@ function RequestDetailsDialog({ request, children }: { request: UserRequest, chi
                         )}
                         <p><strong>Request Body:</strong></p>
                         <p className="p-2 bg-muted rounded-md text-muted-foreground whitespace-pre-wrap">{request.requestText || "No additional details provided."}</p>
-                        {request.attachmentUrl && (
-                            <p>
-                                <strong>Attachment: </strong> 
-                                <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{request.attachmentName}</a>
-                            </p>
-                        )}
+                        
                         <WorkflowStatus request={request} />
                     </div>
                 </div>
@@ -199,7 +212,7 @@ export default function ApprovalsPage() {
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("Pending"); // Default to Pending
   const [dateFilter, setDateFilter] = useState<DateRange | undefined>(undefined);
 
 
@@ -261,6 +274,13 @@ export default function ApprovalsPage() {
     };
 
     updateRequest(updatedRequest);
+    
+    // Send notification to the student
+    saveNotification({
+      message: `Your request ${request.id} (${request.requestType}) has been ${action.toLowerCase()}.${action === 'Rejected' && reason ? ` Reason: ${reason}` : ''}`,
+      targetUser: request.studentId,
+      type: action === 'Approved' ? 'request_approved' : 'request_rejected'
+    });
 
     // Refresh the main list and let the filter effect re-apply
     setAllRequests(prev => prev.map(r => r.id === updatedRequest.id ? updatedRequest : r));
@@ -349,10 +369,10 @@ export default function ApprovalsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Request History</CardTitle>
+          <CardTitle>Request Queue</CardTitle>
           <CardDescription>
             {filteredRequests.length > 0
-              ? "Requests matching your criteria are listed below."
+              ? `Displaying ${filteredRequests.length} requests matching your criteria.`
               : "No requests match your current filters."}
           </CardDescription>
         </CardHeader>
@@ -366,7 +386,6 @@ export default function ApprovalsPage() {
                   <TableHead>Type</TableHead>
                   <TableHead>Submitted On</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Details</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -380,15 +399,13 @@ export default function ApprovalsPage() {
                     <TableCell>
                         <Badge variant="outline" className={getStatusClass(request.status)}>{request.status}</Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right space-x-2">
                          <RequestDetailsDialog request={request}>
                              <Button variant="outline" size="sm">
                                 <FileText className="h-4 w-4 mr-1" />
                                 View Details
                             </Button>
                          </RequestDetailsDialog>
-                    </TableCell>
-                    <TableCell className="text-right space-x-2">
                        {request.status === 'Pending' ? (
                         <>
                          <AlertDialog>
@@ -447,9 +464,7 @@ export default function ApprovalsPage() {
                             </AlertDialogContent>
                           </AlertDialog>
                         </>
-                       ) : (
-                        <span className="text-xs text-muted-foreground italic">No actions available</span>
-                       )}
+                       ) : null}
                     </TableCell>
                   </TableRow>
                 ))}
