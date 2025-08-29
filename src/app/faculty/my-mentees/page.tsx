@@ -35,8 +35,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { getFacultyMappings, getAllStudents, getAllRequests, saveNotification, saveNotifications } from "@/lib/storage";
-import type { Student, UserRequest, GrievanceSubmission } from "@/lib/data";
+import { getFacultyMappings, getAllStudents, getAllRequests, saveNotification, saveNotifications, getStaffByEmail } from "@/lib/storage";
+import type { Staff, Student, UserRequest, GrievanceSubmission } from "@/lib/data";
 import { getStatusClass } from "@/lib/data";
 import { ChevronRight, MessageSquare, Send, User, Users } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
@@ -209,6 +209,7 @@ function MessageAllDialog({ mentees, onSendAll }: { mentees: Mentee[], onSendAll
 export default function MyMenteesPage() {
     const [mentees, setMentees] = useState<Mentee[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [advisor, setAdvisor] = useState<Staff | null>(null);
 
     useEffect(() => {
         const facultyEmail = localStorage.getItem("userEmail");
@@ -216,6 +217,9 @@ export default function MyMenteesPage() {
             setIsLoading(false);
             return;
         }
+
+        const facultyAdvisor = getStaffByEmail(facultyEmail);
+        setAdvisor(facultyAdvisor);
 
         const mappings = getFacultyMappings();
         const allStudents = getAllStudents();
@@ -235,7 +239,6 @@ export default function MyMenteesPage() {
             return myStudentGroups.has(groupKey);
         });
         
-        // Ensure uniqueness based on registration number
         const uniqueMentees = Array.from(new Map(myMenteesList.map(item => [item.regNo, item])).values());
 
         const myMenteesData = uniqueMentees.map(student => {
@@ -249,15 +252,17 @@ export default function MyMenteesPage() {
     }, []);
 
     const handleSendMessage = (menteeEmail: string, message: string) => {
+        const fullMessage = `A message from your Faculty Advisor, ${advisor?.name || 'Faculty Advisor'}: ${message}`;
         saveNotification({
-            message: message,
+            message: fullMessage,
             targetUser: menteeEmail
         });
     };
 
     const handleSendAll = (message: string) => {
+        const fullMessage = `A message from your Faculty Advisor, ${advisor?.name || 'Faculty Advisor'}: ${message}`;
         const notificationsToSend = mentees.map(mentee => ({
-            message: message,
+            message: fullMessage,
             targetUser: mentee.email
         }));
         saveNotifications(notificationsToSend);
