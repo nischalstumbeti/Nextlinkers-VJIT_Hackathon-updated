@@ -9,9 +9,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bot, User, Send, Sparkles, Wand2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { User as UserType } from "@/lib/data";
+import type { User as UserType, GrievanceType, GrievanceField } from "@/lib/data";
 import Link from 'next/link';
-import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveLoginHistory } from "@/lib/storage";
+import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import QRCode from 'qrcode';
 
@@ -49,6 +49,13 @@ type ConversationState =
     | 'ONDUTY_AWAITING_FROM_DATE'
     | 'ONDUTY_AWAITING_TO_DATE'
     | 'ONDUTY_AWAITING_ATTACHMENT'
+    // Grievance states
+    | 'GRIEVANCE_AWAITING_TYPE'
+    | 'GRIEVANCE_AWAITING_FIELD_INPUT'
+    | 'CONFIDENTIAL_AWAITING_PERSON'
+    | 'CONFIDENTIAL_AWAITING_DESCRIPTION'
+    | 'CONFIDENTIAL_AWAITING_EVIDENCE'
+    | 'CONFIDENTIAL_AWAITING_ANONYMOUS'
     ;
 
 interface NewRequestData {
@@ -56,6 +63,14 @@ interface NewRequestData {
     attachment?: string | null;
     attachmentName?: string;
     [key: string]: any;
+}
+
+interface GrievanceData {
+    grievanceType?: GrievanceType;
+    fieldIndex?: number;
+    answers?: Record<string, any>;
+    isConfidential?: boolean;
+    confidentialType?: 'harassment' | 'posh' | 'ragging' | 'default';
 }
 
 
@@ -94,6 +109,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
   // -- Conversational State --
   const [conversationState, setConversationState] = useState<ConversationState>('IDLE');
   const [newRequestData, setNewRequestData] = useState<NewRequestData>({});
+  const [grievanceData, setGrievanceData] = useState<GrievanceData>({});
   const { toast } = useToast();
   
 
@@ -105,6 +121,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const resetConversation = () => {
         setConversationState('IDLE');
         setNewRequestData({});
+        setGrievanceData({});
   }
   
   const proceedToConfirmation = (data: NewRequestData) => {
@@ -118,6 +135,18 @@ export function InternalChatbot({ user }: { user: UserType }) {
       if (data.bonafideRequestBody) summary += `- **Details**: ${data.bonafideRequestBody}\n`;
       if (data.eventName) summary += `- **Event**: ${data.eventName} at ${data.eventPlace}\n`;
       if (data.attachmentName) summary += `- **Attachment**: ${data.attachmentName}\n`;
+      if (data.isConfidential) {
+          summary = `- **Report Type**: ${data.grievanceTypeName}\n`
+          summary += `- **Person(s) Involved**: ${data.personInvolved}\n`;
+          summary += `- **Description**: ${data.description}\n`;
+          if(data.attachmentName) summary += `- **Evidence**: ${data.attachmentName}\n`;
+          summary += `- **Submitted Anonymously**: ${data.isAnonymous ? 'Yes' : 'No'}\n`;
+      } else if (data.grievanceType) {
+          summary = `- **Grievance Type**: ${data.grievanceType.name}\n`;
+          for(const [key, value] of Object.entries(data.answers || {})) {
+              summary += `- **${grievanceData.grievanceType?.fields.find(f=>f.id === key)?.label}**: ${value}\n`;
+          }
+      }
       
       addMessage(`Please confirm:\n${summary}\nIs this correct? (yes/no)`, false);
       setConversationState('AWAITING_CONFIRMATION');
@@ -154,9 +183,78 @@ export function InternalChatbot({ user }: { user: UserType }) {
     resetConversation();
   }
 
+   const confirmAndSubmitGrievance = (data: GrievanceData) => {
+       if (data.isConfidential) {
+            const reportTypes:any = {
+                harassment: { grievanceTypeName: 'Harassment Report', severity: 'critical' as const },
+                posh: { grievanceTypeName: 'POSH Report', severity: 'critical' as const },
+                ragging: { grievanceTypeName: 'Ragging Report', severity: 'critical' as const },
+                default: { grievanceTypeName: 'Confidential Report', severity: 'high' as const }
+            }
+            const reportDetails = reportTypes[data.confidentialType || 'default'];
+            const grievanceData: any = {
+                description: data.answers?.description,
+                personInvolved: data.answers?.personInvolved,
+            };
+            if (data.answers?.evidence) {
+                grievanceData.evidence = data.attachmentName;
+            }
+            saveGrievance({
+                id: `GRV-${Date.now()}`,
+                userId: data.answers?.isAnonymous ? undefined : user?.email,
+                userName: data.answers?.isAnonymous ? 'Anonymous' : user?.name,
+                grievanceTypeId: data.confidentialType || 'default',
+                grievanceTypeName: reportDetails.grievanceTypeName,
+                severity: reportDetails.severity,
+                status: "Submitted",
+                submittedAt: new Date().toISOString(),
+                data: grievanceData,
+                isAnonymous: data.answers?.isAnonymous,
+            });
+             toast({ title: "Report Submitted", description: "Your confidential report has been submitted."});
+             addMessage("Thank you. Your confidential report has been submitted.", false);
+
+       } else if (data.grievanceType) {
+            saveGrievance({
+                id: `GRV-${Date.now()}`,
+                userId: user.email,
+                userName: user.name,
+                grievanceTypeId: data.grievanceType.id,
+                grievanceTypeName: data.grievanceType.name,
+                severity: data.grievanceType.severity,
+                status: "Submitted",
+                submittedAt: new Date().toISOString(),
+                data: data.answers || {},
+                isAnonymous: false,
+            });
+            toast({ title: "Grievance Submitted", description: "Your grievance has been submitted for review."});
+            addMessage(`Your grievance regarding "${data.grievanceType.name}" has been submitted.`, false);
+       }
+       resetConversation();
+   }
+
+
+  const askNextGrievanceQuestion = (data: GrievanceData) => {
+        const { grievanceType, fieldIndex = 0 } = data;
+        if (grievanceType && fieldIndex < grievanceType.fields.length) {
+            const field = grievanceType.fields[fieldIndex];
+            let question = field.label;
+            if(field.type === 'select' && field.options) {
+                question += `\n\nPlease choose one of the following:\n- ${field.options.join('\n- ')}`;
+            }
+            addMessage(question, false);
+            setConversationState('GRIEVANCE_AWAITING_FIELD_INPUT');
+        } else {
+            // All questions asked, proceed to confirmation
+            proceedToConfirmation({ ...data });
+        }
+    };
+
+
   const handleStatefulResponse = async (message: string) => {
       const lowerMessage = message.toLowerCase();
-      let updatedData = { ...newRequestData };
+      let updatedRequestData = { ...newRequestData };
+      let updatedGrievanceData = { ...grievanceData };
       
       // Check for QR code request at any state
       if (message.toUpperCase().startsWith("REQ-")) {
@@ -182,8 +280,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'AWAITING_REQUEST_TYPE':
               const validTypes = getWorkflows().map(w => w.id);
               if (validTypes.includes(lowerMessage)) {
-                  updatedData = { requestType: lowerMessage };
-                  setNewRequestData(updatedData);
+                  updatedRequestData = { requestType: lowerMessage };
+                  setNewRequestData(updatedRequestData);
                   // Branch based on type
                   if (lowerMessage === 'leave') {
                       addMessage("Okay, a leave request. What's the reason for your leave?", false);
@@ -205,26 +303,26 @@ export function InternalChatbot({ user }: { user: UserType }) {
 
           // --- LEAVE FLOW ---
           case 'LEAVE_AWAITING_REASON':
-              updatedData.reason = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.reason = message;
+              setNewRequestData(updatedRequestData);
               addMessage("Thanks. What's the start date for your leave? (YYYY-MM-DD)", false);
               setConversationState('LEAVE_AWAITING_FROM_DATE');
               break;
           case 'LEAVE_AWAITING_FROM_DATE':
-              updatedData.dateFrom = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.dateFrom = message;
+              setNewRequestData(updatedRequestData);
               addMessage("And the end date? (YYYY-MM-DD)", false);
               setConversationState('LEAVE_AWAITING_TO_DATE');
               break;
           case 'LEAVE_AWAITING_TO_DATE':
-              updatedData.dateTo = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.dateTo = message;
+              setNewRequestData(updatedRequestData);
               addMessage("Would you like to add any other details or a message? (optional, you can say 'skip')", false);
               setConversationState('LEAVE_AWAITING_BODY');
               break;
           case 'LEAVE_AWAITING_BODY':
-              updatedData.requestText = lowerMessage === 'skip' ? '' : message;
-              setNewRequestData(updatedData);
+              updatedRequestData.requestText = lowerMessage === 'skip' ? '' : message;
+              setNewRequestData(updatedRequestData);
               addMessage("Would you like to add an attachment? This is optional. (yes/no/skip)", false);
               setConversationState('LEAVE_AWAITING_ATTACHMENT');
               break;
@@ -238,20 +336,20 @@ export function InternalChatbot({ user }: { user: UserType }) {
         
         // --- MEDICAL FLOW ---
           case 'MEDICAL_AWAITING_REASON':
-              updatedData.reason = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.reason = message;
+              setNewRequestData(updatedRequestData);
               addMessage("Okay. What is the start date of your medical leave? (YYYY-MM-DD)", false);
               setConversationState('MEDICAL_AWAITING_FROM_DATE');
               break;
           case 'MEDICAL_AWAITING_FROM_DATE':
-              updatedData.dateFrom = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.dateFrom = message;
+              setNewRequestData(updatedRequestData);
               addMessage("And the end date? (YYYY-MM-DD)", false);
               setConversationState('MEDICAL_AWAITING_TO_DATE');
               break;
            case 'MEDICAL_AWAITING_TO_DATE':
-              updatedData.dateTo = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.dateTo = message;
+              setNewRequestData(updatedRequestData);
               addMessage("A medical certificate is usually required. Do you want to upload one now? (yes/no/skip)", false);
               setConversationState('MEDICAL_AWAITING_ATTACHMENT');
               break;
@@ -265,57 +363,57 @@ export function InternalChatbot({ user }: { user: UserType }) {
 
         // --- BONAFIDE FLOW ---
           case 'BONAFIDE_AWAITING_PURPOSE':
-              updatedData.purpose = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.purpose = message;
+              setNewRequestData(updatedRequestData);
               addMessage("Got it. What is your parent/guardian's full name?", false);
               setConversationState('BONAFIDE_AWAITING_PARENT_NAME');
               break;
           case 'BONAFIDE_AWAITING_PARENT_NAME':
-              updatedData.parentName = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.parentName = message;
+              setNewRequestData(updatedRequestData);
               addMessage("And what is their relation to you? (e.g., S/o, D/o)", false);
               setConversationState('BONAFIDE_AWAITING_PARENT_RELATION');
               break;
           case 'BONAFIDE_AWAITING_PARENT_RELATION':
-              updatedData.parentRelation = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.parentRelation = message;
+              setNewRequestData(updatedRequestData);
               addMessage("Finally, are there any other specific details to include in the certificate? (optional, say 'skip')", false);
               setConversationState('BONAFIDE_AWAITING_DETAILS');
               break;
           case 'BONAFIDE_AWAITING_DETAILS':
-              updatedData.bonafideRequestBody = lowerMessage === 'skip' ? '' : message;
-              setNewRequestData(updatedData);
-              proceedToConfirmation(updatedData);
+              updatedRequestData.bonafideRequestBody = lowerMessage === 'skip' ? '' : message;
+              setNewRequestData(updatedRequestData);
+              proceedToConfirmation(updatedRequestData);
               break;
 
         // --- ON-DUTY FLOW ---
           case 'ONDUTY_AWAITING_REASON':
-              updatedData.reason = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.reason = message;
+              setNewRequestData(updatedRequestData);
               addMessage("Okay. What is the name of the event you attended/will attend?", false);
               setConversationState('ONDUTY_AWAITING_EVENT_NAME');
               break;
           case 'ONDUTY_AWAITING_EVENT_NAME':
-              updatedData.eventName = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.eventName = message;
+              setNewRequestData(updatedRequestData);
               addMessage("And where is the event taking place?", false);
               setConversationState('ONDUTY_AWAITING_EVENT_PLACE');
               break;
           case 'ONDUTY_AWAITING_EVENT_PLACE':
-              updatedData.eventPlace = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.eventPlace = message;
+              setNewRequestData(updatedRequestData);
               addMessage("What is the start date of the event? (YYYY-MM-DD)", false);
               setConversationState('ONDUTY_AWAITING_FROM_DATE');
               break;
           case 'ONDUTY_AWAITING_FROM_DATE':
-              updatedData.dateFrom = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.dateFrom = message;
+              setNewRequestData(updatedRequestData);
               addMessage("And the end date? (YYYY-MM-DD)", false);
               setConversationState('ONDUTY_AWAITING_TO_DATE');
               break;
           case 'ONDUTY_AWAITING_TO_DATE':
-              updatedData.dateTo = message;
-              setNewRequestData(updatedData);
+              updatedRequestData.dateTo = message;
+              setNewRequestData(updatedRequestData);
               addMessage("An attachment (like an event brochure or invitation) is often required. Do you want to upload one now? (yes/no/skip)", false);
               setConversationState('ONDUTY_AWAITING_ATTACHMENT');
               break;
@@ -326,12 +424,68 @@ export function InternalChatbot({ user }: { user: UserType }) {
                  handleSkipAttachment();
               }
               break;
+        
+        // --- GRIEVANCE FLOW ---
+            case 'GRIEVANCE_AWAITING_TYPE':
+                const types = getGrievanceTypes();
+                const selectedType = types.find(t => t.name.toLowerCase() === lowerMessage);
+                if (selectedType) {
+                    updatedGrievanceData.grievanceType = selectedType;
+                    updatedGrievanceData.fieldIndex = 0;
+                    updatedGrievanceData.answers = {};
+                    setGrievanceData(updatedGrievanceData);
+                    askNextGrievanceQuestion(updatedGrievanceData);
+                } else {
+                    addMessage("Sorry, I don't recognize that grievance type. Please select one from the list.", false);
+                }
+                break;
+            case 'GRIEVANCE_AWAITING_FIELD_INPUT':
+                const { grievanceType, fieldIndex = 0, answers = {} } = updatedGrievanceData;
+                if (grievanceType && fieldIndex < grievanceType.fields.length) {
+                    const field = grievanceType.fields[fieldIndex];
+                    answers[field.id] = message;
+                    const newIndex = fieldIndex + 1;
+                    const newData = { ...updatedGrievanceData, answers, fieldIndex: newIndex };
+                    setGrievanceData(newData);
+                    askNextGrievanceQuestion(newData);
+                }
+                break;
+
+        // --- CONFIDENTIAL REPORT FLOW ---
+            case 'CONFIDENTIAL_AWAITING_PERSON':
+                updatedGrievanceData.answers = { ...(updatedGrievanceData.answers || {}), personInvolved: message };
+                setGrievanceData(updatedGrievanceData);
+                addMessage("Thank you. Please describe the incident in detail, including date, time, and location if possible.", false);
+                setConversationState('CONFIDENTIAL_AWAITING_DESCRIPTION');
+                break;
+            case 'CONFIDENTIAL_AWAITING_DESCRIPTION':
+                updatedGrievanceData.answers = { ...(updatedGrievanceData.answers || {}), description: message };
+                setGrievanceData(updatedGrievanceData);
+                addMessage("Do you have any evidence (like a screenshot or document) to upload? (yes/no)", false);
+                setConversationState('CONFIDENTIAL_AWAITING_EVIDENCE');
+                break;
+             case 'CONFIDENTIAL_AWAITING_EVIDENCE':
+                if (lowerMessage === 'yes') {
+                    addMessage("Please use the button below to upload your file.", false);
+                } else {
+                    handleSkipAttachment(true); // isGrievance = true
+                }
+                break;
+            case 'CONFIDENTIAL_AWAITING_ANONYMOUS':
+                 updatedGrievanceData.answers = { ...(updatedGrievanceData.answers || {}), isAnonymous: lowerMessage === 'yes' };
+                 setGrievanceData(updatedGrievanceData);
+                 proceedToConfirmation({ ...updatedGrievanceData, isConfidential: true });
+                 break;
 
 
         // --- FINAL CONFIRMATION ---
           case 'AWAITING_CONFIRMATION':
                if (lowerMessage === 'yes') {
-                   confirmAndSubmit(newRequestData);
+                   if (newRequestData.requestType) {
+                       confirmAndSubmit(newRequestData);
+                   } else if (grievanceData.grievanceType || grievanceData.isConfidential) {
+                       confirmAndSubmitGrievance(grievanceData);
+                   }
               } else {
                    addMessage("Okay, I've cancelled the request. How can I help you?", false);
                    resetConversation();
@@ -357,6 +511,25 @@ export function InternalChatbot({ user }: { user: UserType }) {
         return;
     }
     
+    // Check for grievance/report
+    if (lowerMessage.includes('grievance')) {
+        const grievanceTypes = getGrievanceTypes().map(g => `- ${g.name}`).join('\n');
+        addMessage(`I can help with that. Which type of grievance would you like to file?\n${grievanceTypes}`, false);
+        setConversationState('GRIEVANCE_AWAITING_TYPE');
+        return;
+    }
+    if (lowerMessage.includes('report harassment') || lowerMessage.includes('posh') || lowerMessage.includes('report ragging') || lowerMessage.includes('confidential report')) {
+        let type: GrievanceData['confidentialType'] = 'default';
+        if(lowerMessage.includes('harassment')) type = 'harassment';
+        if(lowerMessage.includes('posh')) type = 'posh';
+        if(lowerMessage.includes('ragging')) type = 'ragging';
+        
+        setGrievanceData({ isConfidential: true, confidentialType: type, answers: {} });
+        addMessage(`I understand this is a sensitive matter. Your report will be confidential. First, please provide the name(s) of the person(s) involved.`, false);
+        setConversationState('CONFIDENTIAL_AWAITING_PERSON');
+        return;
+    }
+
     // Check for notifications
     if (lowerMessage.includes('notification')) {
         const notifications = getNotificationsForUser(user.email);
@@ -451,29 +624,50 @@ export function InternalChatbot({ user }: { user: UserType }) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const fileDataUrl = e.target?.result as string;
-        const updatedData = {
-          ...newRequestData,
-          attachment: fileDataUrl,
-          attachmentName: file.name,
-        };
-        setNewRequestData(updatedData);
-        addMessage(`Attachment "${file.name}" has been added.`, false);
-        // Move to final confirmation
-        proceedToConfirmation(updatedData);
+        
+        if(grievanceData.isConfidential) {
+             const updatedGrievanceData = {
+                ...grievanceData,
+                attachmentName: file.name,
+                answers: { ...grievanceData.answers, evidence: fileDataUrl }
+            };
+            setGrievanceData(updatedGrievanceData);
+            addMessage(`Attachment "${file.name}" has been added.`, false);
+            addMessage("Would you like to submit this report anonymously? This means your name and user ID will not be attached to the report. (yes/no)", false);
+            setConversationState('CONFIDENTIAL_AWAITING_ANONYMOUS');
+        } else {
+            const updatedData = {
+              ...newRequestData,
+              attachment: fileDataUrl,
+              attachmentName: file.name,
+            };
+            setNewRequestData(updatedData);
+            addMessage(`Attachment "${file.name}" has been added.`, false);
+            // Move to final confirmation
+            proceedToConfirmation(updatedData);
+        }
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleSkipAttachment = () => {
-    const updatedData = {
-      ...newRequestData,
-      attachment: null,
-      attachmentName: "",
-    };
-    setNewRequestData(updatedData);
-    addMessage("Okay, skipping the attachment.", false);
-    proceedToConfirmation(updatedData);
+  const handleSkipAttachment = (isGrievance = false) => {
+       if (isGrievance) {
+            const updatedData = { ...grievanceData, attachment: null, attachmentName: "" };
+            setGrievanceData(updatedData);
+            addMessage("Okay, skipping the attachment.", false);
+            addMessage("Would you like to submit this report anonymously? This means your name and user ID will not be attached to the report. (yes/no)", false);
+            setConversationState('CONFIDENTIAL_AWAITING_ANONYMOUS');
+       } else {
+            const updatedData = {
+                ...newRequestData,
+                attachment: null,
+                attachmentName: "",
+                };
+            setNewRequestData(updatedData);
+            addMessage("Okay, skipping the attachment.", false);
+            proceedToConfirmation(updatedData);
+       }
   };
 
 
@@ -519,7 +713,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }, 500);
   };
 
-  const isAwaitingAttachment = conversationState.endsWith('_AWAITING_ATTACHMENT');
+  const isAwaitingAttachment = conversationState.endsWith('_AWAITING_ATTACHMENT') || conversationState === 'CONFIDENTIAL_AWAITING_EVIDENCE';
 
   return (
     <>
@@ -591,7 +785,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                             <Upload className="mr-2 h-4 w-4" />
                             Upload File
                         </Button>
-                        <Button variant="outline" className="w-full" onClick={handleSkipAttachment}>
+                        <Button variant="outline" className="w-full" onClick={() => handleSkipAttachment(grievanceData.isConfidential)}>
                             Skip
                         </Button>
                         <input

@@ -272,6 +272,15 @@ export interface FaqItem {
     keywords: string[];
 }
 
+export const getGrievanceTypeName = (id: string) => {
+    switch(id) {
+        case 'harassment': return 'Harassment Report';
+        case 'posh': return 'POSH Report';
+        case 'ragging': return 'Ragging Report';
+        default: return 'Confidential Report';
+    }
+}
+
 
 export const getStatusClass = (status: UserRequest['status'] | IncidentStatus | WorkflowStep['status']) => {
     switch (status) {
