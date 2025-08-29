@@ -20,13 +20,29 @@ interface Message {
   isUser: boolean;
 }
 
-type ConversationState = 'IDLE' | 'COLLECTING_NEW_REQUEST' | 'AWAITING_REQUEST_TYPE' | 'AWAITING_REQUEST_REASON' | 'AWAITING_REQUEST_FROM_DATE' | 'AWAITING_REQUEST_TO_DATE' | 'AWAITING_REQUEST_CONFIRMATION';
+type ConversationState = 
+    | 'IDLE' 
+    | 'AWAITING_REQUEST_TYPE' 
+    | 'AWAITING_CONFIRMATION'
+    // Leave states
+    | 'LEAVE_AWAITING_REASON'
+    | 'LEAVE_AWAITING_FROM_DATE'
+    | 'LEAVE_AWAITING_TO_DATE'
+    // Bonafide states
+    | 'BONAFIDE_AWAITING_PURPOSE'
+    | 'BONAFIDE_AWAITING_PARENT_NAME'
+    | 'BONAFIDE_AWAITING_PARENT_RELATION'
+    | 'BONAFIDE_AWAITING_DETAILS'
+    // On-Duty states
+    | 'ONDUTY_AWAITING_REASON'
+    | 'ONDUTY_AWAITING_EVENT_NAME'
+    | 'ONDUTY_AWAITING_EVENT_PLACE'
+    | 'ONDUTY_AWAITING_FROM_DATE'
+    | 'ONDUTY_AWAITING_TO_DATE'
+    ;
 
 interface NewRequestData {
     requestType?: string;
-    reason?: string;
-    dateFrom?: string;
-    dateTo?: string;
     [key: string]: any;
 }
 
@@ -42,7 +58,7 @@ const MarkdownContent = ({ content }: { content: string }) => {
                     const [, text, href] = match;
                     return <Link key={index} href={href} className="text-primary underline hover:text-primary/80">{text}</Link>;
                 }
-                return part;
+                return part.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
             })}
         </>
     );
@@ -66,59 +82,152 @@ export function InternalChatbot({ user }: { user: UserType }) {
       const newMessage = { id: `${isUser ? 'user' : 'bot'}-${Date.now()}`, text, isUser };
       setMessages(prev => [...prev, newMessage]);
   }
+  
+  const resetConversation = () => {
+        setConversationState('IDLE');
+        setNewRequestData({});
+  }
 
   const handleStatefulResponse = (message: string) => {
       const lowerMessage = message.toLowerCase();
+      let updatedData = { ...newRequestData };
       
       switch(conversationState) {
           case 'AWAITING_REQUEST_TYPE':
               const validTypes = getWorkflows().map(w => w.id);
               if (validTypes.includes(lowerMessage)) {
-                  setNewRequestData({ requestType: lowerMessage });
-                  addMessage("Great. What is the reason for this request?", false);
-                  setConversationState('AWAITING_REQUEST_REASON');
+                  updatedData = { requestType: lowerMessage };
+                  setNewRequestData(updatedData);
+                  // Branch based on type
+                  if (lowerMessage === 'leave') {
+                      addMessage("Okay, a leave request. What's the reason for your leave?", false);
+                      setConversationState('LEAVE_AWAITING_REASON');
+                  } else if (lowerMessage === 'bonafide') {
+                      addMessage("For a bonafide certificate, what is the purpose? (e.g., Passport, Visa, Loan)", false);
+                      setConversationState('BONAFIDE_AWAITING_PURPOSE');
+                  } else if (lowerMessage === 'on-duty') {
+                      addMessage("Got it, an on-duty request. What is the reason for this request?", false);
+                      setConversationState('ONDUTY_AWAITING_REASON');
+                  }
+                  // ToDo: Add other request types like 'medical' and 'other'
               } else {
                   addMessage("I don't recognize that request type. Please choose from: " + validTypes.join(', '), false);
               }
               break;
-          case 'AWAITING_REQUEST_REASON':
-              setNewRequestData(prev => ({ ...prev, reason: message }));
-              addMessage("Got it. What's the start date? (YYYY-MM-DD)", false);
-              setConversationState('AWAITING_REQUEST_FROM_DATE');
+
+          // --- LEAVE FLOW ---
+          case 'LEAVE_AWAITING_REASON':
+              updatedData.reason = message;
+              setNewRequestData(updatedData);
+              addMessage("Thanks. What's the start date for your leave? (YYYY-MM-DD)", false);
+              setConversationState('LEAVE_AWAITING_FROM_DATE');
               break;
-          case 'AWAITING_REQUEST_FROM_DATE':
-              setNewRequestData(prev => ({ ...prev, dateFrom: message }));
+          case 'LEAVE_AWAITING_FROM_DATE':
+              updatedData.dateFrom = message;
+              setNewRequestData(updatedData);
               addMessage("And the end date? (YYYY-MM-DD)", false);
-              setConversationState('AWAITING_REQUEST_TO_DATE');
+              setConversationState('LEAVE_AWAITING_TO_DATE');
               break;
-          case 'AWAITING_REQUEST_TO_DATE':
-              const finalData = { ...newRequestData, dateTo: message };
-              setNewRequestData(finalData);
-              addMessage(`Please confirm: You want to submit a **${finalData.requestType}** request for **"${finalData.reason}"** from **${finalData.dateFrom}** to **${finalData.dateTo}**. Is this correct? (yes/no)`, false);
-              setConversationState('AWAITING_REQUEST_CONFIRMATION');
+          case 'LEAVE_AWAITING_TO_DATE':
+              updatedData.dateTo = message;
+              setNewRequestData(updatedData);
+              addMessage(`Please confirm:\n- **Type**: Leave\n- **Reason**: ${updatedData.reason}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n\nIs this correct? (yes/no)`, false);
+              setConversationState('AWAITING_CONFIRMATION');
               break;
-          case 'AWAITING_REQUEST_CONFIRMATION':
+        
+        // --- BONAFIDE FLOW ---
+          case 'BONAFIDE_AWAITING_PURPOSE':
+              updatedData.purpose = message;
+              setNewRequestData(updatedData);
+              addMessage("Got it. What is your parent/guardian's full name?", false);
+              setConversationState('BONAFIDE_AWAITING_PARENT_NAME');
+              break;
+          case 'BONAFIDE_AWAITING_PARENT_NAME':
+              updatedData.parentName = message;
+              setNewRequestData(updatedData);
+              addMessage("And what is their relation to you? (e.g., S/o, D/o)", false);
+              setConversationState('BONAFIDE_AWAITING_PARENT_RELATION');
+              break;
+          case 'BONAFIDE_AWAITING_PARENT_RELATION':
+              updatedData.parentRelation = message;
+              setNewRequestData(updatedData);
+              addMessage("Finally, are there any other specific details to include in the certificate?", false);
+              setConversationState('BONAFIDE_AWAITING_DETAILS');
+              break;
+          case 'BONAFIDE_AWAITING_DETAILS':
+              updatedData.bonafideRequestBody = message;
+              setNewRequestData(updatedData);
+              addMessage(`Please confirm:\n- **Type**: Bonafide Certificate\n- **Purpose**: ${updatedData.purpose}\n- **Parent/Guardian**: ${updatedData.parentName} (${updatedData.parentRelation})\n\nIs this correct? (yes/no)`, false);
+              setConversationState('AWAITING_CONFIRMATION');
+              break;
+
+        // --- ON-DUTY FLOW ---
+          case 'ONDUTY_AWAITING_REASON':
+              updatedData.reason = message;
+              setNewRequestData(updatedData);
+              addMessage("Okay. What is the name of the event you attended/will attend?", false);
+              setConversationState('ONDUTY_AWAITING_EVENT_NAME');
+              break;
+          case 'ONDUTY_AWAITING_EVENT_NAME':
+              updatedData.eventName = message;
+              setNewRequestData(updatedData);
+              addMessage("And where is the event taking place?", false);
+              setConversationState('ONDUTY_AWAITING_EVENT_PLACE');
+              break;
+          case 'ONDUTY_AWAITING_EVENT_PLACE':
+              updatedData.eventPlace = message;
+              setNewRequestData(updatedData);
+              addMessage("What is the start date of the event? (YYYY-MM-DD)", false);
+              setConversationState('ONDUTY_AWAITING_FROM_DATE');
+              break;
+          case 'ONDUTY_AWAITING_FROM_DATE':
+              updatedData.dateFrom = message;
+              setNewRequestData(updatedData);
+              addMessage("And the end date? (YYYY-MM-DD)", false);
+              setConversationState('ONDUTY_AWAITING_TO_DATE');
+              break;
+          case 'ONDUTY_AWAITING_TO_DATE':
+              updatedData.dateTo = message;
+              setNewRequestData(updatedData);
+              addMessage(`Please confirm:\n- **Type**: On-Duty\n- **Event**: ${updatedData.eventName} at ${updatedData.eventPlace}\n- **From**: ${updatedData.dateFrom}\n- **To**: ${updatedData.dateTo}\n\nIs this correct? (yes/no)`, false);
+              setConversationState('AWAITING_CONFIRMATION');
+              break;
+
+
+        // --- FINAL CONFIRMATION ---
+          case 'AWAITING_CONFIRMATION':
                if (lowerMessage === 'yes') {
                   const requestId = `REQ-${Date.now().toString().slice(-6)}`;
-                  saveRequest({
+                  
+                  const requestToSave = {
                       id: requestId,
                       studentId: user.email,
                       studentName: user.name,
-                      status: 'Pending',
+                      status: 'Pending' as const,
                       createdAt: new Date().toISOString(),
                       updatedAt: new Date().toISOString(),
                       requestType: newRequestData.requestType!,
-                      reason: newRequestData.reason!,
-                      dates: { from: new Date(newRequestData.dateFrom!), to: new Date(newRequestData.dateTo!) },
-                      workflow: getWorkflows().find(wf => wf.id === newRequestData.requestType)?.steps.map(step => ({ role: step, status: 'Not Started' })) || [],
-                  });
-                   addMessage(`Your request **${requestId}** has been submitted!`, false);
-                   toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
+                      workflow: getWorkflows().find(wf => wf.id === newRequestData.requestType)?.steps.map(step => ({ role: step, status: 'Not Started' as const })) || [],
+                      // Add all the collected data
+                      ...newRequestData
+                  };
+
+                  // Remap date fields if they exist
+                  if(newRequestData.dateFrom && newRequestData.dateTo) {
+                      requestToSave.dates = { from: new Date(newRequestData.dateFrom), to: new Date(newRequestData.dateTo) };
+                  }
+                  // Remap bonafide text
+                  if(newRequestData.bonafideRequestBody) {
+                      requestToSave.requestText = newRequestData.bonafideRequestBody;
+                  }
+
+                  saveRequest(requestToSave);
+                  addMessage(`Your request **${requestId}** has been submitted! You can check its status by asking "what's the status of my requests?".`, false);
+                  toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been successfully submitted for approval.`});
               } else {
                    addMessage("Okay, I've cancelled the request. How can I help you?", false);
               }
-              setConversationState('IDLE');
-              setNewRequestData({});
+              resetConversation();
               break;
 
           case 'IDLE':
@@ -134,8 +243,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
     
     // Check for new request
     if(lowerMessage.includes('new request') || lowerMessage.includes('submit request')) {
-        const requestTypes = getWorkflows().map(w => w.id).join(', ');
-        addMessage(`Sure, I can help with that. What type of request would you like to submit? (${requestTypes})`, false);
+        const requestTypes = getWorkflows().map(w => `\`${w.id}\``).join(', ');
+        addMessage(`Sure, I can help with that. What type of request would you like to submit? You can say one of the following: ${requestTypes}`, false);
         setConversationState('AWAITING_REQUEST_TYPE');
         return;
     }
@@ -183,9 +292,9 @@ export function InternalChatbot({ user }: { user: UserType }) {
         const requestType = workflows.find(wf => lowerMessage.includes(wf.id));
 
         if (requestType) {
-            addMessage(`The approval workflow for a **${requestType.title}** is: ${requestType.steps.join(' -> ')}. The SLA for this request is ${requestType.sla} days.`, false);
+            addMessage(`The approval workflow for a **${requestType.title}** is: ${requestType.steps.join(' → ')}. The SLA for this request is ${requestType.sla} days.`, false);
         } else {
-            const workflowList = workflows.map(wf => `- **${wf.title}**: ${wf.steps.join(' -> ')}`).join('\n');
+            const workflowList = workflows.map(wf => `- **${wf.title}**: ${wf.steps.join(' → ')}`).join('\n');
             addMessage(`I can provide details about specific workflows. Which one are you interested in?\nHere are the available workflows:\n${workflowList}`, false);
         }
         return;
@@ -281,7 +390,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                     </Avatar>
                     <div 
                         className={cn(
-                            "rounded-2xl p-3 text-sm shadow-md", 
+                            "rounded-2xl p-3 text-sm shadow-md whitespace-pre-wrap", 
                              message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
                         )}
                     >

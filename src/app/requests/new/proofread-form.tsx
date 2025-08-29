@@ -259,7 +259,7 @@ export function ProofreadForm() {
                  {studentProfile && studentProfile.current && (
                     <>
                         <p><strong>Reg. No:</strong> {studentProfile.current.regNo}</p>
-                        <p><strong>Faculty Advisor:</strong> {facultyAdvisor?.current.name || 'Not Assigned'}</p>
+                        <p><strong>Faculty Advisor:</strong> {facultyAdvisor?.current?.name || 'Not Assigned'}</p>
                         <p><strong>Phone:</strong> {studentProfile.current.phone}</p>
                     </>
                  )}
