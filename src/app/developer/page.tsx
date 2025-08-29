@@ -80,6 +80,7 @@ function DeveloperConsole() {
     { id: 'medical', title: "Medical Claim Workflow", steps: ['Admin', 'Accounts Department'], sla: 3 },
     { id: 'on-duty', title: "On-Duty Request Workflow", steps: ['Faculty Advisor', 'HOD'], sla: 2 },
     { id: 'bonafide', title: "Bonafide Certificate Workflow", steps: ['Certification Officer'], sla: 7 },
+    { id: 'grievance', title: "Grievance Redressal Workflow", steps: ['Faculty Advisor', 'HOD', 'Dean'], sla: 14 },
     { id: 'other', title: "Other Request Workflow", steps: ['Admin'], sla: 7 }
   ];
   const [workflows, setWorkflows] = useState<Workflow[]>(initialWorkflows);
@@ -543,7 +544,7 @@ function DeveloperConsole() {
             </DialogHeader>
             {selectedWorkflow && (
                 <WorkflowConfigurator
-                    workflow={selectedWorkflow}
+                    workflow={workflow}
                     onSave={handleSaveWorkflow}
                 />
             )}
@@ -606,5 +607,7 @@ export default function DeveloperPage() {
         </div>
     );
 }
+
+    
 
     

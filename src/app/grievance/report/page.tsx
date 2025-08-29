@@ -14,8 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { AlertTriangle, Send, Loader2, Upload } from "lucide-react";
-import { saveGrievance, getUserByEmail } from "@/lib/storage";
-import type { User } from "@/lib/data";
+import { saveGrievance, getUserByEmail, getStudentByEmail, getFacultyMappings, saveNotification, getStaffByEmail } from "@/lib/storage";
+import type { User, Student } from "@/lib/data";
 import { Label } from "@/components/ui/label";
 
 const reportSchema = z.object({
@@ -53,6 +53,7 @@ export default function ReportGrievancePage() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const [currentUser, setCurrentUser] = useState<User | null>(null);
+    const [studentProfile, setStudentProfile] = useState<Student | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [attachmentName, setAttachmentName] = useState("");
 
@@ -63,6 +64,10 @@ export default function ReportGrievancePage() {
         const email = localStorage.getItem("userEmail");
         if (email) {
             setCurrentUser(getUserByEmail(email));
+            const student = getStudentByEmail(email);
+            if(student) {
+                setStudentProfile(student);
+            }
         }
     }, []);
 
@@ -103,8 +108,9 @@ export default function ReportGrievancePage() {
             grievanceData.evidence = attachmentName;
         }
 
+        const grievanceId = `GRV-${Date.now()}`;
         saveGrievance({
-            id: `GRV-${Date.now()}`,
+            id: grievanceId,
             userId: values.isAnonymous ? undefined : currentUser?.email,
             userName: values.isAnonymous ? 'Anonymous' : currentUser?.name,
             grievanceTypeId: reportTypeKey,
@@ -115,6 +121,24 @@ export default function ReportGrievancePage() {
             data: grievanceData,
             isAnonymous: values.isAnonymous
         });
+
+        // Notify Faculty Advisor if the user is a student
+        if (studentProfile) {
+            const mappings = getFacultyMappings();
+            const groupKey = `${studentProfile.department.toUpperCase()}-${studentProfile.section}`;
+            const advisorMapping = mappings[groupKey];
+            if (advisorMapping?.facultyId) {
+                const advisor = getStaffByEmail(advisorMapping.facultyId);
+                if(advisor) {
+                    saveNotification({
+                        message: `A sensitive report (${reportDetails.grievanceTypeName}) has been filed by a student you advise.`,
+                        targetUser: advisor.email,
+                        type: 'security_report',
+                    });
+                }
+            }
+        }
+
 
         toast({
             title: "Grievance Report Submitted",
@@ -226,3 +250,5 @@ export default function ReportGrievancePage() {
         </div>
     );
 }
+
+    
