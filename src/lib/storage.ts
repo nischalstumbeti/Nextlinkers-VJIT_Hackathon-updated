@@ -66,7 +66,7 @@ const getItem = <T>(key: string, defaultValue: T): T => {
             // This is the fallback for handling legacy unencrypted data.
             return JSON.parse(storedValue);
         } catch (jsonError) {
-             console.error(`Failed to parse stored value for key "${key}".`, jsonError);
+             console.error(`Failed to parse stored value for key "${key}"`, jsonError);
              return defaultValue;
         }
     }
@@ -86,41 +86,30 @@ const setItem = <T>(key: string, value: T) => {
 // === User Functions ===
 
 const initializeDefaultUsers = () => {
-    const defaultUsers: User[] = [];
-    const defaultPassword = "123";
+    const developerRole = 'developer';
+    const developerDetails = roleDetails[developerRole];
+    
+    const defaultUsers: User[] = [
+      {
+        name: developerDetails.name,
+        email: developerDetails.email,
+        password: "123",
+        role: developerRole,
+        defaultRole: developerRole,
+        allowedRoles: Object.keys(roleDetails).map(r => r as User['role'])
+      }
+    ];
 
-    Object.entries(roleDetails).forEach(([roleKey, userDetails]) => {
-        const userRole = roleKey as User['role'];
-        const isDeveloper = userRole === 'developer';
-        
-        let allowedRoles: User['role'][];
-        if (isDeveloper) {
-             allowedRoles = Object.keys(roleDetails).map(r => r as User['role']
-             ).concat(['hod', 'dean', 'certification_officer']);
-        } else {
-            allowedRoles = [userRole];
-        }
-
-
-        defaultUsers.push({
-            name: userDetails.name,
-            email: userDetails.email,
-            password: defaultPassword,
-            role: userRole,
-            defaultRole: userRole,
-            allowedRoles: [...new Set(allowedRoles)], // Ensure uniqueness
-        });
-    });
     setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v10', 'true');
+    localStorage.setItem('users_initialized_v11', 'true'); // Incremented version to ensure re-initialization
     return defaultUsers;
 };
 
 export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
     let users = getItem<User[]>(USERS_KEY, []);
-    // This now serves as the central, one-time initialization for default users.
-    if (users.length === 0 && !localStorage.getItem('users_initialized_v10')) {
+    // This now serves as the central, one-time initialization for the developer user.
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v11')) {
         return initializeDefaultUsers();
     }
     return users;
@@ -128,7 +117,7 @@ export const getAllUsers = (): User[] => {
 
 export const getUserByEmail = (email: string): User | null => {
     const users = getAllUsers();
-    return users.find(u => u.email === email) || null;
+    return users.find(u => u.email.toLowerCase() === email.toLowerCase()) || null;
 }
 
 export const saveUser = (user: User) => {

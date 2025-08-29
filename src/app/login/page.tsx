@@ -1,18 +1,16 @@
 
-
 "use client";
 
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, User, KeyRound, ArrowRight, LogIn, Shield } from "lucide-react";
+import { Briefcase, User, KeyRound, LogIn } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getUserByEmail, saveLoginHistory, getAllUsers, getBranding } from "@/lib/storage";
-import { roleDetails } from "@/components/user-nav";
-import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/data";
-
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -54,31 +52,31 @@ function setCookie(name: string, value: string, days: number) {
 export default function LoginPage() {
   const [isClient, setIsClient] = useState(false);
   const [branding, setBranding] = useState({ name: 'NetLink', hotline: '1-800-123-4567' });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
-    // This triggers the default user creation in storage if it hasn't happened yet.
     getAllUsers(); 
     setBranding(getBranding());
   }, []);
 
-  const handleLogin = (role: Role) => {
-      const userDetails = roleDetails[role];
-      const user = getUserByEmail(userDetails.email);
+  const handleLogin = () => {
+      const user = getUserByEmail(email);
       const logDetails = generateLogDetails();
       
-      if (user) {
-          localStorage.setItem("userRole", role);
+      if (user && user.password === password) {
+          localStorage.setItem("userRole", user.role);
           localStorage.setItem("userEmail", user.email);
           setCookie("userEmail", user.email, 7);
-          setCookie("userRole", role, 7);
+          setCookie("userRole", user.role, 7);
 
           saveLoginHistory({
               ...logDetails,
               status: 'Success',
-              activity: `User logged in as ${role}.`,
+              activity: `User logged in as ${user.role}.`,
               api: 'POST /api/auth/login',
               userId: user.role,
               userEmail: user.email,
@@ -89,15 +87,15 @@ export default function LoginPage() {
            saveLoginHistory({
               ...logDetails,
               status: 'Failed',
-              activity: `Failed login attempt for role: ${role}.`,
+              activity: `Failed login attempt for email: ${email}.`,
               api: 'POST /api/auth/login',
               userId: 'unknown',
-              userEmail: userDetails.email,
+              userEmail: email,
           });
           toast({
               variant: "destructive",
               title: "Login Failed",
-              description: `Could not find user data for role: ${role}.`,
+              description: "Invalid email or password.",
           });
       }
   };
@@ -118,27 +116,41 @@ export default function LoginPage() {
         </div>
       </header>
       <main className="flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-md space-y-6">
+        <div className="w-full max-w-sm space-y-6">
             <Card className="animate-in fade-in-50 duration-500">
               <CardHeader className="text-center">
-                <CardTitle className="text-3xl font-headline">One-Click Login</CardTitle>
-                <CardDescription>Select a role to instantly log in for testing.</CardDescription>
+                <CardTitle className="text-3xl font-headline">Welcome Back</CardTitle>
+                <CardDescription>Enter your credentials to sign in.</CardDescription>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {Object.entries(roleDetails).map(([role, details]) => (
-                     <Button 
-                        key={role} 
-                        variant="outline" 
-                        className="p-6 justify-start text-base hover:bg-accent hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
-                        onClick={() => handleLogin(role as Role)}
-                     >
-                        <Shield className="mr-3 h-5 w-5" />
-                        <div className="flex flex-col items-start">
-                            <span className="font-semibold capitalize">{role.replace(/_/g, ' ')}</span>
-                        </div>
-                    </Button>
-                  ))}
+              <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                      <Label htmlFor="email"><User className="inline-block mr-2 h-4 w-4" />Email</Label>
+                      <Input 
+                        id="email" 
+                        type="email" 
+                        placeholder="user@netlink.edu" 
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                  </div>
+                   <div className="space-y-2">
+                      <Label htmlFor="password"><KeyRound className="inline-block mr-2 h-4 w-4" />Password</Label>
+                      <Input 
+                        id="password" 
+                        type="password" 
+                        placeholder="********"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
+                      />
+                  </div>
               </CardContent>
+              <CardFooter>
+                  <Button className="w-full" onClick={handleLogin}>
+                    <LogIn className="mr-2 h-4 w-4" />
+                    Sign In
+                  </Button>
+              </CardFooter>
             </Card>
         </div>
       </main>
