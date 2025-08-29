@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Briefcase, LogIn } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { getAllUsers, getBranding, saveLoginHistory, getUserByEmail } from "@/lib/storage";
+import { getAllUsers, getBranding, saveLoginHistory } from "@/lib/storage";
 import type { Role, User as UserType } from "@/lib/data";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const generateLogDetails = () => {
     const ips = ['192.168.1.10', '10.0.0.5', '172.16.0.20', '203.0.113.45', '198.51.100.1'];
@@ -52,54 +51,47 @@ function setCookie(name: string, value: string, days: number) {
 export default function LoginPage() {
   const [isClient, setIsClient] = useState(false);
   const [branding, setBranding] = useState({ name: 'NetLink', hotline: '1-800-123-4567' });
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [allUsers, setAllUsers] = useState<UserType[]>([]);
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
-    getAllUsers(); 
+    setAllUsers(getAllUsers()); 
     setBranding(getBranding());
   }, []);
 
-  const handleLogin = (event: React.FormEvent) => {
-    event.preventDefault();
-    const user = getUserByEmail(email);
+  const handleLogin = (user: UserType) => {
     const logDetails = generateLogDetails();
     
-    if (user && user.password === password) {
-        localStorage.setItem("userRole", user.role);
-        localStorage.setItem("userEmail", user.email);
-        setCookie("userEmail", user.email, 7);
-        setCookie("userRole", user.role, 7);
+    localStorage.setItem("userRole", user.role);
+    localStorage.setItem("userEmail", user.email);
+    setCookie("userEmail", user.email, 7);
+    setCookie("userRole", user.role, 7);
 
-        saveLoginHistory({
-            ...logDetails,
-            status: 'Success',
-            activity: `User logged in as ${user.role}.`,
-            api: 'POST /api/auth/login',
-            userId: user.userId,
-            userEmail: user.email,
-        });
+    saveLoginHistory({
+        ...logDetails,
+        status: 'Success',
+        activity: `User logged in as ${user.role} via selection.`,
+        api: 'POST /api/auth/select',
+        userId: user.userId,
+        userEmail: user.email,
+    });
 
-        router.push("/");
-    } else {
-         saveLoginHistory({
-            ...logDetails,
-            status: 'Failed',
-            activity: `Failed login attempt for email: ${email}.`,
-            api: 'POST /api/auth/login',
-            userId: user?.userId || 'unknown',
-            userEmail: email,
-        });
-        toast({
-            variant: "destructive",
-            title: "Login Failed",
-            description: "Invalid email or password. Please try again.",
-        });
-    }
+    router.push("/");
   };
+  
+  const groupedUsers = useMemo(() => {
+    return allUsers.reduce((acc, user) => {
+        const role = user.role.replace(/_/g, ' ');
+        if (!acc[role]) {
+            acc[role] = [];
+        }
+        acc[role].push(user);
+        return acc;
+    }, {} as Record<string, UserType[]>);
+  }, [allUsers]);
+
 
   if (!isClient) {
     return null;
@@ -116,50 +108,50 @@ export default function LoginPage() {
           <span className="text-sm font-body text-muted-foreground">Support Hotline: {branding.hotline}</span>
         </div>
       </header>
-      <main className="flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-sm space-y-6">
-            <Card className="animate-in fade-in-50 duration-500">
-              <CardHeader className="text-center">
-                <CardTitle className="text-3xl font-headline">Account Login</CardTitle>
-                <CardDescription>Enter your credentials to access your account.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleLogin} className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="email">Email ID</Label>
-                        <Input 
-                            id="email" 
-                            type="email" 
-                            placeholder="user@netlink.edu" 
-                            required 
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input 
-                            id="password" 
-                            type="password" 
-                            placeholder="********" 
-                            required 
-                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                        />
-                    </div>
-                    <Button type="submit" className="w-full">
-                        <LogIn className="mr-2 h-4 w-4" />
-                        Log In
-                    </Button>
-                </form>
-              </CardContent>
-              <CardFooter>
-                 <p className="text-xs text-muted-foreground">Only authorized users can log in. Contact an admin if you need an account.</p>
-              </CardFooter>
-            </Card>
+      <main className="flex-1 container mx-auto p-4 sm:p-6 lg:p-8">
+        <div className="w-full max-w-4xl mx-auto space-y-6">
+            <div className="text-center">
+                <h1 className="text-3xl font-headline font-bold">Select a User to Log In</h1>
+                <p className="text-muted-foreground">For testing purposes, click any user to log in as them.</p>
+            </div>
+            
+            {Object.entries(groupedUsers).map(([role, users]) => (
+                <Card key={role}>
+                    <CardHeader>
+                        <CardTitle className="capitalize font-headline">{role}s</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {users.map(user => {
+                            const avatarFallback = user.name.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
+                            return (
+                                <button key={user.email} onClick={() => handleLogin(user)} className="text-left w-full p-0 m-0">
+                                    <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors flex items-center gap-3 w-full h-full">
+                                        <Avatar>
+                                            <AvatarImage src={`https://placehold.co/40x40.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
+                                            <AvatarFallback>{avatarFallback}</AvatarFallback>
+                                        </Avatar>
+                                        <div>
+                                            <p className="font-semibold">{user.name}</p>
+                                            <p className="text-xs text-muted-foreground">{user.email}</p>
+                                        </div>
+                                    </div>
+                                </button>
+                            )
+                        })}
+                    </CardContent>
+                </Card>
+            ))}
+             {allUsers.length === 0 && (
+                <Card>
+                    <CardContent className="p-8 text-center text-muted-foreground">
+                        <p>No users found. The default 'developer' and 'admin' accounts should be created automatically.</p>
+                        <p>If they are missing, there might have been an initialization error.</p>
+                    </CardContent>
+                </Card>
+            )}
         </div>
       </main>
-      <footer className="p-4 border-t bg-card">
+      <footer className="p-4 border-t bg-card mt-auto">
         <div className="container mx-auto text-center text-sm text-muted-foreground">
           &copy; {new Date().getFullYear()} {branding.name}. All Rights Reserved.
         </div>
