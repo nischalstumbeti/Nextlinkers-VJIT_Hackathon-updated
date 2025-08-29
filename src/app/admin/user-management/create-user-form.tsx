@@ -275,7 +275,28 @@ export function CreateUserForm() {
             <div className="grid md:grid-cols-2 gap-6 pt-4 border-t mt-6">
                  <FormField control={form.control} name="empCode" render={({ field }) => ( <FormItem> <FormLabel>Employee Code</FormLabel> <FormControl> <Input placeholder="e.g., F0123" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField control={form.control} name="designation" render={({ field }) => ( <FormItem> <FormLabel>Designation</FormLabel> <FormControl> <Input placeholder="e.g., Professor" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
-                 <FormField control={form.control} name="department" render={({ field }) => ( <FormItem> <FormLabel>Department</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger> <SelectValue placeholder="Select Department" /> </SelectTrigger> </FormControl> <SelectContent> <SelectItem value="cse">Computer Science</SelectItem> <SelectItem value="ece">Electronics</SelectItem> <SelectItem value="mech">Mechanical</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )}/>
+                 <FormField 
+                    control={form.control} 
+                    name="department" 
+                    render={({ field }) => ( 
+                        <FormItem> 
+                            <FormLabel>Department</FormLabel> 
+                            <Select onValueChange={field.onChange} defaultValue={field.value}> 
+                                <FormControl> 
+                                    <SelectTrigger> 
+                                        <SelectValue placeholder="Select Department" /> 
+                                    </SelectTrigger> 
+                                </FormControl> 
+                                <SelectContent> 
+                                    <SelectItem value="cse">Computer Science</SelectItem> 
+                                    <SelectItem value="ece">Electronics</SelectItem> 
+                                    <SelectItem value="mech">Mechanical</SelectItem> 
+                                </SelectContent> 
+                            </Select> 
+                            <FormMessage /> 
+                        </FormItem> 
+                    )}
+                 />
                  <FormField control={form.control} name="school" render={({ field }) => ( <FormItem> <FormLabel>School</FormLabel> <FormControl> <Input placeholder="e.g., School of Engineering" {...field} /> </FormControl> <FormMessage /> </FormItem> )}/>
                  <FormField
                     control={form.control}
@@ -315,3 +336,5 @@ export function CreateUserForm() {
     </Form>
   )
 }
+
+    
