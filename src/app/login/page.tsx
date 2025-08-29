@@ -14,6 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { FaqChatbot } from "@/components/faq-chatbot";
 
 const generateLogDetails = () => {
     const ips = ['103.58.12.19', '49.36.128.45', '157.32.98.101', '203.0.113.45', '198.51.100.1'];
@@ -126,7 +127,7 @@ export default function LoginPage() {
                         <div>
                             <h3 className="text-sm font-semibold">{notif.title}</h3>
                             <p className="text-xs text-muted-foreground">{notif.message}</p>
-                            <p className="text-xs text-muted-foreground/80 mt-1">{new Date(notif.createdAt).toLocaleDateString()}</p>
+                            <p className="text-xs text-muted-foreground/80 mt-1">{new Date(notif.createdAt).toLocaleString()}</p>
                         </div>
                     </div>
                 ))}
@@ -228,6 +229,7 @@ export default function LoginPage() {
                     </Button>
                 </CardFooter>
             </Card>
+            <FaqChatbot />
         </div>
     </div>
   );
