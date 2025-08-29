@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -37,14 +36,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getFacultyMappings, getAllStudents, getAllRequests, saveNotification, saveNotifications, getStaffByEmail } from "@/lib/storage";
-import type { Staff, Student, UserRequest, GrievanceSubmission } from "@/lib/data";
+import type { Staff, Student, UserRequest, GrievanceSubmission, StudentProfile } from "@/lib/data";
 import { getStatusClass } from "@/lib/data";
 import { ChevronRight, MessageSquare, Send, User, Users } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Label } from "@/components/ui/label";
 
-interface Mentee extends Student {
+interface Mentee extends StudentProfile {
     requests: UserRequest[];
     grievances: GrievanceSubmission[];
 }
@@ -164,7 +163,7 @@ function MenteeDetailsDialog({ mentee, onSendMessage }: { mentee: Mentee, onSend
                     </div>
                 </div>
             </DialogFooter>
-        </DialogContent>
+         </DialogContent>
     );
 }
 
@@ -236,16 +235,16 @@ export default function MyMenteesPage() {
         });
         
         const myMenteesList = allStudents.filter(student => {
-            const groupKey = `${student.department.toUpperCase()}-${student.section}`;
+            const groupKey = `${student.current.department.toUpperCase()}-${student.current.section}`;
             return myStudentGroups.has(groupKey);
         });
         
-        const uniqueMentees = Array.from(new Map(myMenteesList.map(item => [item.regNo, item])).values());
+        const uniqueMentees = Array.from(new Map(myMenteesList.map(item => [item.current.regNo, item])).values());
 
         const myMenteesData = uniqueMentees.map(student => {
             const studentRequests = allRequests.filter(req => req.studentId === student.email);
             const studentGrievances = allGrievances.filter(g => g.userId === student.email && !g.isAnonymous);
-            return { ...student, requests: studentRequests, grievances: studentGrievances };
+            return { ...student.current, requests: studentRequests, grievances: studentGrievances };
         });
 
         setMentees(myMenteesData);
@@ -254,17 +253,15 @@ export default function MyMenteesPage() {
 
     const handleSendMessage = (menteeEmail: string, message: string) => {
         saveNotification({
-            message: message,
+            message: `A message from your Faculty Advisor, ${advisor?.current.name || 'Faculty Advisor'}: ${message}`,
             targetUser: menteeEmail,
-            senderName: advisor?.name || 'Faculty Advisor',
         });
     };
 
     const handleSendAll = (message: string) => {
         const notificationsToSend = mentees.map(mentee => ({
-            message: message,
+            message: `A message from your Faculty Advisor, ${advisor?.current.name || 'Faculty Advisor'}: ${message}`,
             targetUser: mentee.email,
-            senderName: advisor?.name || 'Faculty Advisor',
         }));
         saveNotifications(notificationsToSend);
     }
@@ -337,3 +334,5 @@ export default function MyMenteesPage() {
         </div>
     );
 }
+
+    
