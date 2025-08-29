@@ -50,18 +50,17 @@ export default function MyMenteesPage() {
         const allRequests = getAllRequests();
         const allGrievances: GrievanceSubmission[] = JSON.parse(localStorage.getItem('netlink_grievance_submissions') || '[]');
 
-        const myMenteeEmails: string[] = [];
-        const myStudentGroups: string[] = [];
+        const myStudentGroups = new Set<string>();
 
         Object.entries(mappings).forEach(([groupKey, mapping]) => {
             if (mapping.facultyId === facultyEmail) {
-                myStudentGroups.push(groupKey);
+                myStudentGroups.add(groupKey);
             }
         });
         
         const myMenteesData = allStudents.filter(student => {
             const groupKey = `${student.department.toUpperCase()}-${student.section}`;
-            return myStudentGroups.includes(groupKey);
+            return myStudentGroups.has(groupKey);
         }).map(student => {
             const studentRequests = allRequests.filter(req => req.studentId === student.email);
             const studentGrievances = allGrievances.filter(g => g.userId === student.email && !g.isAnonymous);
@@ -93,7 +92,7 @@ export default function MyMenteesPage() {
                 mentees.map(mentee => {
                     const avatarFallback = mentee.username.split(' ').map(n => n[0]).join('').toUpperCase() || 'S';
                     return (
-                    <Card key={mentee.email}>
+                    <Card key={mentee.regNo}>
                         <CardHeader className="flex flex-row items-center gap-4 space-y-0">
                              <Avatar className="h-16 w-16">
                                 <AvatarImage src={mentee.photoUrl || `https://placehold.co/64x64.png?text=${avatarFallback}`} data-ai-hint="person portrait" />
