@@ -103,7 +103,18 @@ const allMenuItems: MenuItem[] = [
         { href: "/my-feedback", label: "My Submissions", roles: ['student', 'faculty'] },
     ]
   },
-  { href: "/grievance", label: "Grievance", icon: AlertOctagon, roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'] },
+  { 
+    href: "/grievance", 
+    label: "Grievance", 
+    icon: AlertOctagon, 
+    roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'],
+    isSubMenu: true,
+    subMenuItems: [
+        { href: "/grievance", label: "General Grievance", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'] },
+        { href: "/grievance/report?type=harassment", label: "Report Harassment", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'] },
+        { href: "/grievance/report?type=posh", label: "Report POSH", roles: ['student', 'faculty', 'developer', 'admin', 'auditor', 'hod', 'dean', 'certification_officer'] },
+    ]
+  },
   { 
     href: "/admin", 
     label: "Admin", 
@@ -123,7 +134,7 @@ const allMenuItems: MenuItem[] = [
     label: "Developer", 
     icon: Code, 
     roles: ['developer'],
-    isSubMenu: false, // Changed to false as it's now a single page with tabs
+    isSubMenu: false, // Changed to false as it's a single page with tabs
   },
 ];
 
@@ -213,5 +224,3 @@ export function MainNav() {
     </SidebarMenu>
   );
 }
-
-    

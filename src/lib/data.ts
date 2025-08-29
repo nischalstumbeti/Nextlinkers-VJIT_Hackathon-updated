@@ -221,14 +221,15 @@ export interface GrievanceType {
 
 export interface GrievanceSubmission {
     id: string;
-    userId: string;
-    userName: string;
+    userId?: string; // Optional for anonymous
+    userName?: string; // Optional for anonymous
     grievanceTypeId: string;
     grievanceTypeName: string;
     severity: GrievanceType['severity'];
     status: 'Submitted' | 'In-Review' | 'Resolved';
     submittedAt: string;
     data: Record<string, any>; // Key-value pairs from the dynamic form
+    isAnonymous: boolean;
 }
 
 
@@ -254,7 +255,3 @@ export const getSlaClass = (sla: string) => {
     if (sla.toLowerCase().includes('on time')) return 'text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-900/20 dark:border-green-800';
     return 'bg-secondary text-secondary-foreground';
 };
-
-    
-
-    
