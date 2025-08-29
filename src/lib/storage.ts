@@ -426,7 +426,7 @@ export const getAllStudents = (): Student[] => {
 
 export const getStudentByEmail = (email: string): Student | null => {
     const students = getAllStudents();
-    return students.find(s => s.email === email) || null;
+    return students.find(s => s.email.toLowerCase() === email.toLowerCase()) || null;
 }
 
 export const saveStudent = (newStudent: Omit<Student, 'photoUrl'> & { photoUrl?: string }) => {
@@ -459,7 +459,3 @@ export const getFacultyMappings = (): FacultyMapping => {
 export const saveFacultyMappings = (mappings: FacultyMapping) => {
     setItem(FACULTY_MAPPING_KEY, mappings);
 };
-
-    
-
-    

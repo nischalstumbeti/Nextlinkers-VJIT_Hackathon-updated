@@ -22,7 +22,8 @@ export function DocumentViewer({ request }: { request: UserRequest | null }) {
     }
     if (request) {
         // Correctly fetch student details using the studentId from the request, which is their email.
-        setStudentDetails(getStudentByEmail(request.studentId));
+        const student = getStudentByEmail(request.studentId);
+        setStudentDetails(student);
     }
   }, [request]);
 
