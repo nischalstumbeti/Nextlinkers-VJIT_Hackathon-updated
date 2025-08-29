@@ -43,7 +43,6 @@ import Image from "next/image";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { WorkflowStatus } from "@/components/workflow-status";
-import { WorkflowConfigurator, type Workflow } from "@/app/developer/workflow-configurator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 
@@ -197,8 +196,6 @@ export default function ApprovalsPage() {
   const [userRole, setUserRole] = useState<keyof typeof roleDetails | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const { toast } = useToast();
-  const [isWorkflowDialogOpen, setIsWorkflowDialogOpen] = useState(false);
-  const [selectedRequestForWorkflow, setSelectedRequestForWorkflow] = useState<UserRequest | null>(null);
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState("");
@@ -276,34 +273,6 @@ export default function ApprovalsPage() {
     if (action === 'Rejected') {
       setRejectionReason(""); // Reset reason after submission
     }
-  };
-
-   const handleSaveWorkflow = (workflow: Workflow) => {
-    if (!selectedRequestForWorkflow) return;
-    const approver = userRole ? roleDetails[userRole] : { name: "System" };
-    
-    const updatedRequest = { ...selectedRequestForWorkflow };
-    updatedRequest.workflow = workflow.steps.map(step => ({ role: step, status: 'Not Started' }));
-    
-    // Add history log
-    if (!updatedRequest.workflowHistory) {
-      updatedRequest.workflowHistory = [];
-    }
-    updatedRequest.workflowHistory.push({
-      timestamp: new Date().toISOString(),
-      changedBy: approver.name,
-      changeDescription: `Workflow updated to: ${workflow.steps.join(' -> ')}`
-    });
-    
-    updateRequest(updatedRequest);
-    setAllRequests(prev => prev.map(r => r.id === updatedRequest.id ? updatedRequest : r));
-    
-    toast({
-        title: "Workflow Updated",
-        description: `The approval workflow for request ${updatedRequest.id} has been modified.`
-    });
-    setIsWorkflowDialogOpen(false);
-    setSelectedRequestForWorkflow(null);
   };
   
   return (
@@ -493,27 +462,6 @@ export default function ApprovalsPage() {
           )}
         </CardContent>
       </Card>
-      <Dialog open={isWorkflowDialogOpen} onOpenChange={setIsWorkflowDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-                <DialogTitle>Configure Workflow for {selectedRequestForWorkflow?.id}</DialogTitle>
-                <DialogDescription>
-                    Modify the approval sequence for this specific request. This change will be logged.
-                </DialogDescription>
-            </DialogHeader>
-            {selectedRequestForWorkflow && (
-                <WorkflowConfigurator
-                    workflow={{
-                        id: selectedRequestForWorkflow.requestType,
-                        title: selectedRequestForWorkflow.requestType,
-                        steps: selectedRequestForWorkflow.workflow?.map(s => s.role) || [],
-                        sla: getWorkflows().find(w => w.id === selectedRequestForWorkflow.requestType)?.sla || 7,
-                    }}
-                    onSave={handleSaveWorkflow}
-                />
-            )}
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -7,11 +8,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle } from "lucide-react";
+import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { User as UserType, GrievanceType, GrievanceField } from "@/lib/data";
+import type { User as UserType, GrievanceType, GrievanceField, UserRequest } from "@/lib/data";
 import Link from 'next/link';
-import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail, getFacultyMappings } from "@/lib/storage";
+import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail, getFacultyMappings, updateRequest } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import QRCode from 'qrcode';
 
@@ -20,6 +21,7 @@ interface Message {
   text: string;
   isUser: boolean;
   qrCodeDataUrl?: string;
+  actions?: { label: string; action: string }[];
 }
 
 type ConversationState = 
@@ -56,6 +58,10 @@ type ConversationState =
     | 'CONFIDENTIAL_AWAITING_DESCRIPTION'
     | 'CONFIDENTIAL_AWAITING_EVIDENCE'
     | 'CONFIDENTIAL_AWAITING_ANONYMOUS'
+    // Approval states
+    | 'APPROVAL_AWAITING_ID'
+    | 'APPROVAL_AWAITING_ACTION'
+    | 'APPROVAL_AWAITING_REJECTION_REASON'
     ;
 
 interface NewRequestData {
@@ -71,6 +77,10 @@ interface GrievanceData {
     answers?: Record<string, any>;
     isConfidential?: boolean;
     confidentialType?: 'harassment' | 'posh' | 'ragging' | 'default';
+}
+
+interface ApprovalData {
+    requestToActOn?: UserRequest;
 }
 
 const initialActions = [
@@ -123,12 +133,13 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const [conversationState, setConversationState] = useState<ConversationState>('IDLE');
   const [newRequestData, setNewRequestData] = useState<NewRequestData>({});
   const [grievanceData, setGrievanceData] = useState<GrievanceData>({});
+  const [approvalData, setApprovalData] = useState<ApprovalData>({});
   const [lastOptions, setLastOptions] = useState<string[]>([]);
   const { toast } = useToast();
   
 
-  const addMessage = (text: string, isUser: boolean, qrCodeDataUrl?: string) => {
-      const newMessage = { id: `${isUser ? 'user' : 'bot'}-${Date.now()}-${Math.random()}`, text, isUser, qrCodeDataUrl };
+  const addMessage = (text: string, isUser: boolean, options?: { qrCodeDataUrl?: string; actions?: { label: string; action: string }[] }) => {
+      const newMessage = { id: `${isUser ? 'user' : 'bot'}-${Date.now()}-${Math.random()}`, text, isUser, ...options };
       setMessages(prev => [...prev, newMessage]);
   }
   
@@ -136,6 +147,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
         setConversationState('IDLE');
         setNewRequestData({});
         setGrievanceData({});
+        setApprovalData({});
         setLastOptions([]);
         // After a small delay, show the initial options again
         setTimeout(() => {
@@ -167,8 +179,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
           }
       }
       
-      addMessage(`Please confirm:\n${summary}\nIs this correct? (yes/no)`, false);
-      setLastOptions(['yes', 'no']);
+      addMessage(`Please confirm:\n${summary}\nIs this correct?`, false, { actions: [ { label: 'Yes, Submit', action: 'yes' }, { label: 'No, Cancel', action: 'no' } ]});
       setConversationState('AWAITING_CONFIRMATION');
   }
 
@@ -294,10 +305,19 @@ export function InternalChatbot({ user }: { user: UserType }) {
       
       let updatedRequestData = { ...newRequestData };
       let updatedGrievanceData = { ...grievanceData };
+      let updatedApprovalData = { ...approvalData };
       
       // Check for QR code request at any state
       if (message.toUpperCase().startsWith("REQ-")) {
             const request = getRequestById(message.toUpperCase());
+            if (conversationState === 'APPROVAL_AWAITING_ID' && request && request.status === 'Pending') {
+                 updatedApprovalData.requestToActOn = request;
+                 setApprovalData(updatedApprovalData);
+                 addMessage(`You have selected request **${request.id}** from **${request.studentName}**. What action would you like to take?`, false, { actions: [ { label: 'Approve', action: 'approve' }, { label: 'Reject', action: 'reject' } ] });
+                 setConversationState('APPROVAL_AWAITING_ACTION');
+                 return;
+            }
+
             if (request && request.status === 'Approved' && request.signatureId) {
                 const qrData = JSON.stringify({
                     requestId: request.id,
@@ -306,7 +326,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                     signatureId: request.signatureId,
                 });
                 const dataUrl = await QRCode.toDataURL(qrData);
-                addMessage(`Here is the QR code for your approved request **${request.id}**:`, false, dataUrl);
+                addMessage(`Here is the QR code for your approved request **${request.id}**:`, false, { qrCodeDataUrl: dataUrl });
             } else if (request) {
                 addMessage(`Sorry, a QR code is not available for request **${request.id}** because its status is **${request.status}**.`, false);
             } else {
@@ -366,8 +386,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'LEAVE_AWAITING_BODY':
               updatedRequestData.requestText = lowerMessage === 'skip' ? '' : message;
               setNewRequestData(updatedRequestData);
-              addMessage("Would you like to add an attachment? This is optional. (yes/no/skip)", false);
-              setLastOptions(['yes', 'no', 'skip']);
+              addMessage("Would you like to add an attachment? This is optional.", false, { actions: [ { label: 'Yes, Upload', action: 'yes' }, { label: 'No, Skip', action: 'no' } ]});
               setConversationState('LEAVE_AWAITING_ATTACHMENT');
               break;
           case 'LEAVE_AWAITING_ATTACHMENT':
@@ -394,8 +413,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
            case 'MEDICAL_AWAITING_TO_DATE':
               updatedRequestData.dateTo = message;
               setNewRequestData(updatedRequestData);
-              addMessage("A medical certificate is usually required. Do you want to upload one now? (yes/no/skip)", false);
-              setLastOptions(['yes', 'no', 'skip']);
+              addMessage("A medical certificate is usually required. Do you want to upload one now?", false, { actions: [ { label: 'Yes, Upload', action: 'yes' }, { label: 'No, Skip', action: 'no' } ]});
               setConversationState('MEDICAL_AWAITING_ATTACHMENT');
               break;
            case 'MEDICAL_AWAITING_ATTACHMENT':
@@ -463,8 +481,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
           case 'ONDUTY_AWAITING_TO_DATE':
               updatedRequestData.dateTo = message;
               setNewRequestData(updatedRequestData);
-              addMessage("An attachment (like an event brochure or invitation) is often required. Do you want to upload one now? (yes/no/skip)", false);
-              setLastOptions(['yes', 'no', 'skip']);
+              addMessage("An attachment (like an event brochure or invitation) is often required. Do you want to upload one now?", false, { actions: [ { label: 'Yes, Upload', action: 'yes' }, { label: 'No, Skip', action: 'no' } ]});
               setConversationState('ONDUTY_AWAITING_ATTACHMENT');
               break;
           case 'ONDUTY_AWAITING_ATTACHMENT':
@@ -511,8 +528,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
             case 'CONFIDENTIAL_AWAITING_DESCRIPTION':
                 updatedGrievanceData.answers = { ...(updatedGrievanceData.answers || {}), description: message };
                 setGrievanceData(updatedGrievanceData);
-                addMessage("Do you have any evidence (like a screenshot or document) to upload? (yes/no)", false);
-                setLastOptions(['yes', 'no']);
+                addMessage("Do you have any evidence (like a screenshot or document) to upload?", false, { actions: [ { label: 'Yes, Upload', action: 'yes' }, { label: 'No, Skip', action: 'no' } ]});
                 setConversationState('CONFIDENTIAL_AWAITING_EVIDENCE');
                 break;
              case 'CONFIDENTIAL_AWAITING_EVIDENCE':
@@ -528,6 +544,41 @@ export function InternalChatbot({ user }: { user: UserType }) {
                  proceedToConfirmation({ ...updatedGrievanceData, isConfidential: true });
                  break;
 
+        // --- APPROVAL FLOW ---
+            case 'APPROVAL_AWAITING_ID':
+                // This state is now handled by the general REQ- ID check at the top
+                addMessage("Please provide a valid Request ID (e.g., REQ-123456) to take action.", false);
+                break;
+            case 'APPROVAL_AWAITING_ACTION':
+                if (!approvalData.requestToActOn) {
+                    addMessage("Something went wrong. Please start over.", false);
+                    resetConversation();
+                    break;
+                }
+                if (lowerMessage === 'approve') {
+                    updateRequest({ ...approvalData.requestToActOn, status: 'Approved' });
+                    addMessage(`Request **${approvalData.requestToActOn.id}** has been approved.`, false);
+                    toast({ title: 'Request Approved' });
+                    resetConversation();
+                } else if (lowerMessage === 'reject') {
+                    addMessage("Please provide a reason for the rejection.", false);
+                    setConversationState('APPROVAL_AWAITING_REJECTION_REASON');
+                } else {
+                    addMessage("Please choose either 'Approve' or 'Reject'.", false, { actions: [ { label: 'Approve', action: 'approve' }, { label: 'Reject', action: 'reject' } ] });
+                }
+                break;
+            case 'APPROVAL_AWAITING_REJECTION_REASON':
+                if (!approvalData.requestToActOn) {
+                    addMessage("Something went wrong. Please start over.", false);
+                    resetConversation();
+                    break;
+                }
+                updateRequest({ ...approvalData.requestToActOn, status: 'Rejected', rejectionReason: message });
+                addMessage(`Request **${approvalData.requestToActOn.id}** has been rejected.`, false);
+                toast({ title: 'Request Rejected' });
+                resetConversation();
+                break;
+
 
         // --- FINAL CONFIRMATION ---
           case 'AWAITING_CONFIRMATION':
@@ -538,7 +589,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                        confirmAndSubmitGrievance(grievanceData);
                    }
               } else {
-                   addMessage("Okay, I've cancelled the request. How can I help you?", false);
+                   addMessage("Okay, I've cancelled the operation. How can I help you?", false);
                    resetConversation();
               }
               break;
@@ -666,18 +717,19 @@ export function InternalChatbot({ user }: { user: UserType }) {
 
     // Faculty-specific commands
     if(user.role === 'faculty' || user.allowedRoles?.includes('faculty')) {
-        if(lowerMessage.includes('approval')) {
+        if(lowerMessage.includes('approval') || lowerMessage === '6') {
             const pending = getAllRequests().filter(r => r.status === 'Pending');
             if(pending.length === 0) {
                 addMessage("There are currently no requests pending approval.", false);
             } else {
-                const approvalList = pending.map(r => `- **${r.id}** (${r.requestType}) from ${r.studentName}`).join('\n');
-                addMessage(`Here are the requests pending approval:\n${approvalList}\n\nYou can take action on these from the [Approvals page](/approvals).`, false);
+                const approvalList = pending.map(r => `- **${r.id}**: ${r.requestType} from ${r.studentName}`).join('\n');
+                addMessage(`Here are the requests pending your approval:\n${approvalList}\n\nTo take action, please type the Request ID.`, false);
+                setConversationState('APPROVAL_AWAITING_ID');
             }
             return;
         }
 
-        if(lowerMessage.includes('mentees')) {
+        if(lowerMessage.includes('mentees') || lowerMessage === '7') {
             const mappings = getFacultyMappings();
             const myMentees = Object.entries(mappings).filter(([, mapping]) => mapping.facultyId === user.email).map(([groupKey]) => groupKey);
             if(myMentees.length === 0) {
@@ -721,8 +773,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
             };
             setGrievanceData(updatedGrievanceData);
             addMessage(`Attachment "${file.name}" has been added.`, false);
-            addMessage("Would you like to submit this report anonymously? This means your name and user ID will not be attached to the report. (yes/no)", false);
-            setLastOptions(['yes', 'no']);
+            addMessage("Would you like to submit this report anonymously? This means your name and user ID will not be attached to the report.", false, { actions: [ { label: 'Yes, Submit Anonymously', action: 'yes' }, { label: 'No, Submit with My Name', action: 'no' } ] });
             setConversationState('CONFIDENTIAL_AWAITING_ANONYMOUS');
         } else {
             const updatedData = {
@@ -745,8 +796,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
             const updatedData = { ...grievanceData, attachment: null, attachmentName: "" };
             setGrievanceData(updatedData);
             addMessage("Okay, skipping the attachment.", false);
-            addMessage("Would you like to submit this report anonymously? This means your name and user ID will not be attached to the report. (yes/no)", false);
-            setLastOptions(['yes', 'no']);
+            addMessage("Would you like to submit this report anonymously? This means your name and user ID will not be attached to the report.", false, { actions: [ { label: 'Yes, Submit Anonymously', action: 'yes' }, { label: 'No, Submit with My Name', action: 'no' } ] });
             setConversationState('CONFIDENTIAL_AWAITING_ANONYMOUS');
        } else {
             const updatedData = {
@@ -760,8 +810,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
        }
   };
 
-  const handleActionClick = (action: () => string) => {
-    handleSend(action());
+  const handleActionClick = (action: string) => {
+    handleSend(action);
   }
 
 
@@ -841,23 +891,36 @@ export function InternalChatbot({ user }: { user: UserType }) {
                 {messages.map((message, index) => (
                   <div key={message.id} 
                     className={cn(
-                        "flex items-start gap-3 max-w-[85%] animate-in fade-in-25 slide-in-from-bottom-4 duration-300", 
-                        message.isUser ? "ml-auto flex-row-reverse" : "mr-auto"
+                        "flex flex-col items-start gap-3 max-w-[85%] animate-in fade-in-25 slide-in-from-bottom-4 duration-300", 
+                        message.isUser ? "ml-auto items-end" : "mr-auto"
                     )}
                     style={{animationDelay: `${index * 50}ms`}}
                   >
-                    <Avatar className={cn("h-8 w-8 shadow-sm shrink-0", message.isUser ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground")}>
-                        <AvatarFallback>{message.isUser ? <User size={18}/> : <Bot size={18}/>}</AvatarFallback>
-                    </Avatar>
-                    <div 
-                        className={cn(
-                            "rounded-2xl p-3 text-sm shadow-md whitespace-pre-wrap", 
-                             message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
-                        )}
-                    >
-                      <MarkdownContent content={message.text} />
-                       {message.qrCodeDataUrl && <img src={message.qrCodeDataUrl} alt="QR Code" className="mt-2 rounded-lg bg-white p-1" />}
+                    <div className={cn("flex items-start gap-3", message.isUser ? "flex-row-reverse" : "flex-row")}>
+                        <Avatar className={cn("h-8 w-8 shadow-sm shrink-0", message.isUser ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground")}>
+                            <AvatarFallback>{message.isUser ? <User size={18}/> : <Bot size={18}/>}</AvatarFallback>
+                        </Avatar>
+                        <div 
+                            className={cn(
+                                "rounded-2xl p-3 text-sm shadow-md whitespace-pre-wrap", 
+                                message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
+                            )}
+                        >
+                        <MarkdownContent content={message.text} />
+                        {message.qrCodeDataUrl && <img src={message.qrCodeDataUrl} alt="QR Code" className="mt-2 rounded-lg bg-white p-1" />}
+                        </div>
                     </div>
+                     {message.actions && (
+                        <div className="flex flex-wrap gap-2 mt-2" style={{marginLeft: message.isUser ? 'auto' : '2.75rem'}}>
+                            {message.actions.map((action, i) => (
+                                <Button key={i} size="sm" variant="outline" onClick={() => handleActionClick(action.action)} className="bg-background/80">
+                                    {action.action === 'approve' && <CheckCircle className="mr-2 h-4 w-4 text-green-500" />}
+                                    {action.action === 'reject' && <XCircle className="mr-2 h-4 w-4 text-red-500" />}
+                                    {action.label}
+                                </Button>
+                            ))}
+                        </div>
+                    )}
                   </div>
                 ))}
                  {isBotTyping && (
@@ -876,26 +939,15 @@ export function InternalChatbot({ user }: { user: UserType }) {
                 )}
                  {showInitialActions && !isBotTyping && (
                     <div className="space-y-2 animate-in fade-in-50 duration-500">
-                        {initialActions.map((action) => (
+                        {[...initialActions, ...(isFaculty ? facultyActions : [])].map((action, index) => (
                             <Button 
                                 key={action.id} 
                                 variant="outline" 
                                 className="w-full justify-start h-auto py-2"
-                                onClick={() => handleActionClick(action.action)}
+                                onClick={() => handleActionClick(action.action())}
                             >
                                 <action.icon className="mr-3 h-4 w-4 text-primary/80" />
-                                {action.label}
-                            </Button>
-                        ))}
-                        {isFaculty && facultyActions.map((action) => (
-                             <Button 
-                                key={action.id} 
-                                variant="outline" 
-                                className="w-full justify-start h-auto py-2"
-                                onClick={() => handleActionClick(action.action)}
-                            >
-                                <action.icon className="mr-3 h-4 w-4 text-primary/80" />
-                                {action.label}
+                                {`${index + 1}. ${action.label}`}
                             </Button>
                         ))}
                     </div>
