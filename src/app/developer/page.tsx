@@ -552,10 +552,18 @@ function DeveloperConsole() {
 
 export default function DeveloperPage() {
     const [isClient, setIsClient] = useState(false);
+    const [activeTab, setActiveTab] = useState("console");
+    const [componentKey, setComponentKey] = useState(0);
 
     useEffect(() => {
         setIsClient(true);
     }, []);
+
+    const handleTabChange = (value: string) => {
+        setActiveTab(value);
+        // Increment the key to force re-mounting of the component
+        setComponentKey(prevKey => prevKey + 1);
+    };
 
     if (!isClient) {
         return null;
@@ -567,7 +575,7 @@ export default function DeveloperPage() {
                 <h1 className="text-3xl font-bold font-headline">Developer Console</h1>
                 <p className="text-muted-foreground">Tools and settings for application development and administration.</p>
             </div>
-            <Tabs defaultValue="console" className="w-full">
+            <Tabs defaultValue="console" className="w-full" onValueChange={handleTabChange} value={activeTab}>
                 <TabsList>
                     <TabsTrigger value="console">Console</TabsTrigger>
                     <TabsTrigger value="surveys">Surveys</TabsTrigger>
@@ -578,13 +586,13 @@ export default function DeveloperPage() {
                     <DeveloperConsole />
                 </TabsContent>
                 <TabsContent value="surveys" className="pt-6">
-                    <SurveysListPage />
+                    <SurveysListPage key={componentKey} />
                 </TabsContent>
                 <TabsContent value="mapping" className="pt-6">
-                    <FacultyMappingPage />
+                    <FacultyMappingPage key={componentKey} />
                 </TabsContent>
                 <TabsContent value="database" className="pt-6">
-                    <DatabaseViewerPage />
+                    <DatabaseViewerPage key={componentKey} />
                 </TabsContent>
             </Tabs>
         </div>
