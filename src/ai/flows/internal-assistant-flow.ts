@@ -76,10 +76,10 @@ export type InternalAssistantInput = z.infer<typeof InternalAssistantInputSchema
 export type InternalAssistantOutput = string;
 
 export async function chatWithInternalAssistant(input: InternalAssistantInput): Promise<InternalAssistantOutput> {
-  const llm = ai.getModel('googleai/gemini-2.0-flash');
   const { history, message, userId } = input;
   
-  const response = await llm.generate({
+  const response = await ai.generate({
+      model: 'googleai/gemini-2.0-flash',
       system: `You are a friendly and helpful internal assistant for the NetLink University portal.
       Your goal is to help users with their service requests and answer questions about workflows.
       - Use the 'getMyRequests' tool to find a user's request history. The user's ID is ${userId}.
