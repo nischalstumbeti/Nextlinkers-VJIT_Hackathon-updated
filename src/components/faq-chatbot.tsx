@@ -77,6 +77,8 @@ const predefinedQuestions = [
     "How do I submit a service request?",
     "How do I track my request status?",
     "How can I report a security incident?",
+    "Where can I change my password?",
+    "Who do I contact for help?",
 ];
 
 export function FaqChatbot() {
