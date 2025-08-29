@@ -34,9 +34,11 @@ import {
   UserCheck,
   Award,
   Info,
+  GraduationCap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/data";
+import { getFacultyMappings } from "@/lib/storage";
 
 interface MenuItem {
   href: string;
@@ -45,6 +47,7 @@ interface MenuItem {
   roles: Role[];
   isSubMenu?: boolean;
   subMenuItems?: SubMenuItem[];
+  isDynamic?: boolean; // To check if visibility depends on more than just role
 }
 
 interface SubMenuItem {
@@ -66,6 +69,7 @@ const allMenuItems: MenuItem[] = [
         { href: "/requests", label: "My Requests", roles: ['student', 'faculty'] },
     ]
   },
+  { href: "/faculty/my-mentees", label: "My Mentees", icon: GraduationCap, roles: ['faculty'], isDynamic: true },
   {
     href: "/security",
     label: "Security",
@@ -134,19 +138,36 @@ const allMenuItems: MenuItem[] = [
     label: "Developer", 
     icon: Code, 
     roles: ['developer'],
-    isSubMenu: false, // Changed to false as it's a single page with tabs
+    isSubMenu: false,
   },
 ];
 
 export function MainNav() {
   const pathname = usePathname();
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
+    const email = localStorage.getItem("userEmail");
     setUserRole(role);
     
+    let filteredItems = role ? allMenuItems.filter(item => item.roles.includes(role as any)) : [];
+
+    // Special check for "My Mentees"
+    if (role === 'faculty' && email) {
+        const mappings = getFacultyMappings();
+        const isAdvisor = Object.values(mappings).some(m => m.facultyId === email);
+        if (!isAdvisor) {
+            filteredItems = filteredItems.filter(item => item.href !== '/faculty/my-mentees');
+        }
+    } else if (role !== 'faculty') {
+         filteredItems = filteredItems.filter(item => item.href !== '/faculty/my-mentees');
+    }
+    
+    setMenuItems(filteredItems);
+
     const parentMenu = allMenuItems.find(item => 
       item.isSubMenu && 
       (pathname === item.href || item.subMenuItems?.some(sub => pathname.startsWith(sub.href.split('?')[0])))
@@ -155,10 +176,6 @@ export function MainNav() {
         setOpenMenu(parentMenu.href);
     }
   }, [pathname]);
-
-  const menuItems = userRole
-    ? allMenuItems.filter(item => item.roles.includes(userRole as any))
-    : [];
 
   if (!userRole) {
     return null; // Don't render anything if no role is set (handled by AppRouterLayout)
@@ -172,8 +189,11 @@ export function MainNav() {
     const [baseHref, query] = subItemHref.split('?');
     if (query) {
       // For links with queries, we need an exact match of the pathname and to check the query param
-      const searchParams = new URLSearchParams(window.location.search);
-      return pathname === baseHref && searchParams.get('type') === query.split('=')[1];
+      if (typeof window !== 'undefined') {
+        const searchParams = new URLSearchParams(window.location.search);
+        return pathname === baseHref && searchParams.get('type') === query.split('=')[1];
+      }
+      return false;
     }
     // For links without queries, we can use startsWith
     return pathname.startsWith(baseHref);
