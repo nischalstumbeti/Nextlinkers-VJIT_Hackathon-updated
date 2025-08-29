@@ -299,19 +299,36 @@ export default function ApprovalsPage() {
                         <Badge variant="outline" className={getStatusClass(request.status)}>{request.status}</Badge>
                     </TableCell>
                     <TableCell>
-                        {request.attachmentUrl ? (
-                           <Dialog>
-                                <DialogTrigger asChild>
-                                    <Button variant="outline" size="sm">
-                                        <FileText className="h-4 w-4 mr-1" />
-                                        View Doc
-                                    </Button>
-                                </DialogTrigger>
-                                <DocumentViewerModal request={request} />
-                            </Dialog>
-                        ) : (
-                            <span className="text-xs text-muted-foreground">N/A</span>
-                        )}
+                         <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" size="sm">
+                                    <FileText className="h-4 w-4 mr-1" />
+                                    View Details
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl">
+                                <DialogHeader>
+                                    <DialogTitle>Request Details: {request.id}</DialogTitle>
+                                    <DialogDescription>
+                                       A complete overview of the submitted request.
+                                    </DialogDescription>
+                                </DialogHeader>
+                               <div className="space-y-4 py-4 text-sm">
+                                    <p><strong>Student:</strong> {request.studentName} ({request.studentId})</p>
+                                    {request.purpose && <p><strong>Purpose:</strong> {request.purpose}</p>}
+                                    {request.reason && <p><strong>Reason:</strong> {request.reason}</p>}
+                                     {request.parentName && <p><strong>Parent/Guardian:</strong> {request.parentName} ({request.parentRelation})</p>}
+                                    <p><strong>Request Body:</strong></p>
+                                    <p className="p-2 bg-muted rounded-md text-muted-foreground whitespace-pre-wrap">{request.requestText || "No additional details provided."}</p>
+                                    {request.attachmentUrl && (
+                                        <p>
+                                            <strong>Attachment: </strong> 
+                                            <a href={request.attachmentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{request.attachmentName}</a>
+                                        </p>
+                                    )}
+                               </div>
+                            </DialogContent>
+                        </Dialog>
                     </TableCell>
                     <TableCell className="text-right space-x-2">
                        {request.status === 'Pending' ? (
@@ -327,7 +344,7 @@ export default function ApprovalsPage() {
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Confirm Approval</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Are you sure you want to approve this request? This action will generate a signed document and cannot be undone.
+                                  Are you sure you want to approve this request? This action will move it to the next step in the workflow and cannot be undone.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>

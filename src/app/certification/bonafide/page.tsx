@@ -24,7 +24,9 @@ export default function BonafideCertificatesPage() {
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    setRequests(getCertificateRequests());
+    // Only fetch requests that are approved
+    const allApprovedBonafide = getCertificateRequests().filter(r => r.status === 'Approved');
+    setRequests(allApprovedBonafide);
   }, []);
 
   const filteredRequests = requests.filter(req =>
@@ -37,14 +39,14 @@ export default function BonafideCertificatesPage() {
       <div>
         <h1 className="text-3xl font-bold font-headline flex items-center gap-2">
             <Award className="h-8 w-8" />
-            Bonafide Certificate Requests
+            Bonafide Certificate Queue
         </h1>
-        <p className="text-muted-foreground">Review and process all submitted requests for bonafide certificates.</p>
+        <p className="text-muted-foreground">Review and print approved requests for bonafide certificates.</p>
       </div>
 
        <Card>
         <CardHeader>
-            <CardTitle>Filter & Search</CardTitle>
+            <CardTitle>Filter Approved Requests</CardTitle>
             <CardDescription>Use the search box to find a specific student or request ID.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -62,11 +64,11 @@ export default function BonafideCertificatesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Request Queue</CardTitle>
+          <CardTitle>Approved & Ready for Printing</CardTitle>
            <CardDescription>
             {filteredRequests.length > 0
-              ? `Found ${filteredRequests.length} certificate requests.`
-              : "No certificate requests found."}
+              ? `Found ${filteredRequests.length} approved certificate requests.`
+              : "No approved certificate requests are waiting for printing."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -75,7 +77,7 @@ export default function BonafideCertificatesPage() {
               <TableRow>
                 <TableHead>Request ID</TableHead>
                 <TableHead>Student Name</TableHead>
-                <TableHead>Date Submitted</TableHead>
+                <TableHead>Approved On</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -87,7 +89,7 @@ export default function BonafideCertificatesPage() {
                     {doc.id}
                   </TableCell>
                   <TableCell>{doc.studentName}</TableCell>
-                  <TableCell>{new Date(doc.createdAt).toLocaleDateString()}</TableCell>
+                  <TableCell>{doc.approvalTimestamp ? new Date(doc.approvalTimestamp).toLocaleDateString() : 'N/A'}</TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" asChild>
                       <Link href={`/certification/bonafide/${doc.id}`}>
@@ -99,7 +101,7 @@ export default function BonafideCertificatesPage() {
                 </TableRow>
               )) : (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center h-24">No requests found.</TableCell>
+                  <TableCell colSpan={4} className="text-center h-24">No approved requests found.</TableCell>
                 </TableRow>
               )}
             </TableBody>
