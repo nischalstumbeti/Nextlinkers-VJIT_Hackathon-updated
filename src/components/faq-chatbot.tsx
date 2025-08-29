@@ -20,13 +20,11 @@ interface Message {
 const getBotResponse = (userInput: string, knowledgeBase: FaqItem[], universityName: string): string => {
     const lowerInput = userInput.toLowerCase().trim();
 
-    // Look for an exact match first for higher accuracy
     const exactMatch = knowledgeBase.find(item => item.question.toLowerCase() === lowerInput);
     if (exactMatch) {
         return exactMatch.answer.replace('{universityName}', universityName);
     }
     
-    // Then check for keywords
     for (const item of knowledgeBase) {
         if (item.keywords.some(keyword => lowerInput.includes(keyword.toLowerCase()))) {
             return item.answer.replace('{universityName}', universityName);
@@ -56,7 +54,7 @@ export function FaqChatbot() {
     const kb = getFaqKnowledgeBase();
     setUniversityName(branding.name);
     setKnowledgeBase(kb);
-    setPredefinedQuestions(kb.map(item => item.question).slice(0, 5)); // Show top 5 questions
+    setPredefinedQuestions(kb.map(item => item.question).slice(0, 5));
     setMessages([
       { text: `Welcome to ${branding.name}! I'm your virtual assistant. Ask me anything or pick a common question below.`, isUser: false }
     ]);
@@ -87,7 +85,7 @@ export function FaqChatbot() {
         const botResponseText = getBotResponse(text, knowledgeBase, universityName);
         const botMessage: Message = { text: botResponseText, isUser: false };
         setMessages(prev => [...prev, botMessage]);
-    }, 500); // Add a slight delay for a more natural feel
+    }, 500); 
   }
 
   const handleSend = () => {
