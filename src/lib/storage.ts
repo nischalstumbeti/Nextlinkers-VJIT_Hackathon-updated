@@ -1,6 +1,6 @@
 
 
-import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role } from './data';
+import type { UserRequest, VerificationLog, User, NotificationItem, Student, Staff, LoginHistoryEntry, Incident, FeedbackSurvey, FeedbackSubmission, BrandingSettings, EmailSettings, Role, PublicNotification } from './data';
 import { roleDetails } from '@/components/user-nav';
 
 const REQUESTS_KEY = 'netlink_requests';
@@ -16,6 +16,7 @@ const FEEDBACK_SUBMISSIONS_KEY = 'netlink_feedback_submissions';
 const FACULTY_MAPPING_KEY = 'netlink_faculty_mapping';
 const BRANDING_KEY = 'netlink_branding';
 const EMAIL_SETTINGS_KEY = 'netlink_email_settings';
+const PUBLIC_NOTIFICATIONS_KEY = 'netlink_public_notifications';
 
 // Super-simple proof-of-concept encryption.
 // In a real application, this would be a major security risk.
@@ -82,6 +83,25 @@ const setItem = <T>(key: string, value: T) => {
         console.error(`Failed to encrypt and set item for key "${key}"`, e);
     }
 };
+
+// === Public Notification Functions ===
+
+export const getPublicNotifications = (): PublicNotification[] => {
+    const notifications = getItem<PublicNotification[]>(PUBLIC_NOTIFICATIONS_KEY, []);
+    return notifications.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+};
+
+export const savePublicNotification = (notification: Omit<PublicNotification, 'id' | 'createdAt'>) => {
+    const notifications = getPublicNotifications();
+    const newNotification: PublicNotification = {
+        ...notification,
+        id: `PUB-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+    };
+    notifications.unshift(newNotification);
+    setItem(PUBLIC_NOTIFICATIONS_KEY, notifications.slice(0, 5)); // Keep only the 5 most recent
+};
+
 
 // === User Functions ===
 

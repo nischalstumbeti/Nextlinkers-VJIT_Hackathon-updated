@@ -4,13 +4,12 @@
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, LogIn, User, ChevronsUpDown } from "lucide-react";
+import { Briefcase, LogIn, User, ChevronsUpDown, Bell, Info } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { getAllUsers, getBranding, saveLoginHistory } from "@/lib/storage";
-import type { Role, User as UserType } from "@/lib/data";
+import { getAllUsers, getBranding, saveLoginHistory, getPublicNotifications } from "@/lib/storage";
+import type { Role, User as UserType, PublicNotification } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
@@ -58,6 +57,7 @@ export default function LoginPage() {
   const [allUsers, setAllUsers] = useState<UserType[]>([]);
   const [selectedUser, setSelectedUser] = useState<UserType | null>(null);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [notifications, setNotifications] = useState<PublicNotification[]>([]);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -67,6 +67,7 @@ export default function LoginPage() {
     const activeUsers = getAllUsers().filter(u => !u.onHold);
     setAllUsers(activeUsers); 
     setBranding(getBranding());
+    setNotifications(getPublicNotifications());
   }, []);
 
   const handleLogin = () => {
@@ -106,86 +107,111 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col antialiased items-center justify-center p-4 relative overflow-hidden bg-gradient-animation">
-        <Card className="w-full max-w-md shadow-2xl z-10 animate-in fade-in-50 zoom-in-95 duration-500 bg-background/80 backdrop-blur-sm">
-            <CardHeader className="text-center">
-                <div className="flex justify-center items-center gap-2 mx-auto mb-4">
-                    <Briefcase className="h-10 w-10 text-primary" />
+    <div className="grid lg:grid-cols-2 min-h-screen antialiased">
+        <div className="relative hidden lg:flex flex-col items-center justify-center p-12 bg-muted/50 border-r">
+            <div className="flex items-center gap-3 absolute top-8 left-8">
+                <Briefcase className="h-8 w-8 text-primary" />
+                <h1 className="text-2xl font-bold font-headline">{branding.name}</h1>
+            </div>
+            
+            <div className="max-w-md w-full space-y-6">
+                <h2 className="text-3xl font-bold font-headline flex items-center gap-3"><Bell /> Latest Updates</h2>
+                <div className="space-y-4">
+                    {notifications.length > 0 ? notifications.map((notif, index) => (
+                         <div key={index} className="flex items-start gap-4 p-4 border bg-background/60 rounded-lg">
+                            <Info className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
+                            <div>
+                                <h3 className="font-semibold">{notif.title}</h3>
+                                <p className="text-sm text-muted-foreground">{notif.message}</p>
+                                <p className="text-xs text-muted-foreground mt-2">{new Date(notif.createdAt).toLocaleDateString()}</p>
+                            </div>
+                        </div>
+                    )) : (
+                        <p className="text-muted-foreground">No recent announcements.</p>
+                    )}
                 </div>
-                <CardTitle className="text-3xl font-headline font-bold">{branding.name}</CardTitle>
-                <CardDescription>Select a user profile to enter the application</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center gap-6">
-                <div className="relative w-32 h-32 transition-all duration-300 ease-in-out">
-                     <Avatar className={cn(
-                        "w-32 h-32 text-4xl border-4 border-muted transition-all duration-500 ease-out",
-                         selectedUser ? "border-primary scale-100 opacity-100" : "scale-90 opacity-50"
-                     )}>
-                        <AvatarImage src={selectedUser ? `https://placehold.co/128x128.png?text=${avatarFallback}` : ''} alt={selectedUser?.name} data-ai-hint="person portrait" />
-                        <AvatarFallback className="bg-muted-foreground/10">{avatarFallback}</AvatarFallback>
-                    </Avatar>
-                </div>
-                <div className="w-full text-center">
-                    <h3 className={cn(
-                        "text-xl font-semibold transition-opacity duration-300",
-                         selectedUser ? "opacity-100" : "opacity-0"
-                    )}>
-                        {selectedUser?.name || 'Select a User'}
-                    </h3>
-                    <p className={cn(
-                        "text-sm text-muted-foreground transition-opacity duration-300",
-                        selectedUser ? "opacity-100" : "opacity-0"
-                    )}>
-                        {selectedUser ? `Logging in as: ${selectedUser.role.replace(/_/g, ' ')}` : "..."}
-                    </p>
-                </div>
+            </div>
 
-                <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
-                    <PopoverTrigger asChild>
-                         <Button variant="outline" role="combobox" aria-expanded={isPopoverOpen} className="w-[80%] justify-between text-base py-6">
-                            {selectedUser ? (
-                                <span className="flex items-center gap-2"> <User className="h-4 w-4" /> {selectedUser.name}</span>
-                            ) : "Select user..."}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0">
-                        <Command>
-                            <CommandInput placeholder="Search user..." />
-                            <CommandList>
-                                <CommandEmpty>No user found.</CommandEmpty>
-                                <CommandGroup>
-                                    {activeUsers.map((user) => (
-                                        <CommandItem
-                                            key={user.email}
-                                            value={user.name}
-                                            onSelect={() => {
-                                                setSelectedUser(user);
-                                                setIsPopoverOpen(false);
-                                            }}
-                                        >
-                                            <div className="flex flex-col">
-                                                <span>{user.name}</span>
-                                                <span className="text-xs text-muted-foreground capitalize">{user.role.replace(/_/g, ' ')}</span>
-                                            </div>
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-            </CardContent>
-            <CardFooter>
-                 <Button className="w-full text-lg py-6" onClick={handleLogin} disabled={!selectedUser}>
-                    <LogIn className="mr-2 h-5 w-5" />
-                    Login
-                </Button>
-            </CardFooter>
-        </Card>
-         <footer className="absolute bottom-4 text-center text-sm text-muted-foreground z-10">
-          &copy; {new Date().getFullYear()} {branding.name}. All Rights Reserved. | Support: {branding.hotline}
-        </footer>
+            <footer className="absolute bottom-8 text-center text-sm text-muted-foreground">
+              &copy; {new Date().getFullYear()} {branding.name}. All Rights Reserved. | Support: {branding.hotline}
+            </footer>
+        </div>
+
+        <div className="flex items-center justify-center p-4 relative overflow-hidden bg-gradient-animation">
+            <Card className="w-full max-w-md shadow-2xl z-10 animate-in fade-in-50 zoom-in-95 duration-500 bg-background/80 backdrop-blur-sm">
+                <CardHeader className="text-center">
+                    <CardTitle className="text-3xl font-headline font-bold">Welcome</CardTitle>
+                    <CardDescription>Select a profile to enter the application</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center gap-6">
+                    <div className="relative w-32 h-32 transition-all duration-300 ease-in-out">
+                         <Avatar className={cn(
+                            "w-32 h-32 text-4xl border-4 border-muted transition-all duration-500 ease-out",
+                             selectedUser ? "border-primary scale-100 opacity-100" : "scale-90 opacity-50"
+                         )}>
+                            <AvatarImage src={selectedUser ? `https://placehold.co/128x128.png?text=${avatarFallback}` : ''} alt={selectedUser?.name} data-ai-hint="person portrait" />
+                            <AvatarFallback className="bg-muted-foreground/10">{avatarFallback}</AvatarFallback>
+                        </Avatar>
+                    </div>
+                    <div className="w-full text-center">
+                        <h3 className={cn(
+                            "text-xl font-semibold transition-opacity duration-300",
+                             selectedUser ? "opacity-100" : "opacity-0"
+                        )}>
+                            {selectedUser?.name || 'Select a User'}
+                        </h3>
+                        <p className={cn(
+                            "text-sm text-muted-foreground transition-opacity duration-300",
+                            selectedUser ? "opacity-100" : "opacity-0"
+                        )}>
+                            {selectedUser ? `Logging in as: ${selectedUser.role.replace(/_/g, ' ')}` : "..."}
+                        </p>
+                    </div>
+
+                    <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
+                        <PopoverTrigger asChild>
+                             <Button variant="outline" role="combobox" aria-expanded={isPopoverOpen} className="w-[80%] justify-between text-base py-6">
+                                {selectedUser ? (
+                                    <span className="flex items-center gap-2"> <User className="h-4 w-4" /> {selectedUser.name}</span>
+                                ) : "Select user..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[300px] p-0">
+                            <Command>
+                                <CommandInput placeholder="Search user..." />
+                                <CommandList>
+                                    <CommandEmpty>No user found.</CommandEmpty>
+                                    <CommandGroup>
+                                        {activeUsers.map((user) => (
+                                            <CommandItem
+                                                key={user.email}
+                                                value={user.name}
+                                                onSelect={() => {
+                                                    setSelectedUser(user);
+                                                    setIsPopoverOpen(false);
+                                                }}
+                                            >
+                                                <div className="flex flex-col">
+                                                    <span>{user.name}</span>
+                                                    <span className="text-xs text-muted-foreground capitalize">{user.role.replace(/_/g, ' ')}</span>
+                                                </div>
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+                </CardContent>
+                <CardFooter>
+                     <Button className="w-full text-lg py-6" onClick={handleLogin} disabled={!selectedUser}>
+                        <LogIn className="mr-2 h-5 w-5" />
+                        Enter Portal
+                    </Button>
+                </CardFooter>
+            </Card>
+        </div>
     </div>
   );
 }

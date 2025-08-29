@@ -116,6 +116,14 @@ export interface NotificationItem {
     targetUser?: string; // for direct user notifications
 }
 
+export interface PublicNotification {
+    id: string;
+    title: string;
+    message: string;
+    createdAt: string;
+}
+
+
 export interface LoginHistoryEntry {
     id: string;
     ip: string;

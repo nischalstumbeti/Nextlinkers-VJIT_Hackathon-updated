@@ -32,20 +32,29 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Send } from "lucide-react";
-import { saveNotification } from "@/lib/storage";
+import { saveNotification, savePublicNotification } from "@/lib/storage";
 
 const notificationSchema = z.object({
+  title: z.string().optional(),
   message: z.string().min(10, "Message must be at least 10 characters long."),
-  targetType: z.enum(["all", "role", "department", "batch", "section"]),
+  targetType: z.enum(["all", "role", "department", "batch", "section", "public"]),
   targetValue: z.string().optional(),
 }).refine(data => {
-  if (data.targetType !== 'all' && !data.targetValue) {
+  if (['role', 'department', 'batch', 'section'].includes(data.targetType) && !data.targetValue) {
     return false;
   }
   return true;
 }, {
   message: "Please specify a target value.",
   path: ["targetValue"],
+}).refine(data => {
+    if(data.targetType === 'public' && !data.title) {
+        return false;
+    }
+    return true;
+}, {
+    message: "A title is required for public notifications.",
+    path: ["title"],
 });
 
 export default function SendNotificationPage() {
@@ -53,6 +62,7 @@ export default function SendNotificationPage() {
   const form = useForm<z.infer<typeof notificationSchema>>({
     resolver: zodResolver(notificationSchema),
     defaultValues: {
+      title: "",
       message: "",
       targetType: "all",
       targetValue: "",
@@ -62,6 +72,20 @@ export default function SendNotificationPage() {
   const targetType = form.watch("targetType");
 
   function onSubmit(values: z.infer<typeof notificationSchema>) {
+    
+    if (values.targetType === 'public') {
+        savePublicNotification({
+            title: values.title!,
+            message: values.message,
+        });
+        toast({
+            title: "Public Notification Sent!",
+            description: "The announcement will now appear on the login page.",
+        });
+        form.reset();
+        return;
+    }
+    
     let notification: any = { message: values.message };
 
     switch(values.targetType) {
@@ -187,6 +211,23 @@ export default function SendNotificationPage() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              {targetType === 'public' && (
+                <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Notification Title</FormLabel>
+                            <FormControl>
+                                <Input placeholder="e.g., Maintenance Alert" {...field} />
+                            </FormControl>
+                             <FormDescription>This title will be shown on the login page.</FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+              )}
+
               <FormField
                 control={form.control}
                 name="message"
@@ -222,6 +263,7 @@ export default function SendNotificationPage() {
                                 </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
+                                    <SelectItem value="public">Public (Login Page)</SelectItem>
                                     <SelectItem value="all">All Users</SelectItem>
                                     <SelectItem value="role">Specific Role</SelectItem>
                                     <SelectItem value="department">Specific Department</SelectItem>
