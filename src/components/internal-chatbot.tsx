@@ -100,12 +100,15 @@ export function InternalChatbot() {
           { text: 'Submit a Confidential Report', action: 'menu_confidential_report' },
       ];
 
-      const facultyRoles: Role[] = ['faculty', 'hod', 'dean'];
+      const facultyRoles: Role[] = ['faculty', 'hod', 'dean', 'admin', 'certification_officer'];
       const isFaculty = currentUser.allowedRoles?.some(role => facultyRoles.includes(role));
       
       if(isFaculty) {
         baseOptions.splice(1, 0, { text: 'Approvals', action: 'view_approvals' });
-        baseOptions.splice(2, 0, { text: 'My Mentees', action: 'view_mentees' });
+        
+        if (currentUser.allowedRoles?.includes('faculty')) {
+            baseOptions.splice(2, 0, { text: 'My Mentees', action: 'view_mentees' });
+        }
       }
 
       addMessage({
@@ -234,8 +237,15 @@ export function InternalChatbot() {
         case 'view_approvals':
              if(!currentUser) return;
              const allReqs = getAllRequests();
-             // This is a simplified logic. A real app would check against the workflow steps.
-             const pendingApprovals = allReqs.filter(r => r.status === 'Pending' && r.workflow?.[0]?.role === currentUser.role);
+             const pendingApprovals = allReqs.filter(req => {
+                if (req.status !== 'Pending') return false;
+                // Find the first step in the workflow that is 'Pending'
+                const pendingStep = req.workflow?.find(step => step.status === 'Pending');
+                if (!pendingStep) return false;
+                // Check if the current user's role matches the role required for the pending step
+                return currentUser.allowedRoles?.includes(pendingStep.role.toLowerCase().replace(/ /g, '_') as Role);
+            });
+            
              if(pendingApprovals.length === 0) {
                  addMessage({ sender: 'bot', type: 'text', text: "You have no pending approvals." });
                  resetConversation();
@@ -406,7 +416,7 @@ export function InternalChatbot() {
         status: 'Pending',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        workflow: workflow ? workflow.steps.map(step => ({ role: step, status: 'Not Started' })) : [],
+        workflow: workflow ? workflow.steps.map(step => ({ role: step, status: 'Pending' })) : [],
         workflowHistory: [],
      }
      saveRequest(requestToSave as UserRequest);
