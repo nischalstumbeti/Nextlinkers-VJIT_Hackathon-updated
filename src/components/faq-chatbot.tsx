@@ -66,7 +66,7 @@ export function FaqChatbot() {
     if(messages.length === 0) {
        setAvailableQuestions(kb);
     }
-  }, []);
+  }, [messages.length]);
 
   const initializeChat = useCallback(() => {
     if(messages.length === 0) {

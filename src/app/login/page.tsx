@@ -229,7 +229,6 @@ export default function LoginPage() {
                     </Button>
                 </CardFooter>
             </Card>
-            <FaqChatbot />
         </div>
     </div>
   );
