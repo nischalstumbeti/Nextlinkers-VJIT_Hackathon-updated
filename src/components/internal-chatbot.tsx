@@ -602,7 +602,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                 let requests = getAllRequests().filter(r => r.status === 'Pending');
                 if (lowerMessage !== 'all') {
                     updatedApprovalData.typeFilter = lowerMessage;
-                    requests = requests.filter(r => r.requestType.toLowerCase() === lowerMessage);
+                    requests = requests.filter(r => r.requestType.toLowerCase() === lowerMessage.toLowerCase());
                 }
                 if (requests.length === 0) {
                      addMessage(`There are no pending requests of type "${lowerMessage}".`, false);
@@ -731,7 +731,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
     
     // Check for feedback
-    if (lowerMessage.includes('feedback') || (isFaculty && lowerMessage === '5')) {
+    if (lowerMessage.includes('feedback') || lowerMessage === '5') {
         const surveys = getFeedbackSurveys();
         if(surveys.length === 0) {
             addMessage("There are no active feedback surveys right now.", false);
@@ -1093,6 +1093,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
+
 
 
 
