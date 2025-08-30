@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle, XCircle } from "lucide-react";
+import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle, XCircle, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { User as UserType, GrievanceType, GrievanceField, UserRequest } from "@/lib/data";
 import Link from 'next/link';
@@ -94,6 +94,12 @@ const initialActions = [
 const facultyActions = [
     { id: 'check_approvals', label: 'Check Pending Approvals', icon: CheckCircle, action: () => 'approvals' },
     { id: 'view_mentees', label: 'View My Mentees', icon: UserCheck, action: () => 'mentees' },
+];
+
+const adminActions = [
+    { id: 'user_management', label: 'Manage Users', icon: Users, href: '/admin/user-management' },
+    { id: 'document_repository', label: 'Document Repository', icon: FileText, href: '/documents' },
+    { id: 'send_notification', label: 'Send Notification', icon: Send, href: '/admin/send-notification' },
 ];
 
 
@@ -880,8 +886,17 @@ export function InternalChatbot({ user }: { user: UserType }) {
   };
 
   const isAwaitingAttachment = conversationState.endsWith('_AWAITING_ATTACHMENT') || conversationState === 'CONFIDENTIAL_AWAITING_EVIDENCE';
-  const showInitialActions = conversationState === 'IDLE' && messages.length > 0;
+  
   const isFaculty = user.role === 'faculty' || user.allowedRoles?.includes('faculty');
+  const isAdmin = user.role === 'admin' || user.allowedRoles?.includes('admin');
+  const isStudent = user.role === 'student' || user.allowedRoles?.includes('student');
+
+  let currentActions = [];
+    if(isStudent) currentActions.push(...initialActions);
+    if(isFaculty) currentActions.push(...facultyActions);
+    if(isAdmin) currentActions.push(...adminActions);
+
+  const showInitialActions = conversationState === 'IDLE' && messages.length > 0;
 
   return (
     <>
@@ -959,12 +974,12 @@ export function InternalChatbot({ user }: { user: UserType }) {
                 )}
                  {showInitialActions && !isBotTyping && (
                     <div className="space-y-2 animate-in fade-in-50 duration-500">
-                        {[...initialActions, ...(isFaculty ? facultyActions : [])].map((action, index) => (
+                        {currentActions.map((action, index) => (
                             <Button 
                                 key={action.id} 
                                 variant="outline" 
                                 className="w-full justify-start h-auto py-2"
-                                onClick={() => handleActionClick(action.action())}
+                                onClick={() => action.href ? window.location.href = action.href : handleActionClick(action.action())}
                             >
                                 <action.icon className="mr-3 h-4 w-4 text-primary/80" />
                                 {`${index + 1}. ${action.label}`}
@@ -1013,3 +1028,4 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
+
