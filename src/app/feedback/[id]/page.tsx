@@ -13,10 +13,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { getSurveyById, saveFeedbackSubmission, getUserByEmail } from "@/lib/storage";
+import { getSurveyById, saveFeedbackSubmission, getUserByEmail, getFaqKnowledgeBase } from "@/lib/storage";
 import type { FeedbackSurvey, User } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { Send, Star, Loader2, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function FeedbackSurveyPage() {
     const params = useParams();
@@ -25,6 +26,8 @@ export default function FeedbackSurveyPage() {
     const [survey, setSurvey] = useState<FeedbackSurvey | null>(null);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [blockedKeywords, setBlockedKeywords] = useState<string[]>([]);
+    const [validationError, setValidationError] = useState<string | null>(null);
     const surveyId = params.id as string;
 
     useEffect(() => {
@@ -35,6 +38,8 @@ export default function FeedbackSurveyPage() {
         if (email) {
             setCurrentUser(getUserByEmail(email));
         }
+        // The FAQ knowledge base doubles as our keyword blocklist
+        setBlockedKeywords(getFaqKnowledgeBase().flatMap(item => item.keywords));
     }, [surveyId]);
 
     // Dynamically create a Zod schema from the survey questions
@@ -48,9 +53,30 @@ export default function FeedbackSurveyPage() {
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
     });
+    
+    const checkForBlockedWords = (values: Record<string, any>): boolean => {
+        for (const question of survey?.questions || []) {
+            if (question.type === 'text') {
+                const answer = values[question.id]?.toLowerCase() || '';
+                for (const keyword of blockedKeywords) {
+                    if (answer.includes(keyword.toLowerCase())) {
+                        setValidationError(`Your response to "${question.text}" contains a restricted word. Please revise.`);
+                        return true; // Blocked word found
+                    }
+                }
+            }
+        }
+        setValidationError(null);
+        return false; // No blocked words
+    };
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         if (!survey || !currentUser) return;
+        
+        if (checkForBlockedWords(values)) {
+            return; // Stop submission if blocked words are found
+        }
+        
         setIsLoading(true);
 
         const submission = {
@@ -95,6 +121,13 @@ export default function FeedbackSurveyPage() {
                 <CardContent>
                     <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                            {validationError && (
+                                <Alert variant="destructive">
+                                    <AlertCircle className="h-4 w-4" />
+                                    <AlertTitle>Submission Blocked</AlertTitle>
+                                    <AlertDescription>{validationError}</AlertDescription>
+                                </Alert>
+                            )}
                             {survey.questions.map(question => (
                                 <FormField
                                     key={question.id}

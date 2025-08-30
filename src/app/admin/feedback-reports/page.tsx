@@ -9,10 +9,8 @@ import { getAllFeedbackSubmissions, getFeedbackSurveys } from "@/lib/storage";
 import type { FeedbackSubmission, FeedbackSurvey } from "@/lib/data";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Badge } from "@/components/ui/badge";
-import { List, Star, MessageSquareText, Sparkles, Loader2, AlertCircle } from "lucide-react";
+import { List, Star, MessageSquareText } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
-import { summarizeFeedback, SummarizeFeedbackInput, SummarizeFeedbackOutput } from "@/ai/flows/summarize-feedback-flow";
 
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
@@ -21,9 +19,6 @@ export default function FeedbackReportsPage() {
     const [submissions, setSubmissions] = useState<FeedbackSubmission[]>([]);
     const [surveys, setSurveys] = useState<FeedbackSurvey[]>([]);
     const [selectedSurveyId, setSelectedSurveyId] = useState<string>('');
-    const [aiSummary, setAiSummary] = useState<SummarizeFeedbackOutput | null>(null);
-    const [isSummarizing, setIsSummarizing] = useState(false);
-    const [summaryError, setSummaryError] = useState<string | null>(null);
 
     useEffect(() => {
         setSubmissions(getAllFeedbackSubmissions());
@@ -33,12 +28,6 @@ export default function FeedbackReportsPage() {
             setSelectedSurveyId(availableSurveys[0].id);
         }
     }, []);
-
-     useEffect(() => {
-        // Reset AI summary when survey selection changes
-        setAiSummary(null);
-        setSummaryError(null);
-    }, [selectedSurveyId]);
 
     const filteredSubmissions = useMemo(() => {
         if (!selectedSurveyId) return [];
@@ -122,35 +111,6 @@ export default function FeedbackReportsPage() {
             return { question, data };
         });
     }, [selectedSurvey, filteredSubmissions]);
-    
-    const handleGenerateSummary = async () => {
-        if (!selectedSurvey || filteredSubmissions.length === 0) return;
-
-        setIsSummarizing(true);
-        setAiSummary(null);
-        setSummaryError(null);
-
-        try {
-            const feedbackData: SummarizeFeedbackInput = {
-                surveyTitle: selectedSurvey.title,
-                feedback: selectedSurvey.questions.map(q => ({
-                    question: q.text,
-                    answers: filteredSubmissions
-                        .map(s => s.answers.find(a => a.questionId === q.id)?.answer)
-                        .filter((a): a is string => typeof a === 'string' && a.trim() !== '')
-                }))
-            };
-
-            const result = await summarizeFeedback(feedbackData);
-            setAiSummary(result);
-
-        } catch (error) {
-            console.error("AI summarization failed:", error);
-            setSummaryError("Failed to generate AI summary. Please try again later.");
-        } finally {
-            setIsSummarizing(false);
-        }
-    };
 
 
     return (
@@ -186,70 +146,11 @@ export default function FeedbackReportsPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                       {filteredSubmissions.length === 0 ? (
+                       {filteredSubmissions.length === 0 && (
                             <p className="text-muted-foreground text-center py-8">No submissions for this survey yet.</p>
-                       ) : (
-                           <div className="space-y-4">
-                                <p className="text-sm text-muted-foreground">Automated report and detailed visualizations are available below.</p>
-                                <Button onClick={handleGenerateSummary} disabled={isSummarizing}>
-                                    {isSummarizing ? (
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <Sparkles className="mr-2 h-4 w-4" />
-                                    )}
-                                    Generate AI Summary
-                                </Button>
-                           </div>
                        )}
                     </CardContent>
                 </Card>
-
-                {isSummarizing && (
-                    <Card>
-                         <CardContent className="p-6 flex flex-col items-center justify-center text-muted-foreground">
-                            <Loader2 className="h-8 w-8 animate-spin" />
-                            <p className="mt-2">The AI is analyzing the feedback... this might take a moment.</p>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {summaryError && (
-                     <Card className="bg-destructive/10 border-destructive">
-                         <CardContent className="p-6 flex items-center justify-center text-destructive">
-                            <AlertCircle className="h-6 w-6 mr-3" />
-                           <p>{summaryError}</p>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {aiSummary && (
-                    <Card className="border-primary/50">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                               <Sparkles className="text-primary" />
-                               AI-Generated Summary
-                            </CardTitle>
-                            <CardDescription>Overall Sentiment: <Badge variant="secondary">{aiSummary.sentiment}</Badge></CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div>
-                                <h3 className="font-semibold text-sm">Overall Summary</h3>
-                                <p className="text-sm text-muted-foreground p-3 bg-background rounded-md mt-1">{aiSummary.overallSummary}</p>
-                            </div>
-                             <div>
-                                <h3 className="font-semibold text-sm">Question-by-Question Analysis</h3>
-                                <div className="space-y-3 mt-2">
-                                {aiSummary.questionSummaries.map((qs, i) => (
-                                    <div key={i} className="p-3 border-l-2 bg-background rounded-r-md">
-                                        <p className="font-medium text-sm">{qs.question}</p>
-                                        <p className="text-sm text-muted-foreground mt-1">{qs.summary}</p>
-                                    </div>
-                                ))}
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
                 
                 {automatedReport && filteredSubmissions.length > 0 && (
                      <Card>
