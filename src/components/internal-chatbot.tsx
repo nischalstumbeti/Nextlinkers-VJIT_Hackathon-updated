@@ -1,48 +1,24 @@
 
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { MessageSquare, Send, Bot, User, HelpCircle } from "lucide-react";
+import { Send, Bot, User, HelpCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getBranding, getFaqKnowledgeBase, getUserByEmail } from "@/lib/storage";
-import type { FaqItem, User as UserType } from "@/lib/data";
+import { getBranding, getUserByEmail, getAllRequests } from "@/lib/storage";
+import type { User as UserType } from "@/lib/data";
+import { chatWithInternalAssistant } from "@/ai/flows/internal-assistant-flow";
+import ReactMarkdown from 'react-markdown';
 
 interface Message {
   id: string;
   text: string;
   isUser: boolean;
 }
-
-const getBotResponse = (userInput: string, knowledgeBase: FaqItem[], universityName: string): string => {
-    const lowerInput = userInput.toLowerCase().trim();
-
-    // 1. Check for greetings
-    const greetings = ['hello', 'hi', 'hey', 'good morning', 'good afternoon'];
-    if (greetings.some(greeting => lowerInput.startsWith(greeting))) {
-        return `Hello! How can I assist you with ${universityName} services today?`;
-    }
-
-    // 2. Check for an exact question match (case-insensitive)
-    const exactMatch = knowledgeBase.find(item => item.question.toLowerCase() === lowerInput);
-    if (exactMatch) {
-        return exactMatch.answer.replace('{universityName}', universityName);
-    }
-    
-    // 3. Check for keyword matches
-    for (const item of knowledgeBase) {
-        if (item.keywords.some(keyword => lowerInput.includes(keyword.toLowerCase()))) {
-            return item.answer.replace('{universityName}', universityName);
-        }
-    }
-
-    // 4. Default response
-    return "I'm sorry, I don't have information about that. Please try rephrasing your question or contact support for further assistance.";
-};
 
 export function InternalChatbot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -51,15 +27,12 @@ export function InternalChatbot() {
   const [isBotTyping, setIsBotTyping] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
-  const [knowledgeBase, setKnowledgeBase] = useState<FaqItem[]>([]);
   const [currentUser, setCurrentUser] = useState<UserType | null>(null);
 
   useEffect(() => {
     const branding = getBranding();
-    const kb = getFaqKnowledgeBase();
     const email = localStorage.getItem("userEmail");
     setUniversityName(branding.name);
-    setKnowledgeBase(kb);
     if(email) {
         setCurrentUser(getUserByEmail(email));
     }
@@ -68,7 +41,7 @@ export function InternalChatbot() {
   const initializeChat = useCallback(() => {
     if(messages.length === 0) {
         setMessages([
-          { id: `bot-${Date.now()}`, text: `Hi ${currentUser?.name || 'there'}! I'm your internal assistant. How can I help you today?`, isUser: false }
+          { id: `bot-${Date.now()}`, text: `Hi ${currentUser?.name || 'there'}! I'm your internal assistant. I can help you check the status of your requests or explain approval workflows. How can I help?`, isUser: false }
         ]);
     }
   }, [messages.length, currentUser]);
@@ -92,35 +65,34 @@ export function InternalChatbot() {
     }
   }, [messages, isBotTyping]);
   
-  const handleSend = () => {
-    if (input.trim() === "") return;
+  const handleSend = async (e: FormEvent) => {
+    e.preventDefault();
+    if (input.trim() === "" || !currentUser) return;
 
     const userMessage: Message = { id: `user-${Date.now()}`, text: input, isUser: true };
     setMessages(prev => [...prev, userMessage]);
     
-    setIsBotTyping(true);
     const currentInput = input;
     setInput("");
+    setIsBotTyping(true);
 
-    setTimeout(() => {
-      const botResponseText = getBotResponse(currentInput, knowledgeBase, universityName);
-      const botMessageId = `bot-${Date.now()}`;
-      
-      setMessages(prev => [...prev, { id: botMessageId, text: "", isUser: false }]);
+    try {
+      const botResponse = await chatWithInternalAssistant({
+          message: currentInput,
+          userEmail: currentUser.email,
+          userName: currentUser.name,
+      });
 
-      let charIndex = 0;
-      const typingInterval = setInterval(() => {
-          if(charIndex < botResponseText.length) {
-              setMessages(prev => prev.map(msg => 
-                  msg.id === botMessageId ? {...msg, text: botResponseText.substring(0, charIndex + 1)} : msg
-              ));
-              charIndex++;
-          } else {
-              clearInterval(typingInterval);
-              setIsBotTyping(false);
-          }
-      }, 20);
-    }, 500);
+      const botMessage: Message = { id: `bot-${Date.now()}`, text: botResponse.response, isUser: false };
+      setMessages(prev => [...prev, botMessage]);
+
+    } catch (error) {
+       const errorMessage: Message = { id: `bot-${Date.now()}`, text: "Sorry, I encountered an error. Please try again.", isUser: false };
+       setMessages(prev => [...prev, errorMessage]);
+       console.error("Chatbot Error:", error);
+    } finally {
+        setIsBotTyping(false);
+    }
   };
 
   return (
@@ -143,7 +115,7 @@ export function InternalChatbot() {
                  Internal Assistant
             </SheetTitle>
             <SheetDescription>
-              Ask me questions about services or your requests.
+              Your AI-powered guide for {universityName}.
             </SheetDescription>
           </SheetHeader>
           <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
@@ -151,44 +123,50 @@ export function InternalChatbot() {
                 {messages.map((message, index) => (
                   <div key={message.id} 
                     className={cn(
-                        "flex items-start gap-3 max-w-[85%] animate-in fade-in-25 slide-in-from-bottom-4 duration-300", 
+                        "flex items-start gap-3 max-w-[85%]", 
                         message.isUser ? "ml-auto flex-row-reverse" : "mr-auto"
                     )}
-                    style={{animationDelay: `${index * 50}ms`}}
                   >
                     <Avatar className={cn("h-8 w-8 shadow-sm shrink-0", message.isUser ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground")}>
                         <AvatarFallback>{message.isUser ? <User size={18}/> : <Bot size={18}/>}</AvatarFallback>
                     </Avatar>
                     <div 
                         className={cn(
-                            "rounded-2xl p-3 text-sm shadow-md", 
+                            "rounded-2xl p-3 text-sm shadow-md prose prose-sm dark:prose-invert prose-p:my-0 prose-ul:my-0 prose-li:my-0", 
                              message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
                         )}
                     >
-                      {message.text}
-                       {isBotTyping && !message.isUser && index === messages.length - 1 && (
-                        <span className="inline-block w-1 h-4 bg-foreground/70 ml-1 animate-pulse" />
-                      )}
+                      <ReactMarkdown>{message.text}</ReactMarkdown>
                     </div>
                   </div>
                 ))}
+                {isBotTyping && (
+                     <div className="flex items-start gap-3 max-w-[85%] mr-auto">
+                        <Avatar className="h-8 w-8 shadow-sm shrink-0 bg-primary text-primary-foreground">
+                            <AvatarFallback><Bot size={18}/></AvatarFallback>
+                        </Avatar>
+                        <div className="rounded-2xl p-3 text-sm shadow-md rounded-bl-none bg-card text-card-foreground border flex items-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Thinking...</span>
+                        </div>
+                    </div>
+                )}
               </div>
             </ScrollArea>
              <div className="px-6 py-4 border-t bg-background/70">
-                <div className="flex items-center gap-2">
+                <form onSubmit={handleSend} className="flex items-center gap-2">
                   <Input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                    placeholder="Ask a question..."
+                    placeholder="Ask about your requests..."
                     className="bg-background focus:bg-white"
                     disabled={isBotTyping}
                   />
-                  <Button onClick={() => handleSend()} size="icon" className="shrink-0" disabled={isBotTyping || !input.trim()}>
+                  <Button type="submit" size="icon" className="shrink-0" disabled={isBotTyping || !input.trim()}>
                     <Send className="h-4 w-4" />
                     <span className="sr-only">Send</span>
                   </Button>
-                </div>
+                </form>
             </div>
         </SheetContent>
       </Sheet>
