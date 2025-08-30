@@ -12,7 +12,7 @@ import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, Al
 import { cn } from "@/lib/utils";
 import type { User as UserType, GrievanceType, GrievanceField, UserRequest } from "@/lib/data";
 import Link from 'next/link';
-import { getAllStudents, getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail, getFacultyMappings, updateRequest } from "@/lib/storage";
+import { getAllStudents, getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail, getFacultyMappings, updateRequest, getAllGrievances } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import QRCode from 'qrcode';
 
@@ -1131,7 +1131,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                         <div 
                             className={cn(
                                 "rounded-2xl p-3 text-sm shadow-md whitespace-pre-wrap", 
-                                message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
+                                 message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
                             )}
                         >
                         <MarkdownContent content={message.text} />
@@ -1221,10 +1221,3 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
-
-
-
-
-
-
-
