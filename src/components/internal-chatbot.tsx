@@ -125,7 +125,7 @@ const hodActions = [
 const adminActions = [
     { id: 'user_management', label: 'Manage Users', icon: Users, href: '/admin/user-management' },
     { id: 'document_repository', label: 'Document Repository', icon: FileText, href: '/documents' },
-    { id: 'send_notification', label: 'Send Notification', icon: Send, href: '/admin/send-notification' },
+    { id: 'send_notification', label: 'Send Notification', icon: Send, href: '/admin/send-notification' }
 ];
 
 
