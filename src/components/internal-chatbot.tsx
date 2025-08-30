@@ -7,30 +7,34 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFo
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bot, User, MessageSquare, Send, Paperclip, X, Sparkles, Wand2 } from "lucide-react";
+import { Bot, User, MessageSquare, Send, Paperclip, X, Sparkles, Wand2, CheckCircle, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import type { UserRequest, LoginHistoryEntry, Role, User as UserType, Student, Staff, Workflow, GrievanceType } from "@/lib/data";
-import { saveRequest, getLoginHistory, getAllRequests, getUserByEmail, getStudentByEmail, getFacultyMappings, getStaffByEmail, getWorkflows, getRequestById, getGrievanceTypes, saveGrievance } from "@/lib/storage";
+import type { UserRequest, LoginHistoryEntry, Role, User as UserType, Student, Staff, Workflow, GrievanceType, ApprovalItem, StudentProfile } from "@/lib/data";
+import { saveRequest, getLoginHistory, getAllRequests, getUserByEmail, getStudentByEmail, getFacultyMappings, getStaffByEmail, getWorkflows, getRequestById, getGrievanceTypes, saveGrievance, updateRequest, saveNotification, getAllStudents } from "@/lib/storage";
 import QRCode from 'qrcode';
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Badge } from "./ui/badge";
+import { getStatusClass } from "@/lib/data";
 
 interface Message {
   id: string;
-  type: 'text' | 'action' | 'history' | 'qr';
+  type: 'text' | 'action' | 'history' | 'qr' | 'requests' | 'approvals' | 'mentees';
   text?: string;
   sender: 'bot' | 'user';
   options?: { text: string; action: string; payload?: any }[];
   history?: LoginHistoryEntry[];
   requests?: UserRequest[];
   qrData?: string;
+  approvals?: ApprovalItem[];
+  mentees?: StudentProfile[];
 }
 
 type ConversationState = 
   | 'idle'
-  | 'awaiting_service_request_option'
   // Service Request Flows
+  | 'awaiting_service_request_option'
   | 'creating_request'
   | 'awaiting_request_type'
   | 'awaiting_leave_reason'
@@ -55,6 +59,8 @@ type ConversationState =
   | 'awaiting_confidential_report_person'
   | 'awaiting_confidential_report_description'
   | 'awaiting_confidential_report_evidence'
+  // Approval Flow
+  | 'awaiting_rejection_reason'
   ;
 
 
@@ -73,6 +79,7 @@ export function InternalChatbot() {
   const [grievanceData, setGrievanceData] = useState<Record<string, any>>({});
   const [grievanceFields, setGrievanceFields] = useState<GrievanceType['fields']>([]);
   const [currentGrievanceFieldIndex, setCurrentGrievanceFieldIndex] = useState(0);
+  const [pendingRejection, setPendingRejection] = useState<UserRequest | null>(null);
 
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -83,18 +90,29 @@ export function InternalChatbot() {
   };
 
   const initializeChat = useCallback(() => {
-    if (messages.length === 0) {
-      addMessage({
-        sender: 'bot',
-        type: 'action',
-        text: `Hello, ${currentUser?.name}! I'm your internal assistant. Please select an option below or type the corresponding number:\n\n1. Service Requests\n2. Notifications\n3. Feedback\n4. Lodge a Grievance\n5. Submit a Confidential Report`,
-        options: [
+    if (messages.length === 0 && currentUser) {
+      
+      let baseOptions = [
           { text: 'Service Requests', action: 'menu_service_requests' },
           { text: 'Notifications', action: 'navigate', payload: '/notifications' },
           { text: 'Feedback', action: 'navigate', payload: '/feedback' },
           { text: 'Lodge a Grievance', action: 'menu_grievance' },
           { text: 'Submit a Confidential Report', action: 'menu_confidential_report' },
-        ],
+      ];
+
+      const facultyRoles: Role[] = ['faculty', 'hod', 'dean'];
+      const isFaculty = currentUser.allowedRoles?.some(role => facultyRoles.includes(role));
+      
+      if(isFaculty) {
+        baseOptions.splice(1, 0, { text: 'Approvals', action: 'view_approvals' });
+        baseOptions.splice(2, 0, { text: 'My Mentees', action: 'view_mentees' });
+      }
+
+      addMessage({
+        sender: 'bot',
+        type: 'action',
+        text: `Hello, ${currentUser?.name}! I'm your internal assistant. Please select an option below or type the corresponding number:`,
+        options: baseOptions.map((opt, index) => ({...opt, text: `${index + 1}. ${opt.text}`})),
       });
     }
   }, [currentUser, messages.length]);
@@ -213,9 +231,85 @@ export function InternalChatbot() {
              setConversationState('awaiting_confidential_report_person');
              addMessage({ sender: 'bot', type: 'text', text: 'Understood. Please state the name(s) of the person(s) involved.' });
             break;
+        case 'view_approvals':
+             if(!currentUser) return;
+             const allReqs = getAllRequests();
+             // This is a simplified logic. A real app would check against the workflow steps.
+             const pendingApprovals = allReqs.filter(r => r.status === 'Pending' && r.workflow?.[0]?.role === currentUser.role);
+             if(pendingApprovals.length === 0) {
+                 addMessage({ sender: 'bot', type: 'text', text: "You have no pending approvals." });
+                 resetConversation();
+                 return;
+             }
+             addMessage({ sender: 'bot', type: 'approvals', approvals: pendingApprovals });
+            break;
+        case 'approve_request':
+            handleApproval(payload, 'Approved');
+            break;
+        case 'reject_request':
+            setPendingRejection(payload);
+            setConversationState('awaiting_rejection_reason');
+            addMessage({ sender: 'bot', type: 'text', text: 'Please provide a reason for the rejection.' });
+            break;
+        case 'view_mentees':
+             if (!currentUser?.email) return;
+             const mappings = getFacultyMappings();
+             const allStudents = getAllStudents();
+             const myStudentGroups = new Set<string>();
+             Object.entries(mappings).forEach(([groupKey, mapping]) => {
+                if (mapping.facultyId === currentUser.email) {
+                    myStudentGroups.add(groupKey);
+                }
+             });
+             const myMenteesList = allStudents
+                .filter(student => {
+                    if (!student.current) return false;
+                    const groupKey = `${student.current.department.toUpperCase()}-${student.current.section}`;
+                    return myStudentGroups.has(groupKey);
+                })
+                .map(s => s.current);
+
+            if(myMenteesList.length === 0) {
+                addMessage({ sender: 'bot', type: 'text', text: "You have no mentees assigned." });
+                resetConversation();
+                return;
+            }
+            addMessage({ sender: 'bot', type: 'mentees', mentees: myMenteesList });
+            break;
     }
   };
   
+  const handleApproval = (request: UserRequest, action: 'Approved' | 'Rejected', reason?: string) => {
+    if (!currentUser) return;
+    
+    const updatedRequest: UserRequest = {
+      ...request,
+      status: action,
+      approverId: currentUser.role,
+      approverName: currentUser.name,
+      approvalTimestamp: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      signatureId: action === 'Approved' ? `SIG-${request.id}-${Date.now()}` : undefined,
+      rejectionReason: action === 'Rejected' ? reason : undefined,
+    };
+
+    updateRequest(updatedRequest);
+    
+    saveNotification({
+      message: `Your request ${request.id} (${request.requestType}) has been ${action.toLowerCase()}.${action === 'Rejected' && reason ? ` Reason: ${reason}` : ''}`,
+      targetUser: request.studentId,
+      type: action === 'Approved' ? 'request_approved' : 'request_rejected'
+    });
+
+    toast({
+      title: `Request ${action}`,
+      description: `Request ID ${request.id} has been ${action.toLowerCase()}.`,
+    });
+    
+    addMessage({ sender: 'bot', type: 'text', text: `Request ${request.id} has been ${action}. I will now reset.` });
+    resetConversation();
+  };
+
   const handleUserInput = (text: string) => {
     addMessage({ sender: 'user', type: 'text', text: text });
     if(text.toLowerCase() === 'exit') {
@@ -227,10 +321,10 @@ export function InternalChatbot() {
     if (conversationState === 'idle') {
         const num = parseInt(text);
         if(!isNaN(num)) {
-            const menuOptions = [ 'menu_service_requests', 'navigate', 'navigate', 'menu_grievance', 'menu_confidential_report' ];
-            const payloads = [ null, '/notifications', '/feedback', null, null ];
-            if (num > 0 && num <= menuOptions.length) {
-                handleAction(menuOptions[num-1], payloads[num-1]);
+            const menuOptions = messages[messages.length - 1]?.options;
+            if (menuOptions && num > 0 && num <= menuOptions.length) {
+                const selectedOption = menuOptions[num-1];
+                handleAction(selectedOption.action, selectedOption.payload);
                 return;
             }
         }
@@ -241,6 +335,11 @@ export function InternalChatbot() {
     let botMessage = '';
 
     switch(conversationState) {
+        case 'awaiting_rejection_reason':
+            if(pendingRejection) {
+                handleApproval(pendingRejection, 'Rejected', text);
+            }
+            return;
         case 'awaiting_leave_reason': setRequestData(prev => ({ ...prev, reason: text })); nextState = 'awaiting_leave_from_date'; botMessage = 'Thanks. What is the start date for your leave? (YYYY-MM-DD)'; break;
         case 'awaiting_leave_from_date': setRequestData(prev => ({ ...prev, dateFrom: text })); nextState = 'awaiting_leave_to_date'; botMessage = 'And the end date? (YYYY-MM-DD)'; break;
         case 'awaiting_leave_to_date': setRequestData(prev => ({ ...prev, dateTo: text })); nextState = 'awaiting_leave_body'; botMessage = 'Please provide any additional details for your request. (Optional: type "skip")'; break;
@@ -339,6 +438,7 @@ export function InternalChatbot() {
     setGrievanceData({});
     setGrievanceFields([]);
     setCurrentGrievanceFieldIndex(0);
+    setPendingRejection(null);
     setTimeout(() => {
        setMessages([]);
        initializeChat();
@@ -364,7 +464,7 @@ export function InternalChatbot() {
   };
 
    const handleActionWrapper = (action: string, payload?: any) => {
-    if (payload) {
+    if (payload && typeof payload === 'string') {
       addMessage({ sender: 'user', type: 'text', text: `Selected: ${payload.charAt(0).toUpperCase() + payload.slice(1)}` });
     }
     handleAction(action, payload);
@@ -382,7 +482,7 @@ export function InternalChatbot() {
   return (
     <>
       <Button
-        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 transition-all duration-300 hover:scale-105 active:scale-100"
+        className="fixed bottom-6 right-24 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 transition-all duration-300 hover:scale-105 active:scale-100"
         size="icon"
         onClick={() => setIsOpen(true)}
       >
@@ -410,7 +510,7 @@ export function InternalChatbot() {
                         <div className="space-y-2">
                             {message.text && <p className="mb-2 whitespace-pre-wrap">{message.text}</p>}
                             {message.options?.map(opt => (
-                                <Button key={opt.action + opt.payload} variant="secondary" size="sm" className="w-full justify-start" onClick={() => {
+                                <Button key={opt.action + opt.payload} variant="secondary" size="sm" className="w-full justify-start text-left h-auto py-1" onClick={() => {
                                   if (opt.action === 'select_parent_relation') handleRelationSelect(opt.action, opt.payload);
                                   else handleActionWrapper(opt.action, opt.payload);
                                 }}>
@@ -431,6 +531,33 @@ export function InternalChatbot() {
                           {message.requests?.map(r => ( <div key={r.id} className="p-2 border rounded-md text-xs"> <p><strong>{r.id} ({r.requestType}):</strong> Status: {r.status}</p> {r.status === 'Approved' && <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => handleActionWrapper('view_qr', r.id)}>View QR</Button>} </div> ))}
                         </div>
                       )}
+                       {message.type === 'approvals' && (
+                         <div className="space-y-2">
+                          <p>You have {message.approvals?.length} pending approvals:</p>
+                          {message.approvals?.map(r => (
+                            <div key={r.id} className="p-2 border rounded-md text-xs">
+                              <p><strong>{r.id} ({r.studentName})</strong></p>
+                              <p>Type: {r.requestType}</p>
+                              <p>Submitted: {new Date(r.createdAt).toLocaleDateString()}</p>
+                              <div className="flex gap-2 mt-1">
+                                <Button size="sm" className="h-6 px-2 text-xs" variant="secondary" onClick={() => handleActionWrapper('approve_request', r)}>Approve</Button>
+                                <Button size="sm" className="h-6 px-2 text-xs" variant="destructive" onClick={() => handleActionWrapper('reject_request', r)}>Reject</Button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                       )}
+                        {message.type === 'mentees' && (
+                         <div className="space-y-2">
+                          <p>You have {message.mentees?.length} mentees:</p>
+                          {message.mentees?.map(m => (
+                            <div key={m.regNo} className="p-2 border rounded-md text-xs">
+                              <p><strong>{m.username}</strong> ({m.regNo})</p>
+                              <p>{m.department.toUpperCase()} - {m.section}</p>
+                            </div>
+                          ))}
+                        </div>
+                       )}
                       {message.type === 'qr' && ( <div className="space-y-2 text-center"> <p className="text-xs">{message.text}</p> <img src={message.qrData} alt="QR Code" className="rounded-md mx-auto" /> </div> )}
                     </div>
                   </div>
