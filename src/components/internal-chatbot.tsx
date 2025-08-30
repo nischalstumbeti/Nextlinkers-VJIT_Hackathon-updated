@@ -8,11 +8,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle, XCircle, Users, MessageSquare } from "lucide-react";
+import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle, XCircle, Users, MessageSquare, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { User as UserType, GrievanceType, GrievanceField, UserRequest } from "@/lib/data";
 import Link from 'next/link';
-import { getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail, getFacultyMappings, updateRequest, getAllStudents } from "@/lib/storage";
+import { getAllStudents, getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail, getFacultyMappings, updateRequest } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import QRCode from 'qrcode';
 
@@ -64,6 +64,11 @@ type ConversationState =
     | 'APPROVAL_AWAITING_ID'
     | 'APPROVAL_AWAITING_ACTION'
     | 'APPROVAL_AWAITING_REJECTION_REASON'
+     // HOD states
+    | 'HOD_MONITOR_AWAITING_STUDENT'
+    | 'HOD_GROUP_MSG_AWAITING_TARGET'
+    | 'HOD_GROUP_MSG_AWAITING_TARGET_VALUE'
+    | 'HOD_GROUP_MSG_AWAITING_MESSAGE'
     ;
 
 interface NewRequestData {
@@ -87,6 +92,14 @@ interface ApprovalData {
     typeFilter?: string;
 }
 
+interface HodData {
+    groupMessage?: {
+        targetType?: 'all_students' | 'all_faculty' | 'batch' | 'section';
+        targetValue?: string;
+        message?: string;
+    }
+}
+
 const initialActions = [
     { id: 'create_request', label: 'Create Service Request', icon: Briefcase, action: () => 'new request' },
     { id: 'view_requests', label: 'View My Requests', icon: FileText, action: () => 'my requests' },
@@ -102,6 +115,11 @@ const facultyActions = [
     { id: 'faculty_mentees', label: 'My Mentees', icon: UserCheck, action: () => 'mentees' },
     { id: 'faculty_feedback', label: 'Submit Feedback', icon: MessageSquare, action: () => 'feedback' },
     { id: 'faculty_lodge_grievance', label: 'Lodge a Grievance', icon: AlertOctagon, action: () => 'grievance' },
+];
+
+const hodActions = [
+    { id: 'hod_monitor', label: 'Monitor Students', icon: Monitor, action: () => 'monitor students' },
+    { id: 'hod_group_message', label: 'Send Group Message', icon: Send, action: () => 'group message' },
 ];
 
 const adminActions = [
@@ -148,6 +166,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const [newRequestData, setNewRequestData] = useState<NewRequestData>({});
   const [grievanceData, setGrievanceData] = useState<GrievanceData>({});
   const [approvalData, setApprovalData] = useState<ApprovalData>({});
+  const [hodData, setHodData] = useState<HodData>({});
   const [lastOptions, setLastOptions] = useState<string[]>([]);
   const { toast } = useToast();
   
@@ -162,6 +181,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
         setNewRequestData({});
         setGrievanceData({});
         setApprovalData({});
+        setHodData({});
         setLastOptions([]);
         // After a small delay, show the initial options again
         setTimeout(() => {
@@ -191,6 +211,10 @@ export function InternalChatbot({ user }: { user: UserType }) {
           for(const [key, value] of Object.entries(data.answers || {})) {
               summary += `- **${grievanceData.grievanceType?.fields.find(f=>f.id === key)?.label}**: ${value}\n`;
           }
+      } else if (data.groupMessage) {
+           summary = `- **Target**: ${data.groupMessage.targetType.replace(/_/g, ' ')}\n`;
+           if(data.groupMessage.targetValue) summary += `- **Target Value**: ${data.groupMessage.targetValue}\n`;
+           summary += `- **Message**: ${data.groupMessage.message}\n`;
       }
       
       addMessage(`Please confirm:\n${summary}\nIs this correct?`, false, { actions: [ { label: 'Yes, Submit', action: 'yes' }, { label: 'No, Cancel', action: 'no' } ]});
@@ -277,6 +301,36 @@ export function InternalChatbot({ user }: { user: UserType }) {
        }
        resetConversation();
    }
+   
+    const confirmAndSubmitHodMessage = (data: HodData) => {
+        if (!data.groupMessage) return;
+        const department = user.department;
+        let notification: any = {
+            message: data.groupMessage.message,
+            targetDepartment: department,
+            senderName: user.name,
+        };
+        switch (data.groupMessage.targetType) {
+            case 'all_faculty':
+                notification.targetRole = 'faculty';
+                break;
+            case 'all_students':
+                notification.targetRole = 'student';
+                break;
+            case 'batch':
+                notification.targetBatch = data.groupMessage.targetValue;
+                notification.targetRole = 'student';
+                break;
+            case 'section':
+                notification.targetSection = data.groupMessage.targetValue;
+                notification.targetRole = 'student';
+                break;
+        }
+        saveNotification(notification);
+        toast({ title: "Message Sent!", description: "The group message has been dispatched." });
+        addMessage("Your group message has been sent.", false);
+        resetConversation();
+    }
 
 
   const askNextGrievanceQuestion = (data: GrievanceData) => {
@@ -320,6 +374,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
       let updatedRequestData = { ...newRequestData };
       let updatedGrievanceData = { ...grievanceData };
       let updatedApprovalData = { ...approvalData };
+      let updatedHodData = { ...hodData };
       
       const isRequestID = message.toUpperCase().startsWith("REQ-");
 
@@ -605,7 +660,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                     requests = requests.filter(r => r.requestType.toLowerCase() === lowerMessage.toLowerCase());
                 }
                 if (requests.length === 0) {
-                     addMessage(`There are no pending requests of type "${lowerMessage}".`, false);
+                     addMessage(`There are no pending requests of type "${message}".`, false);
                      resetConversation();
                 } else {
                     const list = requests.map((r, i) => `${i + 1}. **${r.id}**: ${r.requestType} from ${r.studentName}`).join('\n');
@@ -659,6 +714,51 @@ export function InternalChatbot({ user }: { user: UserType }) {
                 toast({ title: 'Request Rejected' });
                 resetConversation();
                 break;
+            
+             // --- HOD FLOW ---
+            case 'HOD_MONITOR_AWAITING_STUDENT':
+                const studentsInDept = getAllStudents().filter(s => s.current && s.current.department === user.department);
+                const selectedStudent = studentsInDept.find(s => s.current.username.toLowerCase() === lowerMessage || s.current.regNo.toLowerCase() === lowerMessage);
+                if (selectedStudent && selectedStudent.current) {
+                    const requests = getAllRequests().filter(r => r.studentId === selectedStudent.email);
+                    const grievances = getAllGrievances().filter(g => g.userId === selectedStudent.email);
+                    let details = `Details for **${selectedStudent.current.username}** (${selectedStudent.current.regNo}):\n`;
+                    details += `- **Requests**: ${requests.length}\n`;
+                    details += `- **Grievances**: ${grievances.length}\n\n`;
+                    details += `You can view full details on the [Student Monitoring page](/hod/monitoring).`;
+                    addMessage(details, false);
+                } else {
+                    addMessage("I couldn't find that student in your department. Please enter their full name or registration number, or choose a number from the list.", false);
+                }
+                break;
+            case 'HOD_GROUP_MSG_AWAITING_TARGET':
+                 const targetOptions = ['all_students', 'all_faculty', 'batch', 'section'];
+                 const target = targetOptions.find(t => t.replace(/_/g, ' ') === lowerMessage);
+                 if (target) {
+                    updatedHodData.groupMessage = { targetType: target as any };
+                    if (target === 'batch' || target === 'section') {
+                        addMessage(`Okay, messaging a specific ${target}. What is the ${target} name/year? (e.g., A1 or 2021)`, false);
+                        setConversationState('HOD_GROUP_MSG_AWAITING_TARGET_VALUE');
+                    } else {
+                        addMessage(`Okay, I will send a message to **${target.replace(/_/g, ' ')}**. What is the message?`, false);
+                        setConversationState('HOD_GROUP_MSG_AWAITING_MESSAGE');
+                    }
+                    setHodData(updatedHodData);
+                 } else {
+                    addMessage("Please select a valid target group by name or number.", false);
+                 }
+                break;
+            case 'HOD_GROUP_MSG_AWAITING_TARGET_VALUE':
+                updatedHodData.groupMessage!.targetValue = message;
+                setHodData(updatedHodData);
+                addMessage(`Okay, targeting **${hodData.groupMessage?.targetType} ${message}**. What is your message?`, false);
+                setConversationState('HOD_GROUP_MSG_AWAITING_MESSAGE');
+                break;
+            case 'HOD_GROUP_MSG_AWAITING_MESSAGE':
+                 updatedHodData.groupMessage!.message = message;
+                 setHodData(updatedHodData);
+                 proceedToConfirmation({ groupMessage: updatedHodData.groupMessage });
+                 break;
 
 
         // --- FINAL CONFIRMATION ---
@@ -668,6 +768,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
                        confirmAndSubmit(newRequestData);
                    } else if (grievanceData.grievanceType || grievanceData.isConfidential) {
                        confirmAndSubmitGrievance(grievanceData);
+                   } else if (hodData.groupMessage) {
+                       confirmAndSubmitHodMessage(hodData);
                    }
               } else {
                    addMessage("Okay, I've cancelled the operation. How can I help you?", false);
@@ -826,6 +928,30 @@ export function InternalChatbot({ user }: { user: UserType }) {
         }
     }
 
+    // HOD-specific commands
+     if(user.role === 'hod' || user.allowedRoles?.includes('hod')) {
+        if(lowerMessage.includes('monitor student') || lowerMessage === '1') {
+            const studentsInDept = getAllStudents().filter(s => s.current && s.current.department === user.department);
+            if (studentsInDept.length === 0) {
+                addMessage("There are no students currently onboarded in your department.", false);
+            } else {
+                const list = studentsInDept.map((s, i) => `${i+1}. ${s.current.username} (${s.current.regNo})`).join('\n');
+                addMessage(`Here are the students in your department. To see details, please reply with the student's name, registration number, or their number from this list.\n${list}`, false);
+                setLastOptions(studentsInDept.map(s => s.current.username));
+                setConversationState('HOD_MONITOR_AWAITING_STUDENT');
+            }
+            return;
+        }
+        if(lowerMessage.includes('group message') || lowerMessage === '2') {
+             const options = ['All Students', 'All Faculty', 'Batch', 'Section'];
+             const numberedOptions = options.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
+             addMessage(`Who would you like to send a message to?\n${numberedOptions}`, false);
+             setLastOptions(options.map(o => o.toLowerCase()));
+             setConversationState('HOD_GROUP_MSG_AWAITING_TARGET');
+             return;
+        }
+    }
+
 
     // Greeting
     if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
@@ -942,17 +1068,19 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const isFaculty = user.role === 'faculty' || user.allowedRoles?.includes('faculty');
   const isAdmin = user.role === 'admin' || user.allowedRoles?.includes('admin');
   const isStudent = user.role === 'student' || user.allowedRoles?.includes('student');
+  const isHod = user.role === 'hod' || user.allowedRoles?.includes('hod');
 
   let currentActions = [];
     if(isStudent && !isFaculty && !isAdmin) currentActions.push(...initialActions);
     if(isFaculty) currentActions.push(...facultyActions);
     if(isAdmin) currentActions.push(...adminActions);
+    if(isHod) currentActions.push(...hodActions);
     
     // De-duplicate actions based on href or action function
     const uniqueActions = [];
     const seenActions = new Set();
     for (const action of currentActions) {
-        const identifier = action.href || action.action().toString();
+        const identifier = (action as any).href || (action as any).action().toString();
         if (!seenActions.has(identifier)) {
             uniqueActions.push(action);
             seenActions.add(identifier);
@@ -1041,13 +1169,13 @@ export function InternalChatbot({ user }: { user: UserType }) {
                     <div className="space-y-2 animate-in fade-in-50 duration-500">
                         {currentActions.map((action, index) => (
                             <Button 
-                                key={action.id} 
+                                key={(action as any).id} 
                                 variant="outline" 
                                 className="w-full justify-start h-auto py-2"
-                                onClick={() => action.href ? window.location.href = action.href : handleActionClick(action.action())}
+                                onClick={() => (action as any).href ? window.location.href = (action as any).href : handleActionClick((action as any).action())}
                             >
-                                <action.icon className="mr-3 h-4 w-4 text-primary/80" />
-                                {`${index + 1}. ${action.label}`}
+                                <((action as any).icon) className="mr-3 h-4 w-4 text-primary/80" />
+                                {`${index + 1}. ${(action as any).label}`}
                             </Button>
                         ))}
                     </div>
@@ -1093,6 +1221,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
+
+
 
 
 
