@@ -10,8 +10,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bot, User, MessageSquare, Send, Paperclip, X, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import type { UserRequest, LoginHistoryEntry, Role, User as UserType, Student, Staff, Workflow } from "@/lib/data";
-import { saveRequest, getLoginHistory, getAllRequests, getUserByEmail, getStudentByEmail, getFacultyMappings, getStaffByEmail, getWorkflows, getRequestById } from "@/lib/storage";
+import type { UserRequest, LoginHistoryEntry, Role, User as UserType, Student, Staff, Workflow, GrievanceType } from "@/lib/data";
+import { saveRequest, getLoginHistory, getAllRequests, getUserByEmail, getStudentByEmail, getFacultyMappings, getStaffByEmail, getWorkflows, getRequestById, getGrievanceTypes, saveGrievance } from "@/lib/storage";
 import QRCode from 'qrcode';
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,6 +29,8 @@ interface Message {
 
 type ConversationState = 
   | 'idle'
+  | 'awaiting_service_request_option'
+  // Service Request Flows
   | 'creating_request'
   | 'awaiting_request_type'
   | 'awaiting_leave_reason'
@@ -44,7 +46,16 @@ type ConversationState =
   | 'awaiting_bonafide_purpose'
   | 'awaiting_bonafide_parent_name'
   | 'awaiting_bonafide_parent_relation'
-  | 'awaiting_bonafide_details';
+  | 'awaiting_bonafide_details'
+  // Grievance Flows
+  | 'awaiting_grievance_type'
+  | 'awaiting_grievance_field_input'
+  // Confidential Report Flows
+  | 'awaiting_confidential_report_type'
+  | 'awaiting_confidential_report_person'
+  | 'awaiting_confidential_report_description'
+  | 'awaiting_confidential_report_evidence'
+  ;
 
 
 export function InternalChatbot() {
@@ -59,28 +70,30 @@ export function InternalChatbot() {
   // State for conversation flow
   const [conversationState, setConversationState] = useState<ConversationState>('idle');
   const [requestData, setRequestData] = useState<Partial<UserRequest>>({});
+  const [grievanceData, setGrievanceData] = useState<Record<string, any>>({});
+  const [grievanceFields, setGrievanceFields] = useState<GrievanceType['fields']>([]);
+  const [currentGrievanceFieldIndex, setCurrentGrievanceFieldIndex] = useState(0);
+
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const addMessage = (message: Omit<Message, 'id'>) => {
-    setMessages(prev => [...prev, { ...message, id: `msg-${Date.now()}` }]);
+    setMessages(prev => [...prev, { ...message, id: `msg-${Date.now()}-${Math.random()}` }]);
   };
 
   const initializeChat = useCallback(() => {
     if (messages.length === 0) {
       addMessage({
         sender: 'bot',
-        type: 'text',
-        text: `Hello, ${currentUser?.name}! I'm your internal assistant. How can I help you today?`,
-      });
-      addMessage({
-        sender: 'bot',
         type: 'action',
+        text: `Hello, ${currentUser?.name}! I'm your internal assistant. Please select an option below or type the corresponding number:\n\n1. Service Requests\n2. Notifications\n3. Feedback\n4. Lodge a Grievance\n5. Submit a Confidential Report`,
         options: [
-          { text: 'Create a New Request', action: 'start_create_request' },
-          { text: 'View My Requests', action: 'view_requests' },
-          { text: 'View Login History', action: 'view_login_history' },
+          { text: 'Service Requests', action: 'menu_service_requests' },
+          { text: 'Notifications', action: 'navigate', payload: '/notifications' },
+          { text: 'Feedback', action: 'navigate', payload: '/feedback' },
+          { text: 'Lodge a Grievance', action: 'menu_grievance' },
+          { text: 'Submit a Confidential Report', action: 'menu_confidential_report' },
         ],
       });
     }
@@ -110,166 +123,179 @@ export function InternalChatbot() {
 
 
   const handleAction = async (action: string, payload?: any) => {
-    if (action === 'start_create_request') {
-      setConversationState('awaiting_request_type');
-      addMessage({
-        sender: 'bot',
-        type: 'action',
-        text: 'Of course. What type of request would you like to create?',
-        options: [
-          { text: 'Leave Request', action: 'select_request_type', payload: 'leave' },
-          { text: 'Medical Leave', action: 'select_request_type', payload: 'medical' },
-          { text: 'On-Duty (OD)', action: 'select_request_type', payload: 'on-duty' },
-          { text: 'Bonafide Certificate', action: 'select_request_type', payload: 'bonafide' },
-        ],
-      });
-    } else if (action === 'select_request_type') {
-        setRequestData({ requestType: payload });
-        switch(payload) {
-            case 'leave':
-                setConversationState('awaiting_leave_reason');
-                addMessage({ sender: 'bot', type: 'text', text: 'Got it. What is the reason for your leave?' });
-                break;
-            case 'medical':
-                 setConversationState('awaiting_medical_reason');
-                addMessage({ sender: 'bot', type: 'text', text: 'Understood. What is the reason for your medical leave?' });
-                break;
-            case 'on-duty':
-                 setConversationState('awaiting_od_body');
-                addMessage({ sender: 'bot', type: 'text', text: 'Okay. Please describe the details of your on-duty request.' });
-                break;
-            case 'bonafide':
-                 setConversationState('awaiting_bonafide_purpose');
-                addMessage({ sender: 'bot', type: 'action', text: 'Certainly. What is the purpose of this certificate?',
-                    options: [
-                        { text: 'Education Loan', action: 'select_bonafide_purpose', payload: 'Loan' },
-                        { text: 'Passport', action: 'select_bonafide_purpose', payload: 'Passport' },
-                        { text: 'Visa', action: 'select_bonafide_purpose', payload: 'Visa' },
-                        { text: 'Travel Concession', action: 'select_bonafide_purpose', payload: 'Travel' },
-                        { text: 'Other', action: 'select_bonafide_purpose', payload: 'Other' },
-                    ]});
-                break;
-        }
-    } else if(action === 'select_bonafide_purpose') {
-        setRequestData(prev => ({ ...prev, purpose: payload }));
-        setConversationState('awaiting_bonafide_parent_name');
-        addMessage({ sender: 'bot', type: 'text', text: 'Great. What is your parent or guardian\'s full name?' });
-    } else if (action === 'view_requests') {
-        const userRequests = getAllRequests().filter(r => r.studentId === currentUser?.email);
-        if(userRequests.length === 0) {
-            addMessage({ sender: 'bot', type: 'text', text: "You haven't submitted any requests yet." });
-            return;
-        }
-        addMessage({ sender: 'bot', type: 'requests', requests: userRequests });
-    } else if (action === 'view_login_history') {
-        const history = getLoginHistory().filter(h => h.userEmail === currentUser?.email);
-        addMessage({ sender: 'bot', type: 'history', history: history });
-    } else if (action === 'investigate_log') {
-        toast({ title: 'Log Reported', description: 'The security team has been notified.' });
-        // In a real app, this would trigger a more formal process.
-    } else if (action === 'view_qr') {
-        const request = getRequestById(payload);
-        if (request?.signatureId) {
-            const qrString = JSON.stringify({
-                requestId: request.id,
-                approverName: request.approverName,
-                approvalTimestamp: request.approvalTimestamp,
-                signatureId: request.signatureId,
-            });
-            const qrDataUrl = await QRCode.toDataURL(qrString);
-            addMessage({ sender: 'bot', type: 'qr', qrData: qrDataUrl, text: `QR Code for Request ID: ${payload}` });
-        } else {
-             addMessage({ sender: 'bot', type: 'text', text: "Sorry, a valid QR code is not available for this request." });
-        }
+    switch(action) {
+        case 'navigate':
+            setIsOpen(false);
+            router.push(payload);
+            break;
+        case 'menu_service_requests':
+            setConversationState('awaiting_service_request_option');
+            addMessage({ sender: 'bot', type: 'action', text: 'What would you like to do?', options: [
+                { text: 'Create a New Request', action: 'start_create_request' },
+                { text: 'View My Requests', action: 'view_requests' },
+            ]});
+            break;
+        case 'menu_grievance':
+            const grievanceTypes = getGrievanceTypes();
+            setConversationState('awaiting_grievance_type');
+            addMessage({ sender: 'bot', type: 'action', text: 'Please select the type of grievance:', options: grievanceTypes.map(gt => ({
+                text: gt.name,
+                action: 'select_grievance_type',
+                payload: gt.id
+            }))});
+            break;
+        case 'menu_confidential_report':
+             setConversationState('awaiting_confidential_report_type');
+            addMessage({ sender: 'bot', type: 'action', text: 'Which type of incident would you like to report?', options: [
+                { text: 'Harassment', action: 'select_confidential_report_type', payload: 'harassment' },
+                { text: 'POSH Violation', action: 'select_confidential_report_type', payload: 'posh' },
+                { text: 'Ragging', action: 'select_confidential_report_type', payload: 'ragging' },
+            ]});
+            break;
+        case 'start_create_request':
+            setConversationState('awaiting_request_type');
+            addMessage({ sender: 'bot', type: 'action', text: 'Of course. What type of request would you like to create?', options: [
+                { text: 'Leave Request', action: 'select_request_type', payload: 'leave' },
+                { text: 'Medical Leave', action: 'select_request_type', payload: 'medical' },
+                { text: 'On-Duty (OD)', action: 'select_request_type', payload: 'on-duty' },
+                { text: 'Bonafide Certificate', action: 'select_request_type', payload: 'bonafide' },
+            ]});
+            break;
+        case 'select_request_type':
+             setRequestData({ requestType: payload });
+             switch(payload) {
+                case 'leave': setConversationState('awaiting_leave_reason'); addMessage({ sender: 'bot', type: 'text', text: 'Got it. What is the reason for your leave?' }); break;
+                case 'medical': setConversationState('awaiting_medical_reason'); addMessage({ sender: 'bot', type: 'text', text: 'Understood. What is the reason for your medical leave?' }); break;
+                case 'on-duty': setConversationState('awaiting_od_body'); addMessage({ sender: 'bot', type: 'text', text: 'Okay. Please describe the details of your on-duty request.' }); break;
+                case 'bonafide': setConversationState('awaiting_bonafide_purpose'); addMessage({ sender: 'bot', type: 'action', text: 'Certainly. What is the purpose of this certificate?', options: [ { text: 'Education Loan', action: 'select_bonafide_purpose', payload: 'Loan' }, { text: 'Passport', action: 'select_bonafide_purpose', payload: 'Passport' }, { text: 'Visa', action: 'select_bonafide_purpose', payload: 'Visa' }, { text: 'Travel Concession', action: 'select_bonafide_purpose', payload: 'Travel' }, { text: 'Other', action: 'select_bonafide_purpose', payload: 'Other' }, ]}); break;
+             }
+            break;
+        case 'select_bonafide_purpose':
+            setRequestData(prev => ({ ...prev, purpose: payload }));
+            setConversationState('awaiting_bonafide_parent_name');
+            addMessage({ sender: 'bot', type: 'text', text: 'Great. What is your parent or guardian\'s full name?' });
+            break;
+        case 'view_requests':
+            const userRequests = getAllRequests().filter(r => r.studentId === currentUser?.email);
+            if(userRequests.length === 0) { addMessage({ sender: 'bot', type: 'text', text: "You haven't submitted any requests yet." }); resetConversation(); return; }
+            addMessage({ sender: 'bot', type: 'requests', requests: userRequests });
+            break;
+        case 'view_login_history':
+            const history = getLoginHistory().filter(h => h.userEmail === currentUser?.email);
+            addMessage({ sender: 'bot', type: 'history', history: history });
+            break;
+        case 'investigate_log':
+            toast({ title: 'Log Reported', description: 'The security team has been notified.' });
+            break;
+        case 'view_qr':
+            const request = getRequestById(payload);
+            if (request?.signatureId) {
+                const qrString = JSON.stringify({ requestId: request.id, approverName: request.approverName, approvalTimestamp: request.approvalTimestamp, signatureId: request.signatureId, });
+                const qrDataUrl = await QRCode.toDataURL(qrString);
+                addMessage({ sender: 'bot', type: 'qr', qrData: qrDataUrl, text: `QR Code for Request ID: ${payload}` });
+            } else {
+                 addMessage({ sender: 'bot', type: 'text', text: "Sorry, a valid QR code is not available for this request." });
+            }
+            break;
+        case 'select_grievance_type':
+            const allTypes = getGrievanceTypes();
+            const selectedType = allTypes.find(t => t.id === payload);
+            if (selectedType) {
+                setGrievanceData({ grievanceTypeId: selectedType.id, grievanceTypeName: selectedType.name, severity: selectedType.severity });
+                setGrievanceFields(selectedType.fields);
+                setCurrentGrievanceFieldIndex(0);
+                setConversationState('awaiting_grievance_field_input');
+                addMessage({ sender: 'bot', type: 'text', text: selectedType.fields[0].label });
+            }
+            break;
+        case 'select_confidential_report_type':
+             setGrievanceData({ grievanceTypeId: payload, grievanceTypeName: payload.charAt(0).toUpperCase() + payload.slice(1) + " Report", severity: 'critical' });
+             setConversationState('awaiting_confidential_report_person');
+             addMessage({ sender: 'bot', type: 'text', text: 'Understood. Please state the name(s) of the person(s) involved.' });
+            break;
     }
   };
   
-  const handleUserInput = (text: string, attachment?: { name: string; dataUrl: string }) => {
-    if(attachment) {
-      addMessage({ sender: 'user', type: 'text', text: `Uploaded: ${attachment.name}` });
-    } else {
-      addMessage({ sender: 'user', type: 'text', text: text });
+  const handleUserInput = (text: string) => {
+    addMessage({ sender: 'user', type: 'text', text: text });
+    if(text.toLowerCase() === 'exit') {
+        addMessage({ sender: 'bot', type: 'text', text: 'Operation cancelled.' });
+        resetConversation();
+        return;
     }
+
+    if (conversationState === 'idle') {
+        const num = parseInt(text);
+        if(!isNaN(num)) {
+            const menuOptions = [ 'menu_service_requests', 'navigate', 'navigate', 'menu_grievance', 'menu_confidential_report' ];
+            const payloads = [ null, '/notifications', '/feedback', null, null ];
+            if (num > 0 && num <= menuOptions.length) {
+                handleAction(menuOptions[num-1], payloads[num-1]);
+                return;
+            }
+        }
+    }
+
 
     let nextState: ConversationState = 'idle';
     let botMessage = '';
 
     switch(conversationState) {
-        case 'awaiting_leave_reason':
-            setRequestData(prev => ({ ...prev, reason: text }));
-            nextState = 'awaiting_leave_from_date';
-            botMessage = 'Thanks. What is the start date for your leave? (YYYY-MM-DD)';
-            break;
-        case 'awaiting_leave_from_date':
-            setRequestData(prev => ({ ...prev, dateFrom: text }));
-            nextState = 'awaiting_leave_to_date';
-            botMessage = 'And the end date? (YYYY-MM-DD)';
-            break;
-        case 'awaiting_leave_to_date':
-            setRequestData(prev => ({ ...prev, dateTo: text }));
-            nextState = 'awaiting_leave_body';
-            botMessage = 'Please provide any additional details for your request. (Optional: type "skip")';
-            break;
-        case 'awaiting_leave_body':
-            setRequestData(prev => ({ ...prev, requestText: text === 'skip' ? '' : text }));
-            nextState = 'awaiting_leave_attachment';
-            botMessage = 'Would you like to add an attachment? (Optional)';
-             addMessage({ sender: 'bot', type: 'text', text: botMessage });
-             // No further input needed, file button is used
+        case 'awaiting_leave_reason': setRequestData(prev => ({ ...prev, reason: text })); nextState = 'awaiting_leave_from_date'; botMessage = 'Thanks. What is the start date for your leave? (YYYY-MM-DD)'; break;
+        case 'awaiting_leave_from_date': setRequestData(prev => ({ ...prev, dateFrom: text })); nextState = 'awaiting_leave_to_date'; botMessage = 'And the end date? (YYYY-MM-DD)'; break;
+        case 'awaiting_leave_to_date': setRequestData(prev => ({ ...prev, dateTo: text })); nextState = 'awaiting_leave_body'; botMessage = 'Please provide any additional details for your request. (Optional: type "skip")'; break;
+        case 'awaiting_leave_body': setRequestData(prev => ({ ...prev, requestText: text.toLowerCase() === 'skip' ? '' : text })); finalizeRequest({ ...requestData, requestText: text.toLowerCase() === 'skip' ? '' : text }); return;
+        case 'awaiting_medical_reason': setRequestData(prev => ({ ...prev, reason: text })); nextState = 'awaiting_medical_from_date'; botMessage = 'Thanks. What is the start date for your medical leave? (YYYY-MM-DD)'; break;
+        case 'awaiting_medical_from_date': setRequestData(prev => ({ ...prev, dateFrom: text })); nextState = 'awaiting_medical_to_date'; botMessage = 'And the end date? (YYYY-MM-DD)'; break;
+        case 'awaiting_medical_to_date': setRequestData(prev => ({ ...prev, dateTo: text })); nextState = 'awaiting_medical_attachment'; botMessage = 'Please attach your medical document (e.g., doctor\'s note).'; addMessage({ sender: 'bot', type: 'text', text: botMessage }); return;
+        case 'awaiting_od_body': finalizeRequest({ ...requestData, requestText: text }); return;
+        case 'awaiting_bonafide_parent_name': setRequestData(prev => ({ ...prev, parentName: text })); nextState = 'awaiting_bonafide_parent_relation'; addMessage({ sender: 'bot', type: 'action', text: 'Thank you. What is your relationship?', options: [ { text: 'Son of', action: 'select_parent_relation', payload: 'S/o' }, { text: 'Daughter of', action: 'select_parent_relation', payload: 'D/o' }, { text: 'Guardian of', action: 'select_parent_relation', payload: 'G/o' }, ]}); return;
+        case 'awaiting_bonafide_details': finalizeRequest({ ...requestData, bonafideRequestBody: text.toLowerCase() === 'skip' ? '' : text }); return;
+        case 'awaiting_grievance_field_input':
+            const currentField = grievanceFields[currentGrievanceFieldIndex];
+            const updatedGrievanceData = { ...grievanceData, [currentField.id]: text };
+            setGrievanceData(updatedGrievanceData);
+
+            if (currentGrievanceFieldIndex < grievanceFields.length - 1) {
+                const nextIndex = currentGrievanceFieldIndex + 1;
+                setCurrentGrievanceFieldIndex(nextIndex);
+                addMessage({ sender: 'bot', type: 'text', text: grievanceFields[nextIndex].label });
+            } else {
+                finalizeGrievance(updatedGrievanceData);
+            }
             return;
-        case 'awaiting_medical_reason':
-            setRequestData(prev => ({ ...prev, reason: text }));
-            nextState = 'awaiting_medical_from_date';
-            botMessage = 'Thanks. What is the start date for your medical leave? (YYYY-MM-DD)';
-            break;
-        case 'awaiting_medical_from_date':
-            setRequestData(prev => ({ ...prev, dateFrom: text }));
-            nextState = 'awaiting_medical_to_date';
-            botMessage = 'And the end date? (YYYY-MM-DD)';
-            break;
-        case 'awaiting_medical_to_date':
-            setRequestData(prev => ({ ...prev, dateTo: text }));
-            nextState = 'awaiting_medical_attachment';
-            botMessage = 'Please attach your medical document (e.g., doctor\'s note). This is required.';
-            addMessage({ sender: 'bot', type: 'text', text: botMessage });
-            return; // Wait for attachment
-        case 'awaiting_od_body':
-            setRequestData(prev => ({ ...prev, requestText: text }));
-            finalizeRequest(prev => ({ ...prev, requestText: text }));
-            return;
-         case 'awaiting_bonafide_parent_name':
-            setRequestData(prev => ({ ...prev, parentName: text }));
-            nextState = 'awaiting_bonafide_parent_relation';
-            addMessage({ sender: 'bot', type: 'action', text: 'Thank you. What is your relationship?', options: [
-                { text: 'Son of', action: 'select_parent_relation', payload: 'S/o' },
-                { text: 'Daughter of', action: 'select_parent_relation', payload: 'D/o' },
-                { text: 'Guardian of', action: 'select_parent_relation', payload: 'G/o' },
-            ]});
-            return; // Wait for button click
-        case 'awaiting_bonafide_details':
-             finalizeRequest(prev => ({...prev, requestText: text === 'skip' ? '' : text }));
+        case 'awaiting_confidential_report_person': setGrievanceData(prev => ({ ...prev, personInvolved: text })); setConversationState('awaiting_confidential_report_description'); addMessage({ sender: 'bot', type: 'text', text: 'Please describe the incident in detail.' }); return;
+        case 'awaiting_confidential_report_description': setGrievanceData(prev => ({ ...prev, description: text })); setConversationState('awaiting_confidential_report_evidence'); addMessage({ sender: 'bot', type: 'text', text: 'You can upload evidence (e.g., screenshot) if you have any. Or type "skip".' }); return;
+        case 'awaiting_confidential_report_evidence': if(text.toLowerCase() === 'skip') { finalizeGrievance(grievanceData); } else { addMessage({sender: 'bot', type: 'text', text: 'Please use the attachment button to upload evidence.'}); } return;
+        case 'awaiting_service_request_option':
+             if (text === '1') { handleAction('start_create_request'); }
+             else if (text === '2') { handleAction('view_requests'); }
+             else { addMessage({ sender: 'bot', type: 'text', text: "Invalid option. Please type 1 or 2, or click the buttons." }); }
              return;
     }
     
     setConversationState(nextState);
-    if(botMessage) {
-        addMessage({ sender: 'bot', type: 'text', text: botMessage });
-    }
+    if(botMessage) { addMessage({ sender: 'bot', type: 'text', text: botMessage }); }
   };
 
   const handleAttachment = (attachment: { name: string, dataUrl: string }) => {
     const updatedRequestData = { ...requestData, attachmentName: attachment.name, attachmentUrl: attachment.dataUrl };
-    if (conversationState === 'awaiting_leave_attachment') {
+    addMessage({ sender: 'user', type: 'text', text: `Uploaded: ${attachment.name}` });
+
+    if (conversationState === 'awaiting_medical_attachment') {
         finalizeRequest(updatedRequestData);
-    } else if (conversationState === 'awaiting_medical_attachment') {
-        finalizeRequest(updatedRequestData);
+    }
+    if (conversationState === 'awaiting_confidential_report_evidence') {
+        finalizeGrievance({ ...grievanceData, evidence: attachment.name, evidenceUrl: attachment.dataUrl });
     }
   }
   
   const finalizeRequest = (finalData: Partial<UserRequest>) => {
      if (!currentUser) return;
      const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+     const workflow = getWorkflows().find(wf => wf.id === finalData.requestType);
      const requestToSave = {
+        ...requestData,
         ...finalData,
         id: requestId,
         studentId: currentUser.email,
@@ -277,15 +303,38 @@ export function InternalChatbot() {
         status: 'Pending',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+        workflow: workflow ? workflow.steps.map(step => ({ role: step, status: 'Not Started' })) : [],
+        workflowHistory: [],
      }
      saveRequest(requestToSave as UserRequest);
      addMessage({ sender: 'bot', type: 'text', text: `Your request (${requestId}) has been submitted successfully! I'll reset our conversation now.` });
      resetConversation();
   }
+
+  const finalizeGrievance = (finalData: Record<string, any>) => {
+      if(!currentUser) return;
+      saveGrievance({
+          id: `GRV-${Date.now()}`,
+          userId: currentUser.email,
+          userName: currentUser.name,
+          grievanceTypeId: finalData.grievanceTypeId,
+          grievanceTypeName: finalData.grievanceTypeName,
+          severity: finalData.severity,
+          status: "Submitted",
+          submittedAt: new Date().toISOString(),
+          data: finalData,
+          isAnonymous: false,
+      });
+      addMessage({ sender: 'bot', type: 'text', text: 'Your grievance has been submitted confidentially. I will now reset.' });
+      resetConversation();
+  }
   
   const resetConversation = () => {
     setConversationState('idle');
     setRequestData({});
+    setGrievanceData({});
+    setGrievanceFields([]);
+    setCurrentGrievanceFieldIndex(0);
     setTimeout(() => {
        setMessages([]);
        initializeChat();
@@ -312,18 +361,19 @@ export function InternalChatbot() {
 
    const handleActionWrapper = (action: string, payload?: any) => {
     if (payload) {
-      addMessage({ sender: 'user', type: 'text', text: `Selected: ${payload}` });
+      addMessage({ sender: 'user', type: 'text', text: `Selected: ${payload.charAt(0).toUpperCase() + payload.slice(1)}` });
     }
     handleAction(action, payload);
   };
   
-  // Specific action handler for parent relation to avoid double messages
   const handleRelationSelect = (action: string, payload: any) => {
       setRequestData(prev => ({...prev, parentRelation: payload}));
       addMessage({ sender: 'user', type: 'text', text: `Selected relation: ${payload}` });
       setConversationState('awaiting_bonafide_details');
       addMessage({ sender: 'bot', type: 'text', text: 'Any additional details for the certificate? (Optional: type "skip")'});
   }
+
+  const isAttachmentAllowed = ['awaiting_medical_attachment', 'awaiting_confidential_report_evidence'].includes(conversationState);
 
   return (
     <>
@@ -339,36 +389,27 @@ export function InternalChatbot() {
         <SheetContent className="flex flex-col w-full sm:max-w-md bg-background/95 backdrop-blur-sm p-0">
           <SheetHeader className="p-4 pb-2 border-b">
             <SheetTitle className="flex items-center gap-3">
-                <div className="p-2 bg-primary/20 rounded-full">
-                    <Bot className="text-primary" />
-                </div>
+                <div className="p-2 bg-primary/20 rounded-full"> <Bot className="text-primary" /> </div>
                  Internal Assistant
             </SheetTitle>
           </SheetHeader>
           <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
               <div className="space-y-6 py-6">
                 {messages.map((message) => (
-                  <div key={message.id} 
-                    className={cn(
-                        "flex items-start gap-3 max-w-[85%]", 
-                        message.sender === 'user' ? "ml-auto flex-row-reverse" : "mr-auto"
-                    )}
-                  >
+                  <div key={message.id} className={cn( "flex items-start gap-3 max-w-[85%]", message.sender === 'user' ? "ml-auto flex-row-reverse" : "mr-auto" )}>
                     <Avatar className={cn("h-8 w-8 shadow-sm shrink-0", message.sender === 'user' ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground")}>
                         <AvatarFallback>{message.sender === 'user' ? <User size={18}/> : <Bot size={18}/>}</AvatarFallback>
                     </Avatar>
-                    <div 
-                        className={cn(
-                            "rounded-2xl p-3 text-sm shadow-md", 
-                             message.sender === 'user' ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
-                        )}
-                    >
+                    <div className={cn( "rounded-2xl p-3 text-sm shadow-md", message.sender === 'user' ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border" )}>
                       {message.type === 'text' && message.text}
                       {message.type === 'action' && (
                         <div className="space-y-2">
-                            {message.text && <p className="mb-2">{message.text}</p>}
+                            {message.text && <p className="mb-2 whitespace-pre-wrap">{message.text}</p>}
                             {message.options?.map(opt => (
-                                <Button key={opt.action + opt.payload} variant="secondary" size="sm" className="w-full justify-start" onClick={() => handleActionWrapper(opt.action, opt.payload)}>
+                                <Button key={opt.action + opt.payload} variant="secondary" size="sm" className="w-full justify-start" onClick={() => {
+                                  if (opt.action === 'select_parent_relation') handleRelationSelect(opt.action, opt.payload);
+                                  else handleActionWrapper(opt.action, opt.payload);
+                                }}>
                                     {opt.text}
                                 </Button>
                             ))}
@@ -377,31 +418,16 @@ export function InternalChatbot() {
                       {message.type === 'history' && (
                         <div className="space-y-2">
                           <p>Here is your recent login history:</p>
-                          {message.history?.map(h => (
-                            <div key={h.id} className="p-2 border rounded-md text-xs">
-                                <p><strong>{h.time}:</strong> {h.activity} from {h.ip} ({h.location})</p>
-                                <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => handleActionWrapper('investigate_log', h.id)}>Investigate</Button>
-                            </div>
-                          ))}
+                          {message.history?.map(h => ( <div key={h.id} className="p-2 border rounded-md text-xs"> <p><strong>{h.time}:</strong> {h.activity} from {h.ip} ({h.location})</p> <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => handleActionWrapper('investigate_log', h.id)}>Investigate</Button> </div> ))}
                         </div>
                       )}
                        {message.type === 'requests' && (
                         <div className="space-y-2">
                           <p>Here are your requests:</p>
-                          {message.requests?.map(r => (
-                            <div key={r.id} className="p-2 border rounded-md text-xs">
-                                <p><strong>{r.id} ({r.requestType}):</strong> Status: {r.status}</p>
-                                {r.status === 'Approved' && <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => handleActionWrapper('view_qr', r.id)}>View QR</Button>}
-                            </div>
-                          ))}
+                          {message.requests?.map(r => ( <div key={r.id} className="p-2 border rounded-md text-xs"> <p><strong>{r.id} ({r.requestType}):</strong> Status: {r.status}</p> {r.status === 'Approved' && <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => handleActionWrapper('view_qr', r.id)}>View QR</Button>} </div> ))}
                         </div>
                       )}
-                      {message.type === 'qr' && (
-                          <div className="space-y-2 text-center">
-                            <p className="text-xs">{message.text}</p>
-                            <img src={message.qrData} alt="QR Code" className="rounded-md mx-auto" />
-                          </div>
-                      )}
+                      {message.type === 'qr' && ( <div className="space-y-2 text-center"> <p className="text-xs">{message.text}</p> <img src={message.qrData} alt="QR Code" className="rounded-md mx-auto" /> </div> )}
                     </div>
                   </div>
                 ))}
@@ -410,10 +436,9 @@ export function InternalChatbot() {
              <SheetFooter className="p-4 border-t bg-background/70">
                 <div className="flex items-center gap-2 w-full">
                   <input type="file" ref={fileInputRef} onChange={handleFileSelect} className="hidden" />
-                  {(conversationState === 'awaiting_leave_attachment' || conversationState === 'awaiting_medical_attachment') && (
-                     <Button variant="outline" size="icon" onClick={() => fileInputRef.current?.click()}><Paperclip /></Button>
-                  )}
-                  {conversationState === 'awaiting_bonafide_parent_relation' ? (
+                  {isAttachmentAllowed && ( <Button variant="outline" size="icon" onClick={() => fileInputRef.current?.click()}><Paperclip /></Button> )}
+                  
+                  {conversationState.includes('relation') ? (
                      <div className="flex gap-2 w-full">
                          <Button className="flex-1" size="sm" variant="secondary" onClick={() => handleRelationSelect('select_parent_relation', 'S/o')}>Son of</Button>
                          <Button className="flex-1" size="sm" variant="secondary" onClick={() => handleRelationSelect('select_parent_relation', 'D/o')}>Daughter of</Button>
@@ -424,7 +449,7 @@ export function InternalChatbot() {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                        placeholder="Type your message..."
+                        placeholder="Type your message or a number..."
                         className="bg-background focus:bg-white"
                         disabled={isBotTyping || conversationState.includes('attachment')}
                     />
