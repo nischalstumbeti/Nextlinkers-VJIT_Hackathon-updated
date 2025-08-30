@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   Table,
   TableBody,
@@ -205,7 +205,6 @@ function RequestDetailsDialog({ request, children }: { request: UserRequest, chi
 
 export default function ApprovalsPage() {
   const [allRequests, setAllRequests] = useState<ApprovalItem[]>([]);
-  const [filteredRequests, setFilteredRequests] = useState<ApprovalItem[]>([]);
   const [userRole, setUserRole] = useState<keyof typeof roleDetails | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const { toast } = useToast();
@@ -223,8 +222,7 @@ export default function ApprovalsPage() {
     setAllRequests(requests);
   }, []);
 
-  // Effect to apply filters when they change
-  useEffect(() => {
+  const filteredRequests = useMemo(() => {
     let results = allRequests;
 
     if (searchTerm) {
@@ -247,8 +245,7 @@ export default function ApprovalsPage() {
             return reqDate.getTime() >= dateFilter.from.getTime() && reqDate.getTime() < dateFilter.from.getTime() + 86400000;
         });
     }
-
-    setFilteredRequests(results);
+    return results;
   }, [searchTerm, statusFilter, dateFilter, allRequests]);
 
   const handleAction = (request: UserRequest, action: 'Approved' | 'Rejected', reason?: string) => {

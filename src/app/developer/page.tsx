@@ -565,18 +565,11 @@ function DeveloperConsole() {
 export default function DeveloperPage() {
     const [isClient, setIsClient] = useState(false);
     const [activeTab, setActiveTab] = useState("console");
-    const [componentKey, setComponentKey] = useState(0);
 
     useEffect(() => {
         setIsClient(true);
     }, []);
 
-    const handleTabChange = (value: string) => {
-        setActiveTab(value);
-        // By changing the key, we force React to unmount the old component and mount a new one.
-        // This makes the component re-run its useEffect hooks, thus fetching fresh data.
-        setComponentKey(prevKey => prevKey + 1);
-    };
 
     if (!isClient) {
         return null;
@@ -588,7 +581,7 @@ export default function DeveloperPage() {
                 <h1 className="text-3xl font-bold font-headline">Developer Console</h1>
                 <p className="text-muted-foreground">Tools and settings for application development and administration.</p>
             </div>
-            <Tabs defaultValue="console" className="w-full" onValueChange={handleTabChange} value={activeTab}>
+            <Tabs defaultValue="console" className="w-full" onValueChange={setActiveTab} value={activeTab}>
                 <TabsList className="grid w-full grid-cols-6">
                     <TabsTrigger value="console">Console</TabsTrigger>
                     <TabsTrigger value="surveys">Surveys</TabsTrigger>
@@ -598,22 +591,22 @@ export default function DeveloperPage() {
                     <TabsTrigger value="database">Database</TabsTrigger>
                 </TabsList>
                 <TabsContent value="console" className="pt-6">
-                    <DeveloperConsole key={componentKey} />
+                    <DeveloperConsole />
                 </TabsContent>
                 <TabsContent value="surveys" className="pt-6">
-                    <SurveysListPage key={componentKey} />
+                    <SurveysListPage />
                 </TabsContent>
                 <TabsContent value="mapping" className="pt-6">
-                    <FacultyMappingPage key={componentKey} />
+                    <FacultyMappingPage />
                 </TabsContent>
                  <TabsContent value="grievances" className="pt-6">
-                    <GrievanceTypesPage key={componentKey} />
+                    <GrievanceTypesPage />
                 </TabsContent>
                 <TabsContent value="faq" className="pt-6">
-                    <FaqManager key={componentKey} />
+                    <FaqManager />
                 </TabsContent>
                 <TabsContent value="database" className="pt-6">
-                    <DatabaseViewerPage key={componentKey} />
+                    <DatabaseViewerPage />
                 </TabsContent>
             </Tabs>
         </div>

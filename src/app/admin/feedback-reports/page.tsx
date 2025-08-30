@@ -154,7 +154,7 @@ export default function FeedbackReportsPage() {
                     </CardContent>
                 </Card>
                 
-                {automatedReport && (
+                {automatedReport && filteredSubmissions.length > 0 && (
                      <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
@@ -211,7 +211,7 @@ export default function FeedbackReportsPage() {
                 )}
 
 
-                {ratingCharts && ratingCharts.map(({ question, data }) => (
+                {ratingCharts && ratingCharts.length > 0 && filteredSubmissions.length > 0 && ratingCharts.map(({ question, data }) => (
                     <Card key={question.id}>
                         <CardHeader>
                             <CardTitle className="text-lg">{question.text}</CardTitle>
@@ -230,7 +230,7 @@ export default function FeedbackReportsPage() {
                     </Card>
                 ))}
 
-                 {selectCharts && selectCharts.map(({ question, data }) => (
+                 {selectCharts && selectCharts.length > 0 && filteredSubmissions.length > 0 && selectCharts.map(({ question, data }) => (
                     <Card key={question.id}>
                         <CardHeader>
                             <CardTitle className="text-lg">{question.text}</CardTitle>

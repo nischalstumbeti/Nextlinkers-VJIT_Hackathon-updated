@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   Table,
   TableBody,
@@ -28,7 +28,6 @@ import { cn } from "@/lib/utils";
 
 export default function DocumentsPage() {
   const [allRequests, setAllRequests] = useState<UserRequest[]>([]);
-  const [filteredRequests, setFilteredRequests] = useState<UserRequest[]>([]);
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState("");
@@ -39,43 +38,42 @@ export default function DocumentsPage() {
   useEffect(() => {
     const allDocs = getAllRequests();
     setAllRequests(allDocs);
-    setFilteredRequests(allDocs);
   }, []);
 
-  // Effect to apply filters when they change
-  useEffect(() => {
-    let results = allRequests;
+  const filteredRequests = useMemo(() => {
+    return allRequests.filter(req => {
+        if (searchTerm && 
+            !req.studentName.toLowerCase().includes(searchTerm.toLowerCase()) &&
+            !req.id.toLowerCase().includes(searchTerm.toLowerCase()) &&
+            !req.requestType.toLowerCase().includes(searchTerm.toLowerCase())) {
+            return false;
+        }
 
-    if (searchTerm) {
-      results = results.filter(req => 
-        req.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        req.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        req.requestType.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    if (statusFilter !== 'all') {
-      results = results.filter(req => req.status === statusFilter);
-    }
-    
-    if (typeFilter !== 'all') {
-      results = results.filter(req => req.requestType === typeFilter);
-    }
-    
-    if (dateFilter?.from) {
-        results = results.filter(req => {
+        if (statusFilter !== 'all' && req.status !== statusFilter) {
+            return false;
+        }
+        
+        if (typeFilter !== 'all' && req.requestType !== typeFilter) {
+            return false;
+        }
+        
+        if (dateFilter?.from) {
             const reqDate = new Date(req.createdAt);
             if (dateFilter.to) {
-                return reqDate >= dateFilter.from! && reqDate <= dateFilter.to;
+                if (reqDate < dateFilter.from || reqDate > dateFilter.to) {
+                    return false;
+                }
+            } else {
+                if (reqDate < dateFilter.from || reqDate >= new Date(dateFilter.from.getTime() + 86400000)) {
+                    return false;
+                }
             }
-            return reqDate.getTime() >= dateFilter.from.getTime() && reqDate.getTime() < dateFilter.from.getTime() + 86400000;
-        });
-    }
-
-    setFilteredRequests(results);
+        }
+        return true;
+    });
   }, [searchTerm, statusFilter, typeFilter, dateFilter, allRequests]);
 
-  const requestTypes = [...new Set(allRequests.map(r => r.requestType))];
+  const requestTypes = useMemo(() => [...new Set(allRequests.map(r => r.requestType))], [allRequests]);
 
   return (
     <div className="space-y-6">
