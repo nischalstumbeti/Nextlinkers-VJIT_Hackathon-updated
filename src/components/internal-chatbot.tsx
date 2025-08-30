@@ -52,6 +52,7 @@ export function InternalChatbot() {
             actions: [
                 { label: "Check my request status", action: "1" },
                 { label: "Explain a workflow", action: "2" },
+                { label: "Exit", action: "exit" },
             ]
         };
         setMessages([welcomeMessage]);
@@ -81,16 +82,16 @@ export function InternalChatbot() {
     const lowerInput = userInput.toLowerCase().trim();
 
     if (lowerInput === "hi" || lowerInput === "hello") {
-      return { id: `bot-${Date.now()}`, text: `Hello ${currentUser?.name}! How can I assist you?`, isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }] };
+      return { id: `bot-${Date.now()}`, text: `Hello ${currentUser?.name}! How can I assist you?`, isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }, { label: "Exit", action: "exit" }] };
     }
       
     if (lowerInput === "1" || lowerInput.includes("request status")) {
         const userRequests = getAllRequests().filter(r => r.studentId === currentUser?.email);
         if (userRequests.length === 0) {
-            return { id: `bot-${Date.now()}`, text: "You have not submitted any requests yet.", isUser: false, actions: [{ label: "Explain a workflow", action: "2" }] };
+            return { id: `bot-${Date.now()}`, text: "You have not submitted any requests yet.", isUser: false, actions: [{ label: "Explain a workflow", action: "2" }, { label: "Exit", action: "exit" }] };
         }
-        const requestList = userRequests.map(r => `*   **${r.id}** (${r.requestType}): Status is **${r.status}** - Submitted on ${format(new Date(r.createdAt), "LLL dd, y")}`).join('\n');
-        return { id: `bot-${Date.now()}`, text: `Here are your current requests:\n\n${requestList}`, isUser: false };
+        const requestList = userRequests.map(r => `*   **${r.id}** (${r.requestType}): Status is **${r.status}** - Submitted on ${format(new Date(r.createdAt), "LLL dd, y")}`).join('\\n');
+        return { id: `bot-${Date.now()}`, text: `Here are your current requests:\\n\\n${requestList}`, isUser: false, actions: [{ label: "Explain another workflow", action: "2" }, { label: "Exit", action: "exit" }] };
     }
       
     if (lowerInput === "2" || lowerInput.includes("workflow")) {
@@ -99,6 +100,7 @@ export function InternalChatbot() {
             label: `Workflow for: ${wf.title}`,
             action: `workflow_${wf.id}`
         }));
+        workflowActions.push({ label: "Go Back", action: "main_menu" });
         return { id: `bot-${Date.now()}`, text: "Which workflow would you like to know more about?", isUser: false, actions: workflowActions };
     }
 
@@ -106,14 +108,23 @@ export function InternalChatbot() {
         const workflowId = lowerInput.replace('workflow_', '');
         const workflow = getWorkflows().find(wf => wf.id === workflowId);
         if (workflow) {
-            return { id: `bot-${Date.now()}`, text: `The workflow for a "${workflow.title}" is:\n\n${workflow.steps.join(' → ')}\n\nThe estimated time (SLA) for completion is ${workflow.sla} days.`, isUser: false};
+            return { id: `bot-${Date.now()}`, text: `The workflow for a "${workflow.title}" is:\\n\\n${workflow.steps.join(' → ')}\\n\\nThe estimated time (SLA) for completion is ${workflow.sla} days.`, isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain another workflow", action: "2" }, { label: "Exit", action: "exit" }]};
         }
     }
+    
+    if (lowerInput === 'main_menu') {
+        return { id: `bot-${Date.now()}`, text: "How else can I help you?", isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }, { label: "Exit", action: "exit" }] };
+    }
 
-    return { id: `bot-${Date.now()}`, text: "I'm sorry, I didn't understand that. Please choose one of the options.", isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }] };
+    if (lowerInput === 'exit') {
+        setIsOpen(false);
+        return { id: `bot-${Date.now()}`, text: "Goodbye! Feel free to open the chat again if you need help.", isUser: false };
+    }
+
+    return { id: `bot-${Date.now()}`, text: "I'm sorry, I didn't understand that. Please choose one of the options.", isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }, { label: "Exit", action: "exit" }] };
   }
 
-  const handleSend = async (e: FormEvent | string) => {
+  const handleSend = (e: FormEvent | string) => {
     let textToSend: string;
     if (typeof e === 'string') {
         textToSend = e;
@@ -123,6 +134,11 @@ export function InternalChatbot() {
     }
     
     if (textToSend.trim() === "" || !currentUser) return;
+    
+    if (textToSend.toLowerCase() === 'exit') {
+        setIsOpen(false);
+        return;
+    }
 
     const userMessage: Message = { id: `user-${Date.now()}`, text: textToSend, isUser: true };
     setMessages(prev => [...prev, userMessage]);
@@ -140,11 +156,11 @@ export function InternalChatbot() {
   return (
     <>
       <Button
-        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 transition-all duration-300 hover:scale-105 active:scale-100"
+        className="fixed bottom-6 right-24 h-16 w-16 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 transition-all duration-300 hover:scale-105 active:scale-100"
         size="icon"
         onClick={() => setIsOpen(true)}
       >
-        <HelpCircle className="h-8 w-8" />
+        <Bot className="h-8 w-8" />
         <span className="sr-only">Open Internal Assistant</span>
       </Button>
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -178,7 +194,7 @@ export function InternalChatbot() {
                              message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
                         )}
                     >
-                      <div dangerouslySetInnerHTML={{ __html: message.text.replace(/\n/g, '<br />') }} />
+                      <div dangerouslySetInnerHTML={{ __html: message.text.replace(/\\n/g, '<br />') }} />
                        {message.actions && (
                             <div className="flex flex-col gap-2 mt-3">
                                 {message.actions.map((action, i) => (
