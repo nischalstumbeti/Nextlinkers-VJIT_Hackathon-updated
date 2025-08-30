@@ -9,10 +9,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Send, Bot, User, HelpCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getBranding, getUserByEmail, getAllRequests, getWorkflows } from "@/lib/storage";
-import type { User as UserType, UserRequest } from "@/lib/data";
+import { getBranding, getUserByEmail, getAllRequests, getWorkflows, saveRequest } from "@/lib/storage";
+import type { User as UserType, UserRequest, Workflow } from "@/lib/data";
 import { format } from "date-fns";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
 
 
 interface Message {
@@ -25,6 +26,16 @@ interface Message {
 interface ActionButton {
     label: string;
     action: string;
+    payload?: any;
+}
+
+type ConversationState = 'idle' | 'creating_request_type' | 'creating_request_reason' | 'creating_request_from_date' | 'creating_request_to_date';
+
+interface RequestDraft {
+    requestType?: string;
+    reason?: string;
+    dateFrom?: string;
+    dateTo?: string;
 }
 
 export function InternalChatbot() {
@@ -32,16 +43,23 @@ export function InternalChatbot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isBotTyping, setIsBotTyping] = useState(false);
+  const [conversationState, setConversationState] = useState<ConversationState>('idle');
+  const [requestDraft, setRequestDraft] = useState<RequestDraft>({});
+  
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
   const [currentUser, setCurrentUser] = useState<UserType | null>(null);
+  const [workflows, setWorkflows] = useState<Workflow[]>([]);
+
   const router = useRouter();
+  const { toast } = useToast();
 
 
   useEffect(() => {
     const branding = getBranding();
     const email = localStorage.getItem("userEmail");
     setUniversityName(branding.name);
+    setWorkflows(getWorkflows());
     if(email) {
         setCurrentUser(getUserByEmail(email));
     }
@@ -53,20 +71,29 @@ export function InternalChatbot() {
         text: `Hi ${currentUser?.name || 'there'}! I'm your internal assistant. How can I help you today?`, 
         isUser: false,
         actions: [
-            { label: "New Service Request", action: "nav_requests/new" },
+            { label: "New Service Request", action: "start_create_request" },
             { label: "Check My Request Status", action: "check_status" },
-            { label: "My Notifications", action: "nav_notifications" },
+            { label: "View Notifications", action: "nav_notifications" },
             { label: "Submit Feedback", action: "nav_feedback" },
             { label: "Lodge a Grievance", action: "nav_grievance" },
-            { label: "Confidential Report", action: "nav_grievance/report" },
             { label: "Exit", action: "exit" },
         ]
     };
   }
 
+  const resetConversation = useCallback(() => {
+    setConversationState('idle');
+    setRequestDraft({});
+    addBotMessage(getMainMenu());
+  }, [currentUser]);
+
+  const addBotMessage = (message: Message) => {
+      setMessages(prev => [...prev, message]);
+  }
+
   const initializeChat = useCallback(() => {
     if(messages.length === 0) {
-        setMessages([getMainMenu()]);
+        addBotMessage(getMainMenu());
     }
   }, [messages.length, currentUser]);
 
@@ -74,6 +101,11 @@ export function InternalChatbot() {
   useEffect(() => {
     if (isOpen) {
       initializeChat();
+    } else {
+      // Reset state when sheet closes
+      setMessages([]);
+      setConversationState('idle');
+      setRequestDraft({});
     }
   }, [isOpen, initializeChat]);
 
@@ -89,6 +121,65 @@ export function InternalChatbot() {
     }
   }, [messages, isBotTyping]);
   
+  const processStatefulConversation = (userInput: string): Message => {
+      let nextDraft = {...requestDraft};
+      
+      switch(conversationState) {
+          case 'creating_request_type':
+              nextDraft.requestType = userInput;
+              setRequestDraft(nextDraft);
+              setConversationState('creating_request_reason');
+              return { id: `bot-${Date.now()}`, text: "Great. What is the reason for your request?", isUser: false };
+
+          case 'creating_request_reason':
+              nextDraft.reason = userInput;
+              setRequestDraft(nextDraft);
+              setConversationState('creating_request_from_date');
+              return { id: `bot-${Date.now()}`, text: "Got it. What is the start date? (Please use YYYY-MM-DD format)", isUser: false };
+          
+          case 'creating_request_from_date':
+              nextDraft.dateFrom = userInput;
+              setRequestDraft(nextDraft);
+              setConversationState('creating_request_to_date');
+              return { id: `bot-${Date.now()}`, text: "And the end date? (Please use YYYY-MM-DD format)", isUser: false };
+          
+          case 'creating_request_to_date':
+              nextDraft.dateTo = userInput;
+              
+              // Finalize the request
+              if (currentUser && nextDraft.requestType && nextDraft.reason && nextDraft.dateFrom && nextDraft.dateTo) {
+                  const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+                  const workflow = workflows.find(wf => wf.id === nextDraft.requestType);
+                  
+                  const requestToSave: UserRequest = {
+                      id: requestId,
+                      requestType: nextDraft.requestType,
+                      reason: nextDraft.reason,
+                      dates: { from: new Date(nextDraft.dateFrom), to: new Date(nextDraft.dateTo) },
+                      studentId: currentUser.email,
+                      studentName: currentUser.name,
+                      status: 'Pending',
+                      createdAt: new Date().toISOString(),
+                      updatedAt: new Date().toISOString(),
+                      workflow: workflow ? workflow.steps.map(step => ({ role: step, status: 'Not Started' })) : [],
+                      workflowHistory: [],
+                  };
+                  saveRequest(requestToSave);
+                  toast({ title: "Request Submitted!", description: `Your request (${requestId}) has been created.` });
+
+                  resetConversation();
+                  return { id: `bot-${Date.now()}`, text: `I've submitted the request for you. Your request ID is **${requestId}**. What else can I help with?`, isUser: false, actions: getMainMenu().actions };
+              }
+              // If something is missing
+              resetConversation();
+              return { id: `bot-${Date.now()}`, text: "Something went wrong collecting the details. Please try again.", isUser: false, actions: getMainMenu().actions };
+          
+          default:
+            return getBotResponse(userInput);
+      }
+  }
+
+
   const getBotResponse = (userInput: string): Message => {
     const lowerInput = userInput.toLowerCase().trim();
 
@@ -111,6 +202,17 @@ export function InternalChatbot() {
         const requestList = userRequests.map(r => `*   **${r.id}** (${r.requestType}): Status is **${r.status}** - Submitted on ${format(new Date(r.createdAt), "LLL dd, y")}`).join('\\n');
         return { id: `bot-${Date.now()}`, text: `Here are your current requests:\\n\\n${requestList}`, isUser: false, actions: getMainMenu().actions };
     }
+
+    if (lowerInput === "start_create_request") {
+        setConversationState('creating_request_type');
+        const requestTypes = workflows.map(wf => ({ label: wf.title, action: wf.id }));
+        return {
+            id: `bot-${Date.now()}`,
+            text: "Sure, I can help with that. What type of request do you want to create?",
+            isUser: false,
+            actions: requestTypes,
+        };
+    }
       
     if (lowerInput === 'main_menu') {
         return getMainMenu();
@@ -119,15 +221,8 @@ export function InternalChatbot() {
     return { id: `bot-${Date.now()}`, text: "I'm sorry, I didn't understand that. Please choose one of the options.", isUser: false, actions: getMainMenu().actions };
   }
 
-  const handleSend = (e: FormEvent | string) => {
-    let textToSend: string;
-    if (typeof e === 'string') {
-        textToSend = e;
-    } else {
-        e.preventDefault();
-        textToSend = input;
-    }
-    
+  const handleSend = (textOverride?: string) => {
+    const textToSend = textOverride || input;
     if (textToSend.trim() === "" || !currentUser) return;
     
     if (textToSend.toLowerCase() === 'exit') {
@@ -142,23 +237,19 @@ export function InternalChatbot() {
     setIsBotTyping(true);
 
     setTimeout(() => {
-      const botResponse = getBotResponse(textToSend);
-      setMessages(prev => [...prev, botResponse]);
+      const botResponse = processStatefulConversation(textToSend);
+      addBotMessage(botResponse);
       setIsBotTyping(false);
     }, 500);
   };
 
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    handleSend();
+  }
+
   const ActionButtonHandler = ({ label, action }: ActionButton) => {
     let finalLabel = label;
-    if (action.startsWith("nav_")) {
-        const path = action.split("_")[1];
-        if (path === "requests/new") finalLabel = "New Service Request";
-        else if (path === "notifications") finalLabel = "My Notifications";
-        else if (path === "feedback") finalLabel = "Submit Feedback";
-        else if (path === "grievance") finalLabel = "Lodge a Grievance";
-        else if (path === "grievance/report") finalLabel = "Confidential Report";
-    }
-
     return (
         <Button variant="outline" size="sm" className="bg-background/80 w-full justify-start text-left" onClick={() => handleSend(action)}>
             {finalLabel}
@@ -208,7 +299,7 @@ export function InternalChatbot() {
                         )}
                     >
                       <div dangerouslySetInnerHTML={{ __html: message.text.replace(/\\n/g, '<br />') }} />
-                       {message.actions && (
+                       {message.actions && !isBotTyping && (
                             <div className="flex flex-col gap-2 mt-3">
                                 {message.actions.map((action, i) => (
                                     <ActionButtonHandler key={i} {...action} />
@@ -232,7 +323,7 @@ export function InternalChatbot() {
               </div>
             </ScrollArea>
              <div className="px-6 py-4 border-t bg-background/70">
-                <form onSubmit={handleSend} className="flex items-center gap-2">
+                <form onSubmit={handleSubmit} className="flex items-center gap-2">
                   <Input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
