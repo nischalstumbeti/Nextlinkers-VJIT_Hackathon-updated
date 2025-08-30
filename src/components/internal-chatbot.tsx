@@ -100,8 +100,7 @@ export function InternalChatbot() {
     if (lowerInput.startsWith('nav_')) {
         const path = lowerInput.replace('nav_', '');
         router.push(`/${path}`);
-        setIsOpen(false);
-        return { id: `bot-${Date.now()}`, text: `Navigating you to the ${path.split('/')[0]} page...`, isUser: false };
+        return { id: `bot-${Date.now()}`, text: `Navigating you to the ${path.split('/')[0]} page...`, isUser: false, actions: getMainMenu().actions };
     }
       
     if (lowerInput === "check_status") {
@@ -252,5 +251,3 @@ export function InternalChatbot() {
     </>
   );
 }
-
-    
