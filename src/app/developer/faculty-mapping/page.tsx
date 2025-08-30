@@ -21,15 +21,19 @@ export default function FacultyMappingPage() {
         const allStaff = getAllStaff();
         const allUsers = getAllUsers();
 
-        const facultyUsers = allUsers.filter(u => u.role === 'faculty' || u.allowedRoles?.includes('faculty'));
-        const facultyEmails = new Set(facultyUsers.map(u => u.email));
+        // Create a set of emails from users who have faculty permissions
+        const facultyEmails = new Set(
+            allUsers
+                .filter(u => u.role === 'faculty' || u.allowedRoles?.includes('faculty'))
+                .map(u => u.email)
+        );
 
-        // We only need the current profile for the dropdown, not the whole versioned object
-        const filteredStaff = allStaff
-            .filter(s => facultyEmails.has(s.email) && s.current)
+        // Filter the detailed staff profiles to only include those whose email is in the faculty set
+        const facultyStaffProfiles = allStaff
+            .filter(s => s.current && facultyEmails.has(s.email))
             .map(s => s.current);
         
-        setStaff(filteredStaff);
+        setStaff(facultyStaffProfiles);
         setStudents(getAllStudents());
         setMappings(getFacultyMappings());
     }, []);
