@@ -11,6 +11,7 @@ import { getBranding, getUserByEmail } from "@/lib/storage";
 import { OnHoldOverlay } from "./on-hold-overlay";
 import type { User } from "@/lib/data";
 import { InternalChatbot } from "./internal-chatbot";
+import { NotificationAssistant } from "./notification-assistant";
 
 export function AppRouterLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -58,6 +59,7 @@ export function AppRouterLayout({ children }: { children: React.ReactNode }) {
                 </header>
                 <main className="flex-1 p-4 sm:p-6">{children}</main>
                  <InternalChatbot />
+                 <NotificationAssistant />
             </SidebarInset>
         </SidebarProvider>
     )

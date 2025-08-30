@@ -596,6 +596,16 @@ export const getNotificationsForUser = (userEmail: string): NotificationItem[] =
     }).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 };
 
+export const markNotificationAsRead = (notificationId: string) => {
+    let notifications = getAllNotifications();
+    const index = notifications.findIndex(n => n.id === notificationId);
+    if (index > -1) {
+        notifications[index].read = true;
+        setItem(NOTIFICATIONS_KEY, notifications);
+    }
+};
+
+
 // === Student and Staff Onboarding Data Functions ===
 
 export const getAllStudents = (): Student[] => {
