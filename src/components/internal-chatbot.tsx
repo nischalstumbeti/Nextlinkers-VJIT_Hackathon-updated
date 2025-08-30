@@ -9,15 +9,20 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Send, Bot, User, HelpCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getBranding, getUserByEmail, getAllRequests } from "@/lib/storage";
-import type { User as UserType } from "@/lib/data";
-import { chatWithInternalAssistant } from "@/ai/flows/internal-assistant-flow";
-import ReactMarkdown from 'react-markdown';
+import { getBranding, getUserByEmail, getAllRequests, getWorkflows } from "@/lib/storage";
+import type { User as UserType, UserRequest } from "@/lib/data";
+import { format } from "date-fns";
 
 interface Message {
   id: string;
   text: string;
   isUser: boolean;
+  actions?: ActionButton[];
+}
+
+interface ActionButton {
+    label: string;
+    action: string;
 }
 
 export function InternalChatbot() {
@@ -40,9 +45,16 @@ export function InternalChatbot() {
 
   const initializeChat = useCallback(() => {
     if(messages.length === 0) {
-        setMessages([
-          { id: `bot-${Date.now()}`, text: `Hi ${currentUser?.name || 'there'}! I'm your internal assistant. I can help you check the status of your requests or explain approval workflows. How can I help?`, isUser: false }
-        ]);
+        const welcomeMessage: Message = { 
+            id: `bot-${Date.now()}`, 
+            text: `Hi ${currentUser?.name || 'there'}! I'm your internal assistant. How can I help you today?`, 
+            isUser: false,
+            actions: [
+                { label: "Check my request status", action: "1" },
+                { label: "Explain a workflow", action: "2" },
+            ]
+        };
+        setMessages([welcomeMessage]);
     }
   }, [messages.length, currentUser]);
 
@@ -65,34 +77,64 @@ export function InternalChatbot() {
     }
   }, [messages, isBotTyping]);
   
-  const handleSend = async (e: FormEvent) => {
-    e.preventDefault();
-    if (input.trim() === "" || !currentUser) return;
+  const getBotResponse = (userInput: string): Message => {
+    const lowerInput = userInput.toLowerCase().trim();
 
-    const userMessage: Message = { id: `user-${Date.now()}`, text: input, isUser: true };
+    if (lowerInput === "hi" || lowerInput === "hello") {
+      return { id: `bot-${Date.now()}`, text: `Hello ${currentUser?.name}! How can I assist you?`, isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }] };
+    }
+      
+    if (lowerInput === "1" || lowerInput.includes("request status")) {
+        const userRequests = getAllRequests().filter(r => r.studentId === currentUser?.email);
+        if (userRequests.length === 0) {
+            return { id: `bot-${Date.now()}`, text: "You have not submitted any requests yet.", isUser: false, actions: [{ label: "Explain a workflow", action: "2" }] };
+        }
+        const requestList = userRequests.map(r => `*   **${r.id}** (${r.requestType}): Status is **${r.status}** - Submitted on ${format(new Date(r.createdAt), "LLL dd, y")}`).join('\n');
+        return { id: `bot-${Date.now()}`, text: `Here are your current requests:\n\n${requestList}`, isUser: false };
+    }
+      
+    if (lowerInput === "2" || lowerInput.includes("workflow")) {
+        const workflows = getWorkflows();
+        const workflowActions = workflows.map((wf, index) => ({
+            label: `Workflow for: ${wf.title}`,
+            action: `workflow_${wf.id}`
+        }));
+        return { id: `bot-${Date.now()}`, text: "Which workflow would you like to know more about?", isUser: false, actions: workflowActions };
+    }
+
+    if (lowerInput.startsWith('workflow_')) {
+        const workflowId = lowerInput.replace('workflow_', '');
+        const workflow = getWorkflows().find(wf => wf.id === workflowId);
+        if (workflow) {
+            return { id: `bot-${Date.now()}`, text: `The workflow for a "${workflow.title}" is:\n\n${workflow.steps.join(' → ')}\n\nThe estimated time (SLA) for completion is ${workflow.sla} days.`, isUser: false};
+        }
+    }
+
+    return { id: `bot-${Date.now()}`, text: "I'm sorry, I didn't understand that. Please choose one of the options.", isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }] };
+  }
+
+  const handleSend = async (e: FormEvent | string) => {
+    let textToSend: string;
+    if (typeof e === 'string') {
+        textToSend = e;
+    } else {
+        e.preventDefault();
+        textToSend = input;
+    }
+    
+    if (textToSend.trim() === "" || !currentUser) return;
+
+    const userMessage: Message = { id: `user-${Date.now()}`, text: textToSend, isUser: true };
     setMessages(prev => [...prev, userMessage]);
     
-    const currentInput = input;
     setInput("");
     setIsBotTyping(true);
 
-    try {
-      const botResponse = await chatWithInternalAssistant({
-          message: currentInput,
-          userEmail: currentUser.email,
-          userName: currentUser.name,
-      });
-
-      const botMessage: Message = { id: `bot-${Date.now()}`, text: botResponse.response, isUser: false };
-      setMessages(prev => [...prev, botMessage]);
-
-    } catch (error) {
-       const errorMessage: Message = { id: `bot-${Date.now()}`, text: "Sorry, I encountered an error. Please try again.", isUser: false };
-       setMessages(prev => [...prev, errorMessage]);
-       console.error("Chatbot Error:", error);
-    } finally {
-        setIsBotTyping(false);
-    }
+    setTimeout(() => {
+      const botResponse = getBotResponse(textToSend);
+      setMessages(prev => [...prev, botResponse]);
+      setIsBotTyping(false);
+    }, 500);
   };
 
   return (
@@ -115,12 +157,12 @@ export function InternalChatbot() {
                  Internal Assistant
             </SheetTitle>
             <SheetDescription>
-              Your AI-powered guide for {universityName}.
+              Your guide for {universityName}.
             </SheetDescription>
           </SheetHeader>
           <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
               <div className="space-y-6 py-6">
-                {messages.map((message, index) => (
+                {messages.map((message) => (
                   <div key={message.id} 
                     className={cn(
                         "flex items-start gap-3 max-w-[85%]", 
@@ -136,7 +178,16 @@ export function InternalChatbot() {
                              message.isUser ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-card text-card-foreground border"
                         )}
                     >
-                      <ReactMarkdown>{message.text}</ReactMarkdown>
+                      <div dangerouslySetInnerHTML={{ __html: message.text.replace(/\n/g, '<br />') }} />
+                       {message.actions && (
+                            <div className="flex flex-col gap-2 mt-3">
+                                {message.actions.map((action, i) => (
+                                    <Button key={i} variant="outline" size="sm" className="bg-background/80" onClick={() => handleSend(action.action)}>
+                                        {action.label}
+                                    </Button>
+                                ))}
+                            </div>
+                       )}
                     </div>
                   </div>
                 ))}
@@ -158,7 +209,7 @@ export function InternalChatbot() {
                   <Input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ask about your requests..."
+                    placeholder="Ask a question or type a number..."
                     className="bg-background focus:bg-white"
                     disabled={isBotTyping}
                   />
