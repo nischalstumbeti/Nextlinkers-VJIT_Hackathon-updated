@@ -35,7 +35,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { getFacultyMappings, getAllStudents, getAllRequests, saveNotification, saveNotifications, getStaffByEmail } from "@/lib/storage";
+import { getFacultyMappings, getAllStudents, getAllRequests, saveNotification, saveNotifications, getStaffByEmail, getAllGrievances } from "@/lib/storage";
 import type { Staff, Student, UserRequest, GrievanceSubmission, StudentProfile } from "@/lib/data";
 import { getStatusClass } from "@/lib/data";
 import { ChevronRight, MessageSquare, Send, User, Users } from "lucide-react";
@@ -224,7 +224,7 @@ export default function MyMenteesPage() {
         const mappings = getFacultyMappings();
         const allStudents = getAllStudents();
         const allRequests = getAllRequests();
-        const allGrievances: GrievanceSubmission[] = JSON.parse(localStorage.getItem('netlink_grievance_submissions') || '[]');
+        const allGrievances = getAllGrievances();
 
         const myStudentGroups = new Set<string>();
 

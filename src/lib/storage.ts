@@ -219,7 +219,11 @@ export const saveGrievance = (submission: GrievanceSubmission) => {
     const submissions = getItem<GrievanceSubmission[]>(GRIEVANCE_SUBMISSIONS_KEY, []);
     submissions.push(submission);
     setItem(GRIEVANCE_SUBMISSIONS_KEY, submissions);
-}
+};
+
+export const getAllGrievances = (): GrievanceSubmission[] => {
+    return getItem<GrievanceSubmission[]>(GRIEVANCE_SUBMISSIONS_KEY, []);
+};
 
 
 // === Public Notification Functions ===
