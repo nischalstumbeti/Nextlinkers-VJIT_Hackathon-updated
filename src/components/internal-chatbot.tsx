@@ -244,11 +244,15 @@ export function InternalChatbot() {
         case 'awaiting_leave_reason': setRequestData(prev => ({ ...prev, reason: text })); nextState = 'awaiting_leave_from_date'; botMessage = 'Thanks. What is the start date for your leave? (YYYY-MM-DD)'; break;
         case 'awaiting_leave_from_date': setRequestData(prev => ({ ...prev, dateFrom: text })); nextState = 'awaiting_leave_to_date'; botMessage = 'And the end date? (YYYY-MM-DD)'; break;
         case 'awaiting_leave_to_date': setRequestData(prev => ({ ...prev, dateTo: text })); nextState = 'awaiting_leave_body'; botMessage = 'Please provide any additional details for your request. (Optional: type "skip")'; break;
-        case 'awaiting_leave_body': setRequestData(prev => ({ ...prev, requestText: text.toLowerCase() === 'skip' ? '' : text })); finalizeRequest({ ...requestData, requestText: text.toLowerCase() === 'skip' ? '' : text }); return;
+        case 'awaiting_leave_body': setRequestData(prev => ({ ...prev, requestText: text.toLowerCase() === 'skip' ? '' : text })); nextState = 'awaiting_leave_attachment'; botMessage = 'Would you like to attach a document? (Optional, type "skip" or use the attachment button).'; break;
+        case 'awaiting_leave_attachment': if (text.toLowerCase() === 'skip') { finalizeRequest(requestData); } else { addMessage({ sender: 'bot', type: 'text', text: 'Please use the attachment button to upload a file.' }); } return;
+
         case 'awaiting_medical_reason': setRequestData(prev => ({ ...prev, reason: text })); nextState = 'awaiting_medical_from_date'; botMessage = 'Thanks. What is the start date for your medical leave? (YYYY-MM-DD)'; break;
         case 'awaiting_medical_from_date': setRequestData(prev => ({ ...prev, dateFrom: text })); nextState = 'awaiting_medical_to_date'; botMessage = 'And the end date? (YYYY-MM-DD)'; break;
-        case 'awaiting_medical_to_date': setRequestData(prev => ({ ...prev, dateTo: text })); nextState = 'awaiting_medical_attachment'; botMessage = 'Please attach your medical document (e.g., doctor\'s note).'; addMessage({ sender: 'bot', type: 'text', text: botMessage }); return;
+        case 'awaiting_medical_to_date': setRequestData(prev => ({ ...prev, dateTo: text })); nextState = 'awaiting_medical_attachment'; botMessage = 'Please attach your medical document (e.g., doctor\'s note). This is required.'; addMessage({ sender: 'bot', type: 'text', text: botMessage }); return;
+        
         case 'awaiting_od_body': finalizeRequest({ ...requestData, requestText: text }); return;
+
         case 'awaiting_bonafide_parent_name': setRequestData(prev => ({ ...prev, parentName: text })); nextState = 'awaiting_bonafide_parent_relation'; addMessage({ sender: 'bot', type: 'action', text: 'Thank you. What is your relationship?', options: [ { text: 'Son of', action: 'select_parent_relation', payload: 'S/o' }, { text: 'Daughter of', action: 'select_parent_relation', payload: 'D/o' }, { text: 'Guardian of', action: 'select_parent_relation', payload: 'G/o' }, ]}); return;
         case 'awaiting_bonafide_details': finalizeRequest({ ...requestData, bonafideRequestBody: text.toLowerCase() === 'skip' ? '' : text }); return;
         case 'awaiting_grievance_field_input':
@@ -282,7 +286,7 @@ export function InternalChatbot() {
     const updatedRequestData = { ...requestData, attachmentName: attachment.name, attachmentUrl: attachment.dataUrl };
     addMessage({ sender: 'user', type: 'text', text: `Uploaded: ${attachment.name}` });
 
-    if (conversationState === 'awaiting_medical_attachment') {
+    if (conversationState === 'awaiting_medical_attachment' || conversationState === 'awaiting_leave_attachment') {
         finalizeRequest(updatedRequestData);
     }
     if (conversationState === 'awaiting_confidential_report_evidence') {
@@ -373,7 +377,7 @@ export function InternalChatbot() {
       addMessage({ sender: 'bot', type: 'text', text: 'Any additional details for the certificate? (Optional: type "skip")'});
   }
 
-  const isAttachmentAllowed = ['awaiting_medical_attachment', 'awaiting_confidential_report_evidence'].includes(conversationState);
+  const isAttachmentAllowed = ['awaiting_medical_attachment', 'awaiting_leave_attachment', 'awaiting_confidential_report_evidence'].includes(conversationState);
 
   return (
     <>
@@ -451,7 +455,7 @@ export function InternalChatbot() {
                         onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                         placeholder="Type your message or a number..."
                         className="bg-background focus:bg-white"
-                        disabled={isBotTyping || conversationState.includes('attachment')}
+                        disabled={isBotTyping || conversationState === 'awaiting_medical_attachment'}
                     />
                   )}
                     <Button onClick={handleSend} size="icon" className="shrink-0" disabled={isBotTyping || !input.trim() && !conversationState.includes('relation')}>
