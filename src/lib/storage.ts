@@ -291,15 +291,16 @@ const initializeDefaultUsers = (): User[] => {
       }
     ];
 
-    setItem(USERS_KEY, defaultUsers);
-    localStorage.setItem('users_initialized_v16', 'true');
-    return defaultUsers;
+    defaultUsers.forEach(user => saveUser(user)); // Use saveUser to ensure profiles are created
+
+    localStorage.setItem('users_initialized_v17', 'true');
+    return getAllUsers();
 };
 
 export const getAllUsers = (): User[] => {
     if (typeof window === 'undefined') return [];
     let users = getItem<User[]>(USERS_KEY, []);
-    if (users.length === 0 && !localStorage.getItem('users_initialized_v16')) {
+    if (users.length === 0 && !localStorage.getItem('users_initialized_v17')) {
         users = initializeDefaultUsers();
     }
     return users;
@@ -316,29 +317,45 @@ export const getUserByEmail = (email: string): User | null => {
 };
 
 export const saveUser = (userToSave: User) => {
-    let users = getAllUsers();
+    let users = getItem<User[]>(USERS_KEY, []);
     const existingUserIndex = users.findIndex(u => u.email === userToSave.email);
 
     if (existingUserIndex > -1) {
         const existingUser = users[existingUserIndex];
-        // Omit the 'versions' array from the data being saved into the new version
         const { versions: _versions, ...dataToVersion } = existingUser;
 
         const newVersion = {
             timestamp: new Date().toISOString(),
             data: dataToVersion,
         };
-
-        // Ensure versions array exists and add the new version, keeping only the most recent one
         const updatedVersions = [newVersion];
         
         users[existingUserIndex] = { ...userToSave, versions: updatedVersions };
     } else {
-        // For new users, there are no previous versions
         users.push({ ...userToSave, versions: [] });
     }
 
     setItem(USERS_KEY, users);
+
+    // If the user is a staff member (not a student) and doesn't have a staff profile, create a default one.
+    if (userToSave.role !== 'student' && !getStaffByEmail(userToSave.email)) {
+        const defaultStaffProfile: Staff = {
+            email: userToSave.email,
+            current: {
+                name: userToSave.name,
+                empCode: `EMP-${Date.now().toString().slice(-4)}`,
+                designation: userToSave.role.replace(/_/g, ' '),
+                department: userToSave.department || 'general',
+                school: 'NetLink University',
+                accommodation: 'outside',
+                dob: new Date().toISOString().split('T')[0],
+                phone: '0000000000',
+                gender: 'other',
+            },
+            versions: [],
+        };
+        saveStaff(defaultStaffProfile);
+    }
 };
 
 

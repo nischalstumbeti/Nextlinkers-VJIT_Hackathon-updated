@@ -12,28 +12,26 @@ import { Save, UserPlus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function FacultyMappingPage() {
-    const [staff, setStaff] = useState<StaffProfile[]>([]);
+    const [faculty, setFaculty] = useState<StaffProfile[]>([]);
     const [students, setStudents] = useState<Student[]>([]);
     const [mappings, setMappings] = useState<FacultyMapping>({});
     const { toast } = useToast();
 
     useEffect(() => {
-        const allStaff = getAllStaff();
         const allUsers = getAllUsers();
+        const allStaffProfiles = getAllStaff();
 
-        // Create a set of emails from users who have faculty permissions
-        const facultyEmails = new Set(
+        const facultyUserEmails = new Set(
             allUsers
-                .filter(u => u.role === 'faculty' || u.allowedRoles?.includes('faculty'))
+                .filter(u => u.allowedRoles?.includes('faculty'))
                 .map(u => u.email)
         );
 
-        // Filter the detailed staff profiles to only include those whose email is in the faculty set
-        const facultyStaffProfiles = allStaff
-            .filter(s => s.current && facultyEmails.has(s.email))
+        const facultyStaff = allStaffProfiles
+            .filter(s => facultyUserEmails.has(s.email) && s.current)
             .map(s => s.current);
-        
-        setStaff(facultyStaffProfiles);
+
+        setFaculty(facultyStaff);
         setStudents(getAllStudents());
         setMappings(getFacultyMappings());
     }, []);
@@ -111,7 +109,7 @@ export default function FacultyMappingPage() {
                                                 <SelectValue placeholder="Select an advisor" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {staff.map(s => (
+                                                {faculty.map(s => (
                                                     <SelectItem key={s.empCode} value={s.email}>
                                                         {s.name} ({s.designation})
                                                     </SelectItem>
