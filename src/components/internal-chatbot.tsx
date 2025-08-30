@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle, XCircle, Users } from "lucide-react";
+import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, AlertOctagon, ShieldQuestion, UserCheck, CheckCircle, XCircle, Users, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { User as UserType, GrievanceType, GrievanceField, UserRequest } from "@/lib/data";
 import Link from 'next/link';
@@ -59,6 +59,8 @@ type ConversationState =
     | 'CONFIDENTIAL_AWAITING_EVIDENCE'
     | 'CONFIDENTIAL_AWAITING_ANONYMOUS'
     // Approval states
+    | 'APPROVAL_AWAITING_STATUS_TYPE'
+    | 'APPROVAL_AWAITING_REQUEST_TYPE_FILTER'
     | 'APPROVAL_AWAITING_ID'
     | 'APPROVAL_AWAITING_ACTION'
     | 'APPROVAL_AWAITING_REJECTION_REASON'
@@ -81,6 +83,8 @@ interface GrievanceData {
 
 interface ApprovalData {
     requestToActOn?: UserRequest;
+    statusFilter?: 'Pending' | 'Approved';
+    typeFilter?: string;
 }
 
 const initialActions = [
@@ -92,8 +96,12 @@ const initialActions = [
 ];
 
 const facultyActions = [
-    { id: 'check_approvals', label: 'Check Pending Approvals', icon: CheckCircle, action: () => 'approvals' },
-    { id: 'view_mentees', label: 'View My Mentees', icon: UserCheck, action: () => 'mentees' },
+    { id: 'faculty_create_request', label: 'Create Service Request', icon: Briefcase, action: () => 'new request' },
+    { id: 'faculty_view_requests', label: 'View My Requests', icon: FileText, action: () => 'my requests' },
+    { id: 'faculty_approvals', label: 'Approvals', icon: CheckCircle, action: () => 'approvals' },
+    { id: 'faculty_mentees', label: 'My Mentees', icon: UserCheck, action: () => 'mentees' },
+    { id: 'faculty_feedback', label: 'Submit Feedback', icon: MessageSquare, action: () => 'feedback' },
+    { id: 'faculty_lodge_grievance', label: 'Lodge a Grievance', icon: AlertOctagon, action: () => 'grievance' },
 ];
 
 const adminActions = [
@@ -564,6 +572,50 @@ export function InternalChatbot({ user }: { user: UserType }) {
                  break;
 
         // --- APPROVAL FLOW ---
+            case 'APPROVAL_AWAITING_STATUS_TYPE':
+                if (lowerMessage === 'pending' || lowerMessage === 'approved') {
+                    updatedApprovalData.statusFilter = lowerMessage as 'Pending' | 'Approved';
+                    if (lowerMessage === 'approved') {
+                        const approvedRequests = getAllRequests().filter(r => r.status === 'Approved');
+                        if (approvedRequests.length === 0) {
+                            addMessage("There are no approved requests to show.", false);
+                            resetConversation();
+                        } else {
+                            const list = approvedRequests.map((r, i) => `${i + 1}. **${r.id}**: ${r.requestType} from ${r.studentName}`).join('\n');
+                            addMessage(`Here are the recently approved requests:\n${list}`, false);
+                            resetConversation();
+                        }
+                    } else { // Pending
+                        const requestTypes = ['Leave', 'Medical', 'On-Duty', 'Bonafide', 'Other', 'All'];
+                         const numberedOptions = requestTypes.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
+                        addMessage(`Which type of pending requests do you want to see?\n${numberedOptions}`, false);
+                        setLastOptions(requestTypes);
+                        setConversationState('APPROVAL_AWAITING_REQUEST_TYPE_FILTER');
+                    }
+                     setApprovalData(updatedApprovalData);
+                } else {
+                     addMessage("Please choose either 'Pending' or 'Approved'.", false, { actions: [ { label: 'Pending', action: 'pending' }, { label: 'Approved', action: 'approved' } ] });
+                }
+                break;
+            
+            case 'APPROVAL_AWAITING_REQUEST_TYPE_FILTER':
+                let requests = getAllRequests().filter(r => r.status === 'Pending');
+                if (lowerMessage !== 'all') {
+                    updatedApprovalData.typeFilter = lowerMessage;
+                    requests = requests.filter(r => r.requestType.toLowerCase() === lowerMessage);
+                }
+                if (requests.length === 0) {
+                     addMessage(`There are no pending requests of type "${lowerMessage}".`, false);
+                     resetConversation();
+                } else {
+                    const list = requests.map((r, i) => `${i + 1}. **${r.id}**: ${r.requestType} from ${r.studentName}`).join('\n');
+                    addMessage(`Here are the pending requests:\n${list}\n\nTo take action, please type the Request ID or its number.`, false);
+                    setLastOptions(requests.map(r => r.id));
+                    setConversationState('APPROVAL_AWAITING_ID');
+                }
+                 setApprovalData(updatedApprovalData);
+                break;
+            
             case 'APPROVAL_AWAITING_ID':
                 // This is now handled by the general REQ- ID check, but we keep a fallback.
                 addMessage("Please provide a valid Request ID (e.g., REQ-123456) or a number from the list to take action.", false);
@@ -645,7 +697,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
     
     // Check for grievance/report
-    if (lowerMessage.includes('grievance') || lowerMessage === '4') {
+    if (lowerMessage.includes('grievance') || lowerMessage === '4' || lowerMessage === '6') {
         const grievanceTypes = getGrievanceTypes();
         const numberedOptions = grievanceTypes.map((g, i) => `${i + 1}. ${g.name}`).join('\n');
         addMessage(`I can help with that. Which type of grievance would you like to file? You can reply with the name or number.\n${numberedOptions}`, false);
@@ -679,7 +731,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
     
     // Check for feedback
-    if (lowerMessage.includes('feedback')) {
+    if (lowerMessage.includes('feedback') || (isFaculty && lowerMessage === '5')) {
         const surveys = getFeedbackSurveys();
         if(surveys.length === 0) {
             addMessage("There are no active feedback surveys right now.", false);
@@ -703,7 +755,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
     
     // Check for workflow questions
-    if (lowerMessage.includes('workflow') || lowerMessage.includes('process') || lowerMessage.includes('approval')) {
+    if (lowerMessage.includes('workflow') || lowerMessage.includes('process')) {
         const workflows = getWorkflows();
         const requestType = workflows.find(wf => lowerMessage.includes(wf.id));
 
@@ -746,20 +798,16 @@ export function InternalChatbot({ user }: { user: UserType }) {
 
     // Faculty-specific commands
     if(user.role === 'faculty' || user.allowedRoles?.includes('faculty')) {
-        if(lowerMessage.includes('approval') || lowerMessage === '6') {
-            const pending = getAllRequests().filter(r => r.status === 'Pending');
-            if(pending.length === 0) {
-                addMessage("There are currently no requests pending approval.", false);
-            } else {
-                const approvalList = pending.map((r, i) => `${i + 1}. **${r.id}**: ${r.requestType} from ${r.studentName}`).join('\n');
-                addMessage(`Here are the requests pending your approval:\n${approvalList}\n\nTo take action, please type the Request ID or its number.`, false);
-                setLastOptions(pending.map(r => r.id));
-                setConversationState('APPROVAL_AWAITING_ID');
-            }
+        if(lowerMessage.includes('approval') || lowerMessage === '3') {
+            const options = ['Pending', 'Approved'];
+            const numberedOptions = options.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
+            addMessage(`Sure, I can show you the approval queue. Do you want to see pending or approved requests?\n${numberedOptions}`, false);
+            setLastOptions(options);
+            setConversationState('APPROVAL_AWAITING_STATUS_TYPE');
             return;
         }
 
-        if(lowerMessage.includes('mentees') || lowerMessage === '7') {
+        if(lowerMessage.includes('mentees') || lowerMessage === '4') {
             const mappings = getFacultyMappings();
             const myMentees = Object.entries(mappings).filter(([, mapping]) => mapping.facultyId === user.email).map(([groupKey]) => groupKey);
             if(myMentees.length === 0) {
@@ -896,9 +944,22 @@ export function InternalChatbot({ user }: { user: UserType }) {
   const isStudent = user.role === 'student' || user.allowedRoles?.includes('student');
 
   let currentActions = [];
-    if(isStudent) currentActions.push(...initialActions);
+    if(isStudent && !isFaculty && !isAdmin) currentActions.push(...initialActions);
     if(isFaculty) currentActions.push(...facultyActions);
     if(isAdmin) currentActions.push(...adminActions);
+    
+    // De-duplicate actions based on href or action function
+    const uniqueActions = [];
+    const seenActions = new Set();
+    for (const action of currentActions) {
+        const identifier = action.href || action.action().toString();
+        if (!seenActions.has(identifier)) {
+            uniqueActions.push(action);
+            seenActions.add(identifier);
+        }
+    }
+    currentActions = uniqueActions;
+
 
   const showInitialActions = conversationState === 'IDLE' && messages.length > 0;
 
@@ -1032,6 +1093,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
+
 
 
 
