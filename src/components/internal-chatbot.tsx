@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Send, Bot, User, HelpCircle, Loader2 } from "lucide-react";
+import { Send, Bot, User, HelpCircle, Loader2, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getBranding, getUserByEmail, getAllRequests, getWorkflows, saveRequest } from "@/lib/storage";
 import type { User as UserType, UserRequest, Workflow } from "@/lib/data";
@@ -249,10 +249,10 @@ export function InternalChatbot() {
   }
 
   const ActionButtonHandler = ({ label, action }: ActionButton) => {
-    let finalLabel = label;
     return (
-        <Button variant="outline" size="sm" className="bg-background/80 w-full justify-start text-left" onClick={() => handleSend(action)}>
-            {finalLabel}
+        <Button variant="outline" size="sm" className="bg-background/80 w-full justify-start text-left h-auto py-2 group transition-colors hover:bg-muted" onClick={() => handleSend(action)}>
+            <HelpCircle className="mr-3 h-4 w-4 shrink-0 text-primary/80 transition-transform duration-300 group-hover:rotate-12" />
+            <span className="flex-1 whitespace-normal text-muted-foreground group-hover:text-foreground">{label}</span>
         </Button>
     )
   }
@@ -264,7 +264,7 @@ export function InternalChatbot() {
         size="icon"
         onClick={() => setIsOpen(true)}
       >
-        <Bot className="h-8 w-8" />
+        <MessageSquare className="h-8 w-8" />
         <span className="sr-only">Open Internal Assistant</span>
       </Button>
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -282,12 +282,13 @@ export function InternalChatbot() {
           </SheetHeader>
           <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
               <div className="space-y-6 py-6">
-                {messages.map((message) => (
+                {messages.map((message, index) => (
                   <div key={message.id} 
                     className={cn(
-                        "flex items-start gap-3 max-w-[85%]", 
+                        "flex items-start gap-3 max-w-[85%] animate-in fade-in-25 slide-in-from-bottom-4 duration-300", 
                         message.isUser ? "ml-auto flex-row-reverse" : "mr-auto"
                     )}
+                    style={{animationDelay: `${index * 50}ms`}}
                   >
                     <Avatar className={cn("h-8 w-8 shadow-sm shrink-0", message.isUser ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground")}>
                         <AvatarFallback>{message.isUser ? <User size={18}/> : <Bot size={18}/>}</AvatarFallback>
@@ -310,7 +311,7 @@ export function InternalChatbot() {
                   </div>
                 ))}
                 {isBotTyping && (
-                     <div className="flex items-start gap-3 max-w-[85%] mr-auto">
+                     <div className="flex items-start gap-3 max-w-[85%] mr-auto animate-in fade-in-25 duration-300">
                         <Avatar className="h-8 w-8 shadow-sm shrink-0 bg-primary text-primary-foreground">
                             <AvatarFallback><Bot size={18}/></AvatarFallback>
                         </Avatar>
