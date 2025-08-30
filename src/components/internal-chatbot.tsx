@@ -12,7 +12,7 @@ import { Bot, User, Send, Sparkles, Wand2, Upload, Briefcase, FileText, Bell, Al
 import { cn } from "@/lib/utils";
 import type { User as UserType, GrievanceType, GrievanceField, UserRequest } from "@/lib/data";
 import Link from 'next/link';
-import { getAllStudents, getAllRequests, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, getStaffByEmail, getFacultyMappings, updateRequest, getAllGrievances } from "@/lib/storage";
+import { getFacultyMappings, getStaffByEmail, getWorkflows, saveRequest, getNotificationsForUser, getFeedbackSurveys, getRequestById, getLoginHistory, saveGrievance, getGrievanceTypes, getStudentByEmail, saveNotification, updateRequest, getAllGrievances, getAllStudents } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import QRCode from 'qrcode';
 
@@ -657,7 +657,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
                 let requests = getAllRequests().filter(r => r.status === 'Pending');
                 if (lowerMessage !== 'all') {
                     updatedApprovalData.typeFilter = lowerMessage;
-                    requests = requests.filter(r => r.requestType.toLowerCase() === lowerMessage.toLowerCase());
+                    requests = requests.filter(r => r.requestType.toLowerCase() === lowerMessage);
                 }
                 if (requests.length === 0) {
                      addMessage(`There are no pending requests of type "${message}".`, false);
@@ -833,7 +833,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
     }
     
     // Check for feedback
-    if (lowerMessage.includes('feedback') || lowerMessage === '5') {
+    if (lowerMessage.includes('feedback') || lowerMessage === 'feedback') {
         const surveys = getFeedbackSurveys();
         if(surveys.length === 0) {
             addMessage("There are no active feedback surveys right now.", false);
@@ -900,7 +900,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
 
     // Faculty-specific commands
     if(user.role === 'faculty' || user.allowedRoles?.includes('faculty')) {
-        if(lowerMessage.includes('approval') || lowerMessage === '3') {
+        if(lowerMessage.includes('approval') || lowerMessage.includes('approvals')) {
             const options = ['Pending', 'Approved'];
             const numberedOptions = options.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
             addMessage(`Sure, I can show you the approval queue. Do you want to see pending or approved requests?\n${numberedOptions}`, false);
@@ -909,7 +909,7 @@ export function InternalChatbot({ user }: { user: UserType }) {
             return;
         }
 
-        if(lowerMessage.includes('mentees') || lowerMessage === '4') {
+        if(lowerMessage.includes('mentees') || lowerMessage.includes('my mentees')) {
             const mappings = getFacultyMappings();
             const myMentees = Object.entries(mappings).filter(([, mapping]) => mapping.facultyId === user.email).map(([groupKey]) => groupKey);
             if(myMentees.length === 0) {
@@ -1087,7 +1087,6 @@ export function InternalChatbot({ user }: { user: UserType }) {
         }
     }
     currentActions = uniqueActions;
-
 
   const showInitialActions = conversationState === 'IDLE' && messages.length > 0;
 
