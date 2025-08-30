@@ -480,7 +480,8 @@ export const getIncidentById = (id: string): Incident | null => {
 // === Login History Functions ===
 
 export const getLoginHistory = (): LoginHistoryEntry[] => {
-    return getItem<LoginHistoryEntry[]>(LOGIN_HISTORY_KEY, []);
+    const history = getItem<LoginHistoryEntry[]>(LOGIN_HISTORY_KEY, []);
+    return history.sort((a,b) => new Date(b.time).getTime() - new Date(a.time).getTime());
 };
 
 export const saveLoginHistory = (entry: Omit<LoginHistoryEntry, 'id'| 'time'>) => {
@@ -500,6 +501,11 @@ export const saveLoginHistory = (entry: Omit<LoginHistoryEntry, 'id'| 'time'>) =
 export const getAllRequests = (): UserRequest[] => {
   return getItem<UserRequest[]>(REQUESTS_KEY, []);
 };
+
+export const getUserRequests = (userEmail: string): UserRequest[] => {
+    const allRequests = getAllRequests();
+    return allRequests.filter(req => req.studentId === userEmail);
+}
 
 export const getCertificateRequests = (): UserRequest[] => {
     const allRequests = getAllRequests();
