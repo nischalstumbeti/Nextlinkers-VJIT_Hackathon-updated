@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -38,7 +39,7 @@ const moderateTextFlow = ai.defineFlow(
         const textToCheck = input.text.toLowerCase();
         const foundBlockedWords = BLOCKED_WORDS.filter(word => {
             // Use a regex to match whole words only, case-insensitive
-            const regex = new RegExp(`\\b${word}\\b`, 'i');
+            const regex = new RegExp(`\\b${'word'}\\b`, 'i');
             return regex.test(textToCheck);
         });
 
