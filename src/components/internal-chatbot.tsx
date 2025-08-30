@@ -130,7 +130,7 @@ const adminActions = [
 
 
 // A simple markdown to React component converter
-const MarkdownContent = ({ content }: { content: string }) => {
+const MarkdownContent: React.FC<{ content: string }> = ({ content }) => {
     const parts = content.split(/(\[.*?\]\(.*?\)|`.*?`|\*\*.*?\*\*)/g);
     return (
         <>
