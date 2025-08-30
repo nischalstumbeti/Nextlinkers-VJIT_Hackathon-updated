@@ -313,9 +313,12 @@ export function InternalChatbot({ user }: { user: UserType }) {
       let updatedGrievanceData = { ...grievanceData };
       let updatedApprovalData = { ...approvalData };
       
-      // Check for QR code request at any state
-      if (message.toUpperCase().startsWith("REQ-")) {
+      const isRequestID = message.toUpperCase().startsWith("REQ-");
+
+      // Check for QR code or approval request at any state
+      if (isRequestID) {
             const request = getRequestById(message.toUpperCase());
+
             if (conversationState === 'APPROVAL_AWAITING_ID' && request && request.status === 'Pending') {
                  updatedApprovalData.requestToActOn = request;
                  setApprovalData(updatedApprovalData);
@@ -562,8 +565,8 @@ export function InternalChatbot({ user }: { user: UserType }) {
 
         // --- APPROVAL FLOW ---
             case 'APPROVAL_AWAITING_ID':
-                // This state is now handled by the general REQ- ID check at the top
-                addMessage("Please provide a valid Request ID (e.g., REQ-123456) to take action.", false);
+                // This is now handled by the general REQ- ID check, but we keep a fallback.
+                addMessage("Please provide a valid Request ID (e.g., REQ-123456) or a number from the list to take action.", false);
                 break;
             case 'APPROVAL_AWAITING_ACTION':
                 if (!approvalData.requestToActOn) {
@@ -748,8 +751,9 @@ export function InternalChatbot({ user }: { user: UserType }) {
             if(pending.length === 0) {
                 addMessage("There are currently no requests pending approval.", false);
             } else {
-                const approvalList = pending.map(r => `- **${r.id}**: ${r.requestType} from ${r.studentName}`).join('\n');
-                addMessage(`Here are the requests pending your approval:\n${approvalList}\n\nTo take action, please type the Request ID.`, false);
+                const approvalList = pending.map((r, i) => `${i + 1}. **${r.id}**: ${r.requestType} from ${r.studentName}`).join('\n');
+                addMessage(`Here are the requests pending your approval:\n${approvalList}\n\nTo take action, please type the Request ID or its number.`, false);
+                setLastOptions(pending.map(r => r.id));
                 setConversationState('APPROVAL_AWAITING_ID');
             }
             return;
@@ -1028,4 +1032,5 @@ export function InternalChatbot({ user }: { user: UserType }) {
     </>
   );
 }
+
 
