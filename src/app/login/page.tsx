@@ -102,7 +102,7 @@ export default function LoginPage() {
   };
   
   const activeUsers = useMemo(() => allUsers.filter(u => !u.onHold), [allUsers]);
-  const avatarFallback = selectedUser ? selectedUser.name.split(' ').map(n => n[0]).join('').toUpperCase() : '?';
+  const avatarFallback = selectedUser ? selectedUser.name.split(' ').map(n => n[0]).join('').toUpperCase() : <User />;
 
   if (!isClient) {
     return null;
@@ -167,7 +167,7 @@ export default function LoginPage() {
                             "w-32 h-32 text-4xl border-4 border-muted transition-all duration-500 ease-out",
                              selectedUser ? "border-primary scale-100 opacity-100" : "scale-90 opacity-50"
                          )}>
-                            <AvatarImage src={selectedUser ? `https://placehold.co/128x128.png?text=${avatarFallback}` : ''} alt={selectedUser?.name} data-ai-hint="person portrait" />
+                            <AvatarImage src={selectedUser ? `https://placehold.co/128x128.png?text=${selectedUser.name.split(' ').map(n => n[0]).join('')}` : ''} alt={selectedUser?.name} data-ai-hint="person portrait" />
                             <AvatarFallback className="bg-muted-foreground/10">{avatarFallback}</AvatarFallback>
                         </Avatar>
                     </div>
