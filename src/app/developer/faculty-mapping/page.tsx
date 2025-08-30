@@ -21,7 +21,7 @@ export default function FacultyMappingPage() {
         const allStaff = getAllStaff();
         const allUsers = getAllUsers();
 
-        const facultyUsers = allUsers.filter(u => u.role === 'faculty' || u.allowedRoles?.includes('faculty'));
+        const facultyUsers = allUsers.filter(u => u.allowedRoles?.includes('faculty'));
         const facultyEmails = new Set(facultyUsers.map(u => u.email));
 
         // We only need the current profile for the dropdown, not the whole versioned object
