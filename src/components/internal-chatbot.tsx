@@ -100,17 +100,6 @@ export function InternalChatbot() {
           { text: 'Submit a Confidential Report', action: 'menu_confidential_report' },
       ];
 
-      const facultyRoles: Role[] = ['faculty', 'hod', 'dean', 'admin', 'certification_officer'];
-      const isFaculty = currentUser.allowedRoles?.some(role => facultyRoles.includes(role));
-      
-      if(isFaculty) {
-        baseOptions.splice(1, 0, { text: 'Approvals', action: 'view_approvals' });
-        
-        if (currentUser.allowedRoles?.includes('faculty')) {
-            baseOptions.splice(2, 0, { text: 'My Mentees', action: 'view_mentees' });
-        }
-      }
-
       addMessage({
         sender: 'bot',
         type: 'action',
@@ -234,25 +223,6 @@ export function InternalChatbot() {
              setConversationState('awaiting_confidential_report_person');
              addMessage({ sender: 'bot', type: 'text', text: 'Understood. Please state the name(s) of the person(s) involved.' });
             break;
-        case 'view_approvals':
-             if(!currentUser) return;
-             const allReqs = getAllRequests();
-             const pendingApprovals = allReqs.filter(req => {
-                if (req.status !== 'Pending') return false;
-                // Find the first step in the workflow that is 'Pending'
-                const pendingStep = req.workflow?.find(step => step.status === 'Pending');
-                if (!pendingStep) return false;
-                // Check if the current user's role matches the role required for the pending step
-                return currentUser.allowedRoles?.includes(pendingStep.role.toLowerCase().replace(/ /g, '_') as Role);
-            });
-            
-             if(pendingApprovals.length === 0) {
-                 addMessage({ sender: 'bot', type: 'text', text: "You have no pending approvals." });
-                 resetConversation();
-                 return;
-             }
-             addMessage({ sender: 'bot', type: 'approvals', approvals: pendingApprovals });
-            break;
         case 'approve_request':
             handleApproval(payload, 'Approved');
             break;
@@ -260,31 +230,6 @@ export function InternalChatbot() {
             setPendingRejection(payload);
             setConversationState('awaiting_rejection_reason');
             addMessage({ sender: 'bot', type: 'text', text: 'Please provide a reason for the rejection.' });
-            break;
-        case 'view_mentees':
-             if (!currentUser?.email) return;
-             const mappings = getFacultyMappings();
-             const allStudents = getAllStudents();
-             const myStudentGroups = new Set<string>();
-             Object.entries(mappings).forEach(([groupKey, mapping]) => {
-                if (mapping.facultyId === currentUser.email) {
-                    myStudentGroups.add(groupKey);
-                }
-             });
-             const myMenteesList = allStudents
-                .filter(student => {
-                    if (!student.current) return false;
-                    const groupKey = `${student.current.department.toUpperCase()}-${student.current.section}`;
-                    return myStudentGroups.has(groupKey);
-                })
-                .map(s => s.current);
-
-            if(myMenteesList.length === 0) {
-                addMessage({ sender: 'bot', type: 'text', text: "You have no mentees assigned." });
-                resetConversation();
-                return;
-            }
-            addMessage({ sender: 'bot', type: 'mentees', mentees: myMenteesList });
             break;
     }
   };
