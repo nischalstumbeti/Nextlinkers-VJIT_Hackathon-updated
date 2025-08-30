@@ -1,20 +1,17 @@
 
 "use client";
 
-import { useState, useRef, useEffect, useCallback, FormEvent } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Send, Bot, User, MessageSquare } from "lucide-react";
+import { Bot, User, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getBranding, getUserByEmail, getAllRequests } from "@/lib/storage";
-import type { User as UserType, UserRequest } from "@/lib/data";
+import type { User as UserType } from "@/lib/data";
 import { format } from "date-fns";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/hooks/use-toast";
-
 
 interface Message {
   id: string;
@@ -32,34 +29,35 @@ export function InternalChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const [universityName, setUniversityName] = useState("NetLink University");
   const [currentUser, setCurrentUser] = useState<UserType | null>(null);
 
   const router = useRouter();
 
   useEffect(() => {
-    const branding = getBranding();
     const email = localStorage.getItem("userEmail");
-    setUniversityName(branding.name);
     if(email) {
         setCurrentUser(getUserByEmail(email));
     }
   }, []);
+  
+  const addMessage = (message: Message) => {
+    setMessages(prev => [...prev, message]);
+  };
 
   const getMainMenu = useCallback((): Message => {
     return {
         id: `bot-main-menu-${Date.now()}`,
-        text: `Hi ${currentUser?.name || 'there'}! I'm your internal assistant. How can I help you today?`, 
+        text: `Hi ${currentUser?.name || 'there'}! How can I help you today?`, 
         isUser: false,
         actions: [
             { label: "Create a New Service Request", action: () => router.push('/requests/new') },
             { label: "Check My Request Status", action: () => {
                 const userRequests = getAllRequests().filter(r => r.studentId === currentUser?.email);
                 if (userRequests.length === 0) {
-                    addBotMessage({ id: `bot-${Date.now()}`, text: "You have not submitted any requests yet.", isUser: false });
+                    addMessage({ id: `bot-resp-${Date.now()}`, text: "You have not submitted any requests yet.", isUser: false });
                 } else {
                     const requestList = userRequests.map(r => `*   **${r.id}** (${r.requestType}): Status is **${r.status}** - Submitted on ${format(new Date(r.createdAt), "LLL dd, y")}`).join('\n');
-                    addBotMessage({ id: `bot-${Date.now()}`, text: `Here are your current requests:\n\n${requestList}`, isUser: false });
+                    addMessage({ id: `bot-resp-${Date.now()}`, text: `Here are your current requests:\n\n${requestList}`, isUser: false });
                 }
             }},
             { label: "View Notifications", action: () => router.push('/notifications') },
@@ -69,22 +67,16 @@ export function InternalChatbot() {
     };
   }, [currentUser, router]);
 
-  const addBotMessage = (message: Message) => {
-      setMessages(prev => [...prev, message]);
-  }
-
   const initializeChat = useCallback(() => {
-    if(messages.length === 0) {
-        addBotMessage(getMainMenu());
-    }
-  }, [messages.length, getMainMenu]);
+      setMessages([getMainMenu()]);
+  }, [getMainMenu]);
 
 
   useEffect(() => {
     if (isOpen) {
       initializeChat();
     } else {
-      // Reset state when sheet closes
+      // Reset state when sheet closes to ensure it's fresh next time
       setMessages([]);
     }
   }, [isOpen, initializeChat]);
@@ -103,8 +95,14 @@ export function InternalChatbot() {
   
 
   const ActionButtonHandler = ({ label, action }: ActionButton) => {
+    const handleClick = () => {
+        addMessage({id: `user-action-${Date.now()}`, text: label, isUser: true});
+        // We close the sheet before navigating
+        action();
+        setIsOpen(false);
+    }
     return (
-        <Button variant="outline" size="sm" className="bg-background w-full justify-start text-left" onClick={action}>
+        <Button variant="outline" size="sm" className="bg-background w-full justify-start text-left" onClick={handleClick}>
             {label}
         </Button>
     )
