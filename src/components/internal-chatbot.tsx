@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { getBranding, getUserByEmail, getAllRequests, getWorkflows } from "@/lib/storage";
 import type { User as UserType, UserRequest } from "@/lib/data";
 import { format } from "date-fns";
+import { useRouter } from "next/navigation";
+
 
 interface Message {
   id: string;
@@ -33,6 +35,8 @@ export function InternalChatbot() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [universityName, setUniversityName] = useState("NetLink University");
   const [currentUser, setCurrentUser] = useState<UserType | null>(null);
+  const router = useRouter();
+
 
   useEffect(() => {
     const branding = getBranding();
@@ -43,19 +47,26 @@ export function InternalChatbot() {
     }
   }, []);
 
+  const getMainMenu = (): Message => {
+    return {
+        id: `bot-main-menu-${Date.now()}`,
+        text: `Hi ${currentUser?.name || 'there'}! I'm your internal assistant. How can I help you today?`, 
+        isUser: false,
+        actions: [
+            { label: "New Service Request", action: "nav_requests/new" },
+            { label: "Check My Request Status", action: "check_status" },
+            { label: "My Notifications", action: "nav_notifications" },
+            { label: "Submit Feedback", action: "nav_feedback" },
+            { label: "Lodge a Grievance", action: "nav_grievance" },
+            { label: "Confidential Report", action: "nav_grievance/report" },
+            { label: "Exit", action: "exit" },
+        ]
+    };
+  }
+
   const initializeChat = useCallback(() => {
     if(messages.length === 0) {
-        const welcomeMessage: Message = { 
-            id: `bot-${Date.now()}`, 
-            text: `Hi ${currentUser?.name || 'there'}! I'm your internal assistant. How can I help you today?`, 
-            isUser: false,
-            actions: [
-                { label: "Check my request status", action: "1" },
-                { label: "Explain a workflow", action: "2" },
-                { label: "Exit", action: "exit" },
-            ]
-        };
-        setMessages([welcomeMessage]);
+        setMessages([getMainMenu()]);
     }
   }, [messages.length, currentUser]);
 
@@ -81,47 +92,32 @@ export function InternalChatbot() {
   const getBotResponse = (userInput: string): Message => {
     const lowerInput = userInput.toLowerCase().trim();
 
-    if (lowerInput === "hi" || lowerInput === "hello") {
-      return { id: `bot-${Date.now()}`, text: `Hello ${currentUser?.name}! How can I assist you?`, isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }, { label: "Exit", action: "exit" }] };
-    }
-      
-    if (lowerInput === "1" || lowerInput.includes("request status")) {
-        const userRequests = getAllRequests().filter(r => r.studentId === currentUser?.email);
-        if (userRequests.length === 0) {
-            return { id: `bot-${Date.now()}`, text: "You have not submitted any requests yet.", isUser: false, actions: [{ label: "Explain a workflow", action: "2" }, { label: "Exit", action: "exit" }] };
-        }
-        const requestList = userRequests.map(r => `*   **${r.id}** (${r.requestType}): Status is **${r.status}** - Submitted on ${format(new Date(r.createdAt), "LLL dd, y")}`).join('\\n');
-        return { id: `bot-${Date.now()}`, text: `Here are your current requests:\\n\\n${requestList}`, isUser: false, actions: [{ label: "Explain another workflow", action: "2" }, { label: "Exit", action: "exit" }] };
-    }
-      
-    if (lowerInput === "2" || lowerInput.includes("workflow")) {
-        const workflows = getWorkflows();
-        const workflowActions = workflows.map((wf, index) => ({
-            label: `Workflow for: ${wf.title}`,
-            action: `workflow_${wf.id}`
-        }));
-        workflowActions.push({ label: "Go Back", action: "main_menu" });
-        return { id: `bot-${Date.now()}`, text: "Which workflow would you like to know more about?", isUser: false, actions: workflowActions };
-    }
-
-    if (lowerInput.startsWith('workflow_')) {
-        const workflowId = lowerInput.replace('workflow_', '');
-        const workflow = getWorkflows().find(wf => wf.id === workflowId);
-        if (workflow) {
-            return { id: `bot-${Date.now()}`, text: `The workflow for a "${workflow.title}" is:\\n\\n${workflow.steps.join(' → ')}\\n\\nThe estimated time (SLA) for completion is ${workflow.sla} days.`, isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain another workflow", action: "2" }, { label: "Exit", action: "exit" }]};
-        }
-    }
-    
-    if (lowerInput === 'main_menu') {
-        return { id: `bot-${Date.now()}`, text: "How else can I help you?", isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }, { label: "Exit", action: "exit" }] };
-    }
-
     if (lowerInput === 'exit') {
         setIsOpen(false);
         return { id: `bot-${Date.now()}`, text: "Goodbye! Feel free to open the chat again if you need help.", isUser: false };
     }
 
-    return { id: `bot-${Date.now()}`, text: "I'm sorry, I didn't understand that. Please choose one of the options.", isUser: false, actions: [ { label: "Check my request status", action: "1" }, { label: "Explain a workflow", action: "2" }, { label: "Exit", action: "exit" }] };
+    if (lowerInput.startsWith('nav_')) {
+        const path = lowerInput.replace('nav_', '');
+        router.push(`/${path}`);
+        setIsOpen(false);
+        return { id: `bot-${Date.now()}`, text: `Navigating you to the ${path.split('/')[0]} page...`, isUser: false };
+    }
+      
+    if (lowerInput === "check_status") {
+        const userRequests = getAllRequests().filter(r => r.studentId === currentUser?.email);
+        if (userRequests.length === 0) {
+            return { id: `bot-${Date.now()}`, text: "You have not submitted any requests yet.", isUser: false, actions: getMainMenu().actions };
+        }
+        const requestList = userRequests.map(r => `*   **${r.id}** (${r.requestType}): Status is **${r.status}** - Submitted on ${format(new Date(r.createdAt), "LLL dd, y")}`).join('\\n');
+        return { id: `bot-${Date.now()}`, text: `Here are your current requests:\\n\\n${requestList}`, isUser: false, actions: getMainMenu().actions };
+    }
+      
+    if (lowerInput === 'main_menu') {
+        return getMainMenu();
+    }
+
+    return { id: `bot-${Date.now()}`, text: "I'm sorry, I didn't understand that. Please choose one of the options.", isUser: false, actions: getMainMenu().actions };
   }
 
   const handleSend = (e: FormEvent | string) => {
@@ -152,6 +148,24 @@ export function InternalChatbot() {
       setIsBotTyping(false);
     }, 500);
   };
+
+  const ActionButtonHandler = ({ label, action }: ActionButton) => {
+    let finalLabel = label;
+    if (action.startsWith("nav_")) {
+        const path = action.split("_")[1];
+        if (path === "requests/new") finalLabel = "New Service Request";
+        else if (path === "notifications") finalLabel = "My Notifications";
+        else if (path === "feedback") finalLabel = "Submit Feedback";
+        else if (path === "grievance") finalLabel = "Lodge a Grievance";
+        else if (path === "grievance/report") finalLabel = "Confidential Report";
+    }
+
+    return (
+        <Button variant="outline" size="sm" className="bg-background/80 w-full justify-start text-left" onClick={() => handleSend(action)}>
+            {finalLabel}
+        </Button>
+    )
+  }
 
   return (
     <>
@@ -198,9 +212,7 @@ export function InternalChatbot() {
                        {message.actions && (
                             <div className="flex flex-col gap-2 mt-3">
                                 {message.actions.map((action, i) => (
-                                    <Button key={i} variant="outline" size="sm" className="bg-background/80" onClick={() => handleSend(action.action)}>
-                                        {action.label}
-                                    </Button>
+                                    <ActionButtonHandler key={i} {...action} />
                                 ))}
                             </div>
                        )}
@@ -225,7 +237,7 @@ export function InternalChatbot() {
                   <Input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ask a question or type a number..."
+                    placeholder="Type a message or use the buttons..."
                     className="bg-background focus:bg-white"
                     disabled={isBotTyping}
                   />
@@ -240,3 +252,5 @@ export function InternalChatbot() {
     </>
   );
 }
+
+    
