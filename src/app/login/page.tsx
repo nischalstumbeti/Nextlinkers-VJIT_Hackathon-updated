@@ -139,7 +139,7 @@ export default function LoginPage() {
 
   return (
     <div className="grid lg:grid-cols-2 min-h-screen antialiased">
-        <div className="relative hidden lg:flex flex-col items-center justify-center p-12 bg-muted/50 border-r animate-in fade-in-50 duration-500">
+        <div className="relative hidden lg:flex flex-col items-center justify-center p-12 bg-gradient-animation border-r animate-in fade-in-50 duration-500">
             <div className="flex items-center gap-3 absolute top-8 left-8">
                 <Briefcase className="h-8 w-8 text-primary" />
                 <h1 className="text-2xl font-bold font-headline">{branding.name}</h1>

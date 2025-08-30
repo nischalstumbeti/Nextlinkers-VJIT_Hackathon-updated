@@ -60,7 +60,7 @@ export function QuickActions() {
                     <Button asChild variant="secondary" className="w-full">
                         <Link href={option.href}>
                             <FilePlus className="mr-2" />
-                            Create Request
+                            Create New
                         </Link>
                     </Button>
                 </div>
